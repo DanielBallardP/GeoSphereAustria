@@ -9,6 +9,8 @@ description = "Backend API, ingestion pipelines, and climate modeling engine for
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115.0,<1.0.0",
+    "httpx>=0.28.0,<1.0.0",
+    "psycopg[binary]>=3.2.0,<4.0.0",
     "pydantic>=2.9.0,<3.0.0",
     "pydantic-settings>=2.6.0,<3.0.0",
     "pyyaml>=6.0.2,<7.0.0",
@@ -16,8 +18,12 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+geo = [
+    "netCDF4>=1.7.0",
+    "xarray>=2024.10.0",
+    "zarr>=2.18.0",
+]
 dev = [
-    "httpx>=0.28.0,<1.0.0",
     "pytest>=8.3.0,<9.0.0",
     "ruff>=0.8.0,<1.0.0",
 ]
