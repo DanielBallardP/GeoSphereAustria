@@ -99,6 +99,9 @@ beforeEach(() => {
     climateSurface: null,
     groundwaterBodies: null,
     glaciers: null,
+    soilRetention: null,
+    horaFloodZones: null,
+    alpineHazards: null,
     stations: null,
     syncingLive: false,
     hoverTooltip: null,
@@ -179,6 +182,49 @@ describe("GeoSphereAustria Unified Timeline & Scenario Engine (Steps 6 & 7)", ()
             vanished_count: is2075 ? 7 : 0,
             total_area_km2: is2075 ? 4.2 : 34.5,
             total_area_1969_km2: 87.5,
+            features: [],
+          }),
+          { status: 200 }
+        );
+      }
+      if (url.includes("/v1/layers/soil-retention")) {
+        return new Response(
+          JSON.stringify({
+            type: "FeatureCollection",
+            year: 2027,
+            time_mode: "live",
+            scenario: "gwl_3_0",
+            season: "annual",
+            total: 0,
+            features: [],
+          }),
+          { status: 200 }
+        );
+      }
+      if (url.includes("/v1/layers/hora-flood-zones")) {
+        return new Response(
+          JSON.stringify({
+            type: "FeatureCollection",
+            year: 2027,
+            time_mode: "live",
+            scenario: "gwl_3_0",
+            season: "annual",
+            total: 0,
+            features: [],
+          }),
+          { status: 200 }
+        );
+      }
+      if (url.includes("/v1/layers/alpine-hazards")) {
+        return new Response(
+          JSON.stringify({
+            type: "FeatureCollection",
+            year: 2027,
+            time_mode: "live",
+            scenario: "gwl_3_0",
+            season: "annual",
+            quantile: "p50",
+            total: 0,
             features: [],
           }),
           { status: 200 }

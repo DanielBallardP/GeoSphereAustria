@@ -1,16 +1,22 @@
 import { describe, expect, it, vi } from "vitest";
 import { INITIAL_CLIMATE_LAYERS } from "../store/layerStore";
 import type {
+  AlpineHazardCollectionResponse,
   ClimateSurfaceResponse,
   GlacierCollectionResponse,
   GroundwaterBodyFeatureCollection,
+  HoraFloodCollectionResponse,
+  SoilRetentionCollectionResponse,
   StationFeatureCollection,
 } from "../types/layers";
 import {
+  eawsDangerColor,
   groundwaterStatusColor,
+  horaFloodColor,
   precipAnomalyColor,
   precipitationColor,
   snowDepthColor,
+  soilVulnerabilityColor,
   speiAridityColor,
   temperatureAnomalyColor,
   temperatureColor,
@@ -195,6 +201,121 @@ const SAMPLE_STATIONS: StationFeatureCollection = {
   ],
 };
 
+const SAMPLE_SOILS: SoilRetentionCollectionResponse = {
+  type: "FeatureCollection",
+  year: 2075,
+  time_mode: "projection",
+  scenario: "gwl_4_0",
+  season: "summer",
+  total: 1,
+  features: [
+    {
+      type: "Feature",
+      id: "marchfeld",
+      geometry: {
+        type: "Polygon",
+        coordinates: [
+          [
+            [16.5, 48.15],
+            [16.9, 48.15],
+            [16.8, 48.35],
+            [16.5, 48.15],
+          ],
+        ],
+      },
+      properties: {
+        zone_id: "marchfeld",
+        name: "Marchfeld Chernozem",
+        bundesland: "Niederösterreich",
+        dominant_soil_type: "Chernozem",
+        nfk_mm: 115,
+        land_cover_class: "Arable Cropland",
+        drought_vulnerability: "extreme",
+        projected_spei_3m: -1.8,
+        provenance_tier: "modeled_impact",
+        note: "High irrigation demand.",
+      },
+    },
+  ],
+};
+
+const SAMPLE_FLOODS: HoraFloodCollectionResponse = {
+  type: "FeatureCollection",
+  year: 2075,
+  time_mode: "projection",
+  scenario: "gwl_4_0",
+  season: "annual",
+  total: 1,
+  features: [
+    {
+      type: "Feature",
+      id: "danube_ooe",
+      geometry: {
+        type: "Polygon",
+        coordinates: [
+          [
+            [13.8, 48.25],
+            [14.4, 48.25],
+            [14.4, 48.35],
+            [13.8, 48.25],
+          ],
+        ],
+      },
+      properties: {
+        corridor_id: "danube_ooe",
+        river_name: "Donau",
+        region: "Eferdinger Becken",
+        bundesland: "Oberösterreich",
+        baseline_return_period_yr: 100,
+        projected_return_period_yr: 48,
+        heavy_precip_shift_pct: 22.4,
+        hazard_level: "HQ100",
+        provenance_tier: "modeled_impact",
+        exposure_note: "Floodplain corridor.",
+      },
+    },
+  ],
+};
+
+const SAMPLE_HAZARDS: AlpineHazardCollectionResponse = {
+  type: "FeatureCollection",
+  year: 2075,
+  time_mode: "projection",
+  scenario: "gwl_4_0",
+  season: "summer",
+  quantile: "p50",
+  total: 1,
+  features: [
+    {
+      type: "Feature",
+      id: "hohe_tauern",
+      geometry: {
+        type: "Polygon",
+        coordinates: [
+          [
+            [12.4, 47.0],
+            [13.0, 47.0],
+            [12.8, 47.2],
+            [12.4, 47.0],
+          ],
+        ],
+      },
+      properties: {
+        region_id: "hohe_tauern",
+        name: "Hohe Tauern",
+        bundesland: "Salzburg / Kärnten",
+        primary_mode: "permafrost_rockfall",
+        eaws_danger_level: 4,
+        eaws_label: "High",
+        permafrost_thaw_index: 0.82,
+        critical_elevation_m: 3150,
+        provenance_tier: "modeled_impact",
+        advisory_note: "Elevated rockfall risk.",
+      },
+    },
+  ],
+};
+
 describe("colorScales", () => {
   it("maps domain values into valid RGBA channels", () => {
     expect(temperatureColor(-12)[2]).toBeGreaterThan(temperatureColor(28)[2]);
@@ -207,6 +328,10 @@ describe("colorScales", () => {
     expect(groundwaterStatusColor("normal")[1]).toBe(185);
     expect(temperatureAnomalyColor(5.0)[0]).toBeGreaterThan(temperatureAnomalyColor(-2.5)[0]);
     expect(precipAnomalyColor(-35)[0]).toBeGreaterThan(precipAnomalyColor(35)[0]);
+    expect(soilVulnerabilityColor("extreme")[0]).toBe(190);
+    expect(horaFloodColor(35)[0]).toBe(219);
+    expect(eawsDangerColor(1)[0]).toBe(204);
+    expect(eawsDangerColor(4)[0]).toBe(255);
   });
 });
 
@@ -221,6 +346,9 @@ describe("buildClimateDeckLayers", () => {
       climateSurface: SAMPLE_SURFACE,
       groundwaterBodies: SAMPLE_GW_BODIES,
       glaciers: SAMPLE_GLACIERS,
+      soilRetention: SAMPLE_SOILS,
+      horaFloodZones: SAMPLE_FLOODS,
+      alpineHazards: SAMPLE_HAZARDS,
       stations: SAMPLE_STATIONS,
       onHover: vi.fn(),
     });
@@ -233,6 +361,9 @@ describe("buildClimateDeckLayers", () => {
     expect(ids).toContain("hydro-wisa-groundwater-bodies");
     expect(ids).toContain("hydro-groundwater-well-columns");
     expect(ids).toContain("cryosphere-glaciers-2023");
+    expect(ids).toContain("ebod-soil-retention-zones");
+    expect(ids).toContain("hora-flood-corridors");
+    expect(ids).toContain("alpine-eaws-permafrost-hazards");
     expect(ids).toContain("geosphere-tawes-live-markers");
   });
 });

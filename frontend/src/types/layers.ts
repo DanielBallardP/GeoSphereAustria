@@ -6,7 +6,10 @@ export type ClimateLayerId =
   | "groundwater"
   | "aridity_spei"
   | "snow_snowline"
-  | "glaciers_gi5";
+  | "glaciers_gi5"
+  | "soil_retention"
+  | "hora_flood"
+  | "alpine_hazards";
 
 export type GroundwaterStatusClass =
   | "very_low"
@@ -202,6 +205,108 @@ export interface GlacierCollectionResponse {
   total_area_km2: number;
   total_area_1969_km2: number;
   features: GlacierFeature[];
+}
+
+export type DroughtVulnerability = "low" | "moderate" | "high" | "extreme";
+
+export interface SoilZoneProperties {
+  zone_id: string;
+  name: string;
+  bundesland: string;
+  dominant_soil_type: string;
+  nfk_mm: number;
+  land_cover_class: string;
+  drought_vulnerability: DroughtVulnerability;
+  projected_spei_3m: number;
+  provenance_tier: string;
+  note: string;
+}
+
+export interface SoilZoneFeature {
+  type: "Feature";
+  id: string;
+  geometry: {
+    type: "Polygon";
+    coordinates: [number, number][][];
+  };
+  properties: SoilZoneProperties;
+}
+
+export interface SoilRetentionCollectionResponse {
+  type: "FeatureCollection";
+  year: number;
+  time_mode: TimeMode;
+  scenario: ClimateScenarioId;
+  season: SeasonId;
+  total: number;
+  features: SoilZoneFeature[];
+}
+
+export interface HoraFloodProperties {
+  corridor_id: string;
+  river_name: string;
+  region: string;
+  bundesland: string;
+  baseline_return_period_yr: number;
+  projected_return_period_yr: number;
+  heavy_precip_shift_pct: number;
+  hazard_level: string;
+  provenance_tier: string;
+  exposure_note: string;
+}
+
+export interface HoraFloodFeature {
+  type: "Feature";
+  id: string;
+  geometry: {
+    type: "Polygon";
+    coordinates: [number, number][][];
+  };
+  properties: HoraFloodProperties;
+}
+
+export interface HoraFloodCollectionResponse {
+  type: "FeatureCollection";
+  year: number;
+  time_mode: TimeMode;
+  scenario: ClimateScenarioId;
+  season: SeasonId;
+  total: number;
+  features: HoraFloodFeature[];
+}
+
+export interface AlpineHazardProperties {
+  region_id: string;
+  name: string;
+  bundesland: string;
+  primary_mode: "avalanche_eaws" | "permafrost_rockfall" | string;
+  eaws_danger_level: number;
+  eaws_label: string;
+  permafrost_thaw_index: number;
+  critical_elevation_m: number;
+  provenance_tier: string;
+  advisory_note: string;
+}
+
+export interface AlpineHazardFeature {
+  type: "Feature";
+  id: string;
+  geometry: {
+    type: "Polygon";
+    coordinates: [number, number][][];
+  };
+  properties: AlpineHazardProperties;
+}
+
+export interface AlpineHazardCollectionResponse {
+  type: "FeatureCollection";
+  year: number;
+  time_mode: TimeMode;
+  scenario: ClimateScenarioId;
+  season: SeasonId;
+  quantile: EnsembleQuantile;
+  total: number;
+  features: AlpineHazardFeature[];
 }
 
 export interface IngestionRunStatus {

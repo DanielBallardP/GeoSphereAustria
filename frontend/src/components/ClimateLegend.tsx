@@ -18,6 +18,8 @@ export function ClimateLegend() {
   const layers = useLayerStore((s) => s.layers);
   const climateSurface = useLayerStore((s) => s.climateSurface);
   const glaciers = useLayerStore((s) => s.glaciers);
+  const horaFloodZones = useLayerStore((s) => s.horaFloodZones);
+  const alpineHazards = useLayerStore((s) => s.alpineHazards);
 
   const year = useTimeStore((s) => s.year);
   const deltaMode = useTimeStore((s) => s.deltaMode);
@@ -55,7 +57,11 @@ export function ClimateLegend() {
 
         const badge =
           timeMode === "projection"
-            ? layer.id === "groundwater" || layer.id === "glaciers_gi5"
+            ? layer.id === "groundwater" ||
+              layer.id === "glaciers_gi5" ||
+              layer.id === "soil_retention" ||
+              layer.id === "hora_flood" ||
+              layer.id === "alpine_hazards"
               ? "Modeled"
               : "Projected"
             : layer.provenanceLabel;
@@ -93,6 +99,24 @@ export function ClimateLegend() {
                 {glaciers.vanished_count > 0
                   ? ` · ${glaciers.vanished_count}/${glaciers.total_glaciers} ice-free`
                   : ` across ${glaciers.total_glaciers} glaciers`}
+              </div>
+            )}
+
+            {layer.id === "hora_flood" && horaFloodZones?.features[0] && (
+              <div className="text-[10px] text-violet-300">
+                Heavy precip shift:{" "}
+                {horaFloodZones.features[0].properties.heavy_precip_shift_pct >= 0 ? "+" : ""}
+                {horaFloodZones.features[0].properties.heavy_precip_shift_pct.toFixed(1)}% · HQ100 →
+                HQ{horaFloodZones.features[0].properties.projected_return_period_yr}
+              </div>
+            )}
+
+            {layer.id === "alpine_hazards" && alpineHazards?.features[0] && (
+              <div className="text-[10px] text-amber-300">
+                Mode:{" "}
+                {alpineHazards.features[0].properties.primary_mode === "permafrost_rockfall"
+                  ? "Summer Permafrost & Rockfall"
+                  : "Winter EAWS Avalanche Danger"}
               </div>
             )}
           </div>

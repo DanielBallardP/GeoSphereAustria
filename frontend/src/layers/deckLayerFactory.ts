@@ -2,6 +2,8 @@ import type { Layer, PickingInfo } from "@deck.gl/core";
 import { ColumnLayer, PolygonLayer, ScatterplotLayer } from "@deck.gl/layers";
 import type { InspectTarget } from "../types/inspect";
 import type {
+  AlpineHazardCollectionResponse,
+  AlpineHazardFeature,
   ClimateGridCell,
   ClimateLayerId,
   ClimateLayerState,
@@ -10,15 +12,22 @@ import type {
   GlacierFeature,
   GroundwaterBodyFeature,
   GroundwaterBodyFeatureCollection,
+  HoraFloodCollectionResponse,
+  HoraFloodFeature,
   MapHoverTooltipData,
+  SoilRetentionCollectionResponse,
+  SoilZoneFeature,
   StationFeature,
   StationFeatureCollection,
 } from "../types/layers";
 import {
+  eawsDangerColor,
   groundwaterStatusColor,
+  horaFloodColor,
   precipAnomalyColor,
   precipitationColor,
   snowDepthColor,
+  soilVulnerabilityColor,
   speiAridityColor,
   temperatureAnomalyColor,
   temperatureColor,
@@ -29,6 +38,9 @@ export interface DeckLayerBuildInput {
   climateSurface: ClimateSurfaceResponse | null;
   groundwaterBodies: GroundwaterBodyFeatureCollection | null;
   glaciers: GlacierCollectionResponse | null;
+  soilRetention?: SoilRetentionCollectionResponse | null;
+  horaFloodZones?: HoraFloodCollectionResponse | null;
+  alpineHazards?: AlpineHazardCollectionResponse | null;
   stations: StationFeatureCollection | null;
   terrainExaggeration?: number;
   deltaMode?: boolean;
@@ -70,6 +82,9 @@ export function buildClimateDeckLayers(input: DeckLayerBuildInput): Layer[] {
     climateSurface,
     groundwaterBodies,
     glaciers,
+    soilRetention = null,
+    horaFloodZones = null,
+    alpineHazards = null,
     stations,
     terrainExaggeration = 0,
     deltaMode = false,
@@ -405,7 +420,162 @@ export function buildClimateDeckLayers(input: DeckLayerBuildInput): Layer[] {
     );
   }
 
-  // 7. Live TAWES Weather Station Markers (shown only in LIVE mode when Temp or Precip is active)
+  // 7. eBOD Soil Water Retention & Agricultural Drought Vulnerability
+  const soilLayer = layers.soil_retention;
+  if (soilLayer?.visible && soilRetention?.features.length) {
+    output.push(
+      new PolygonLayer<SoilZoneFeature>({
+        id: "ebod-soil-retention-zones",
+        data: soilRetention.features,
+        pickable: true,
+        stroked: true,
+        filled: true,
+        lineWidthMinPixels: 2,
+        getPolygon: (f) =>
+          f.geometry.coordinates[0].map(([lon, lat]) => [
+            lon,
+            lat,
+            Math.round(420 * terrainExaggeration),
+          ]),
+        getFillColor: (f) =>
+          soilVulnerabilityColor(f.properties.drought_vulnerability, soilLayer.opacity * 0.5),
+        getLineColor: (f) =>
+          soilVulnerabilityColor(
+            f.properties.drought_vulnerability,
+            Math.min(1, soilLayer.opacity + 0.2)
+          ),
+        updateTriggers: {
+          getFillColor: [soilLayer.opacity],
+          getLineColor: [soilLayer.opacity],
+          getPolygon: [terrainExaggeration],
+        },
+        onHover: (info: PickingInfo<SoilZoneFeature>) => {
+          if (!info.object) return onHover(null);
+          const p = info.object.properties;
+          onHover({
+            x: info.x,
+            y: info.y,
+            title: `${p.name} (eBOD Soil)`,
+            subtitle: `${p.bundesland} · ${p.dominant_soil_type}`,
+            badge: `${p.drought_vulnerability.toUpperCase()} RISK`,
+            metrics: [
+              { label: "Field Capacity (nFK)", value: `${p.nfk_mm} mm` },
+              { label: "Land Cover", value: p.land_cover_class },
+              { label: "Projected SPEI-3", value: p.projected_spei_3m.toFixed(2) },
+            ],
+          });
+        },
+      })
+    );
+  }
+
+  // 8. HORA Riverine Flood Risk Corridors (HQ100 return-period compression)
+  const floodLayer = layers.hora_flood;
+  if (floodLayer?.visible && horaFloodZones?.features.length) {
+    output.push(
+      new PolygonLayer<HoraFloodFeature>({
+        id: "hora-flood-corridors",
+        data: horaFloodZones.features,
+        pickable: true,
+        stroked: true,
+        filled: true,
+        lineWidthMinPixels: 2,
+        getPolygon: (f) =>
+          f.geometry.coordinates[0].map(([lon, lat]) => [
+            lon,
+            lat,
+            Math.round(520 * terrainExaggeration),
+          ]),
+        getFillColor: (f) =>
+          horaFloodColor(f.properties.projected_return_period_yr, floodLayer.opacity * 0.58),
+        getLineColor: (f) =>
+          horaFloodColor(
+            f.properties.projected_return_period_yr,
+            Math.min(1, floodLayer.opacity + 0.2)
+          ),
+        updateTriggers: {
+          getFillColor: [floodLayer.opacity],
+          getLineColor: [floodLayer.opacity],
+          getPolygon: [terrainExaggeration],
+        },
+        onHover: (info: PickingInfo<HoraFloodFeature>) => {
+          if (!info.object) return onHover(null);
+          const p = info.object.properties;
+          onHover({
+            x: info.x,
+            y: info.y,
+            title: `${p.river_name} — ${p.region}`,
+            subtitle: `${p.bundesland} · BMLUK HORA ${p.hazard_level}`,
+            badge: `HQ${p.baseline_return_period_yr} → HQ${p.projected_return_period_yr}`,
+            metrics: [
+              {
+                label: "Return Period Shift",
+                value: `${p.baseline_return_period_yr} yr → ${p.projected_return_period_yr} yr`,
+              },
+              {
+                label: "Heavy Precip Shift",
+                value: `${p.heavy_precip_shift_pct >= 0 ? "+" : ""}${p.heavy_precip_shift_pct.toFixed(1)}%`,
+              },
+            ],
+          });
+        },
+      })
+    );
+  }
+
+  // 9. Alpine Natural Hazards (EAWS Winter Avalanche 1–5 / Summer Permafrost Rockfall)
+  const hazardLayer = layers.alpine_hazards;
+  if (hazardLayer?.visible && alpineHazards?.features.length) {
+    output.push(
+      new PolygonLayer<AlpineHazardFeature>({
+        id: "alpine-eaws-permafrost-hazards",
+        data: alpineHazards.features,
+        pickable: true,
+        stroked: true,
+        filled: true,
+        lineWidthMinPixels: 2,
+        getPolygon: (f) => {
+          const z = Math.round(Math.max(1500, f.properties.critical_elevation_m * 0.72) * terrainExaggeration);
+          return f.geometry.coordinates[0].map(([lon, lat]) => [lon, lat, z]);
+        },
+        getFillColor: (f) =>
+          eawsDangerColor(f.properties.eaws_danger_level, hazardLayer.opacity * 0.52),
+        getLineColor: (f) =>
+          eawsDangerColor(f.properties.eaws_danger_level, Math.min(1, hazardLayer.opacity + 0.25)),
+        updateTriggers: {
+          getFillColor: [hazardLayer.opacity],
+          getLineColor: [hazardLayer.opacity],
+          getPolygon: [terrainExaggeration],
+        },
+        onHover: (info: PickingInfo<AlpineHazardFeature>) => {
+          if (!info.object) return onHover(null);
+          const p = info.object.properties;
+          const isPermafrost = p.primary_mode === "permafrost_rockfall";
+          onHover({
+            x: info.x,
+            y: info.y,
+            title: p.name,
+            subtitle: `${p.bundesland} · ${isPermafrost ? "Alpine Permafrost & Rockfall" : "EAWS Avalanche Region"}`,
+            badge: `Level ${p.eaws_danger_level} (${p.eaws_label})`,
+            metrics: [
+              {
+                label: isPermafrost ? "Permafrost Thaw Index" : "EAWS Danger Level",
+                value: isPermafrost
+                  ? `${Math.round(p.permafrost_thaw_index * 100)}%`
+                  : `${p.eaws_danger_level}/5 — ${p.eaws_label}`,
+              },
+              {
+                label: "Critical Altitude",
+                value: `≥ ${p.critical_elevation_m} m ü. A.`,
+              },
+            ],
+          });
+        },
+      })
+    );
+  }
+
+  // 10. Live TAWES Weather Station Markers (shown only in LIVE mode when Temp or Precip is active)
   if (isLiveMode && (tempLayer.visible || precipLayer.visible) && stations?.features.length) {
     const tawesStations = stations.features.filter((f) => f.properties.provider === "geosphere_tawes");
     const colorByPrecipOnly = precipLayer.visible && !tempLayer.visible;

@@ -51,6 +51,9 @@ export function AustriaMap3D({ onMapReady }: AustriaMap3DProps) {
   const climateSurface = useLayerStore((s) => s.climateSurface);
   const groundwaterBodies = useLayerStore((s) => s.groundwaterBodies);
   const glaciers = useLayerStore((s) => s.glaciers);
+  const soilRetention = useLayerStore((s) => s.soilRetention);
+  const horaFloodZones = useLayerStore((s) => s.horaFloodZones);
+  const alpineHazards = useLayerStore((s) => s.alpineHazards);
   const stations = useLayerStore((s) => s.stations);
   const setHoverTooltip = useLayerStore((s) => s.setHoverTooltip);
 
@@ -181,6 +184,9 @@ export function AustriaMap3D({ onMapReady }: AustriaMap3DProps) {
       climateSurface,
       groundwaterBodies,
       glaciers,
+      soilRetention,
+      horaFloodZones,
+      alpineHazards,
       stations,
       terrainExaggeration: terrain3D ? exaggeration : 0,
       deltaMode,
@@ -194,6 +200,9 @@ export function AustriaMap3D({ onMapReady }: AustriaMap3DProps) {
     climateSurface,
     groundwaterBodies,
     glaciers,
+    soilRetention,
+    horaFloodZones,
+    alpineHazards,
     stations,
     terrain3D,
     exaggeration,

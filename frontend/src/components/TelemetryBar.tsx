@@ -10,6 +10,8 @@ export function TelemetryBar({ onOpenAttribution }: TelemetryBarProps) {
   const basemapId = useMapStore((s) => s.basemapId);
 
   const activeBasemap = mapConfig.basemaps.find((b) => b.id === basemapId);
+  const activeTerrain =
+    mapConfig.terrain_providers.find((t) => t.is_default) ?? mapConfig.terrain_providers[0];
 
   return (
     <footer className="pointer-events-auto flex flex-wrap items-center justify-between gap-3 border-t border-slate-800/90 bg-slate-950/85 px-4 py-2 text-[11px] text-slate-300 backdrop-blur-md">
@@ -35,8 +37,8 @@ export function TelemetryBar({ onOpenAttribution }: TelemetryBarProps) {
 
       <div className="flex items-center gap-3 text-[11px] text-slate-400">
         <span className="truncate">
-          {activeBasemap?.attribution ?? "Grundkarte: basemap.at (CC BY 4.0)"} · Elevation: AWS
-          Terrarium DEM
+          {activeBasemap?.attribution ?? "Grundkarte: basemap.at (CC BY 4.0)"} · Elevation:{" "}
+          {activeTerrain?.name ?? "AWS Terrarium DEM"}
         </span>
         <button
           type="button"

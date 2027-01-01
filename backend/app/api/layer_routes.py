@@ -6,6 +6,11 @@ from fastapi import APIRouter, Depends, Query
 
 from app.db.repository import TelemetryRepository
 from app.modeling.scenarios import get_scenarios_catalog
+from app.models.hazards import (
+    AlpineHazardCollectionResponse,
+    HoraFloodCollectionResponse,
+    SoilRetentionCollectionResponse,
+)
 from app.models.inspect import InspectRequest, InspectResponse
 from app.models.layers import ClimateSurfaceResponse, GlacierCollectionResponse
 from app.models.scenarios import (
@@ -15,6 +20,11 @@ from app.models.scenarios import (
     SeasonId,
 )
 from app.services.climate_surface import build_climate_surface
+from app.services.environmental_layers import (
+    build_alpine_hazards_layer,
+    build_hora_flood_layer,
+    build_soil_retention_layer,
+)
 from app.services.glaciers import get_glaciers_for_epoch
 from app.services.inspector import inspect_austria_location
 from app.services.runtime import get_telemetry_repository
@@ -67,3 +77,37 @@ def inspect_location(
     repo: Annotated[TelemetryRepository, Depends(get_telemetry_repository)],
 ) -> InspectResponse:
     return inspect_austria_location(request=payload, repo=repo)
+
+
+@layer_router.get("/layers/soil-retention", response_model=SoilRetentionCollectionResponse)
+def read_soil_retention(
+    year: Annotated[int | None, Query(ge=1961, le=2100)] = None,
+    scenario: Annotated[ClimateScenarioId, Query()] = ClimateScenarioId.GWL_3_0,
+    season: Annotated[SeasonId, Query()] = SeasonId.ANNUAL,
+    quantile: Annotated[EnsembleQuantile, Query()] = EnsembleQuantile.P50,
+) -> SoilRetentionCollectionResponse:
+    return build_soil_retention_layer(
+        year=year, scenario=scenario, season=season, quantile=quantile
+    )
+
+
+@layer_router.get("/layers/hora-flood-zones", response_model=HoraFloodCollectionResponse)
+def read_hora_flood_zones(
+    year: Annotated[int | None, Query(ge=1961, le=2100)] = None,
+    scenario: Annotated[ClimateScenarioId, Query()] = ClimateScenarioId.GWL_3_0,
+    season: Annotated[SeasonId, Query()] = SeasonId.ANNUAL,
+    quantile: Annotated[EnsembleQuantile, Query()] = EnsembleQuantile.P50,
+) -> HoraFloodCollectionResponse:
+    return build_hora_flood_layer(year=year, scenario=scenario, season=season, quantile=quantile)
+
+
+@layer_router.get("/layers/alpine-hazards", response_model=AlpineHazardCollectionResponse)
+def read_alpine_hazards(
+    year: Annotated[int | None, Query(ge=1961, le=2100)] = None,
+    scenario: Annotated[ClimateScenarioId, Query()] = ClimateScenarioId.GWL_3_0,
+    season: Annotated[SeasonId, Query()] = SeasonId.ANNUAL,
+    quantile: Annotated[EnsembleQuantile, Query()] = EnsembleQuantile.P50,
+) -> AlpineHazardCollectionResponse:
+    return build_alpine_hazards_layer(
+        year=year, scenario=scenario, season=season, quantile=quantile
+    )

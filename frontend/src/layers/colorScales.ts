@@ -1,4 +1,4 @@
-import type { GroundwaterStatusClass } from "../types/layers";
+import type { DroughtVulnerability, GroundwaterStatusClass } from "../types/layers";
 
 export type RgbaColor = [number, number, number, number];
 
@@ -151,5 +151,51 @@ export function groundwaterStatusColor(
       return [37, 99, 235, a];
     default:
       return [100, 116, 139, Math.round(a * 0.7)];
+  }
+}
+
+/** eBOD soil drought vulnerability palette (low emerald -> extreme deep crimson). */
+export function soilVulnerabilityColor(
+  vuln: DroughtVulnerability,
+  alpha = 0.65
+): RgbaColor {
+  const a = Math.round(clamp(alpha, 0, 1) * 255);
+  switch (vuln) {
+    case "low":
+      return [16, 185, 129, a];
+    case "moderate":
+      return [234, 179, 8, a];
+    case "high":
+      return [249, 115, 22, a];
+    case "extreme":
+      return [190, 18, 60, a];
+  }
+}
+
+/** HORA flood corridor color driven by projected return-period compression (HQ100 -> HQ35). */
+export function horaFloodColor(projectedReturnPeriodYr: number, alpha = 0.72): RgbaColor {
+  const a = Math.round(clamp(alpha, 0, 1) * 255);
+  if (projectedReturnPeriodYr <= 40) return [219, 39, 119, a]; // High intensification magenta-crimson
+  if (projectedReturnPeriodYr <= 65) return [124, 58, 237, a]; // Significant compression violet
+  if (projectedReturnPeriodYr <= 88) return [37, 99, 235, a]; // Moderate compression royal blue
+  return [14, 165, 233, a]; // Baseline HQ100 sky blue
+}
+
+/** Official European EAWS 1–5 avalanche / Alpine hazard danger color palette. */
+export function eawsDangerColor(level: number, alpha = 0.7): RgbaColor {
+  const a = Math.round(clamp(alpha, 0, 1) * 255);
+  switch (Math.round(clamp(level, 1, 5))) {
+    case 1:
+      return [204, 255, 102, a]; // #ccff66 Low
+    case 2:
+      return [255, 255, 0, a]; // #ffff00 Moderate
+    case 3:
+      return [255, 153, 0, a]; // #ff9900 Considerable
+    case 4:
+      return [255, 0, 0, a]; // #ff0000 High
+    case 5:
+      return [128, 0, 128, a]; // #800080 Very High
+    default:
+      return [255, 153, 0, a];
   }
 }
