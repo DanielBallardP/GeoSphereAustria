@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.hydro_routes import hydro_router
+from app.api.layer_routes import layer_router
 from app.api.routes import api_v1_router, health_router
 from app.api.telemetry_routes import telemetry_router
 from app.config import get_settings
@@ -30,6 +31,7 @@ def create_app() -> FastAPI:
     app.include_router(api_v1_router)
     app.include_router(telemetry_router)
     app.include_router(hydro_router)
+    app.include_router(layer_router)
     return app
 
 

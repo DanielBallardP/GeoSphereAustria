@@ -1,0 +1,371 @@
+import type { Layer, PickingInfo } from "@deck.gl/core";
+import { ColumnLayer, PolygonLayer, ScatterplotLayer } from "@deck.gl/layers";
+import type {
+  ClimateGridCell,
+  ClimateLayerId,
+  ClimateLayerState,
+  ClimateSurfaceResponse,
+  GlacierCollectionResponse,
+  GlacierFeature,
+  GroundwaterBodyFeature,
+  GroundwaterBodyFeatureCollection,
+  MapHoverTooltipData,
+  StationFeature,
+  StationFeatureCollection,
+} from "../types/layers";
+import {
+  groundwaterStatusColor,
+  precipitationColor,
+  snowDepthColor,
+  speiAridityColor,
+  temperatureColor,
+} from "./colorScales";
+
+export interface DeckLayerBuildInput {
+  layers: Record<ClimateLayerId, ClimateLayerState>;
+  climateSurface: ClimateSurfaceResponse | null;
+  groundwaterBodies: GroundwaterBodyFeatureCollection | null;
+  glaciers: GlacierCollectionResponse | null;
+  stations: StationFeatureCollection | null;
+  onHover: (tooltip: MapHoverTooltipData | null) => void;
+}
+
+function cellPolygon(cell: ClimateGridCell, sizeDeg: number): [number, number][] {
+  const half = sizeDeg * 0.52;
+  return [
+    [cell.lon - half, cell.lat - half],
+    [cell.lon + half, cell.lat - half],
+    [cell.lon + half, cell.lat + half],
+    [cell.lon - half, cell.lat + half],
+    [cell.lon - half, cell.lat - half],
+  ];
+}
+
+function statusLabel(status: string): string {
+  return status.replace("_", " ").toUpperCase();
+}
+
+export function buildClimateDeckLayers(input: DeckLayerBuildInput): Layer[] {
+  const { layers, climateSurface, groundwaterBodies, glaciers, stations, onHover } = input;
+  const output: Layer[] = [];
+  const cells = climateSurface?.cells ?? [];
+  const cellSize = climateSurface?.cell_size_deg ?? 0.14;
+
+  // 1. Air Temperature & Alpine Lapse-Rate Grid + Live TAWES stations
+  const tempLayer = layers.temperature;
+  if (tempLayer.visible && cells.length > 0) {
+    output.push(
+      new PolygonLayer<ClimateGridCell>({
+        id: "climate-temperature-grid",
+        data: cells,
+        pickable: true,
+        stroked: false,
+        filled: true,
+        getPolygon: (d) => cellPolygon(d, cellSize),
+        getFillColor: (d) => temperatureColor(d.temp_air_c, tempLayer.opacity * 0.72),
+        updateTriggers: { getFillColor: [tempLayer.opacity] },
+        onHover: (info: PickingInfo<ClimateGridCell>) => {
+          if (!info.object) return onHover(null);
+          onHover({
+            x: info.x,
+            y: info.y,
+            title: `Alpine Temperature Field`,
+            subtitle: `${info.object.lat.toFixed(2)}°N, ${info.object.lon.toFixed(2)}°E · ~${Math.round(info.object.elevation_m)} m`,
+            badge: tempLayer.provenanceLabel,
+            metrics: [
+              { label: "Air Temp", value: `${info.object.temp_air_c.toFixed(1)} °C` },
+              {
+                label: "vs. 1991–2020",
+                value: `${info.object.temp_anomaly_c >= 0 ? "+" : ""}${info.object.temp_anomaly_c.toFixed(1)} °C`,
+              },
+            ],
+          });
+        },
+      })
+    );
+  }
+
+  // 2. Precipitation Grid
+  const precipLayer = layers.precipitation;
+  if (precipLayer.visible && cells.length > 0) {
+    output.push(
+      new PolygonLayer<ClimateGridCell>({
+        id: "climate-precipitation-grid",
+        data: cells,
+        pickable: true,
+        stroked: false,
+        filled: true,
+        getPolygon: (d) => cellPolygon(d, cellSize),
+        getFillColor: (d) => precipitationColor(d.precip_mm, precipLayer.opacity * 0.8),
+        updateTriggers: { getFillColor: [precipLayer.opacity] },
+        onHover: (info: PickingInfo<ClimateGridCell>) => {
+          if (!info.object) return onHover(null);
+          onHover({
+            x: info.x,
+            y: info.y,
+            title: `Precipitation Field`,
+            subtitle: `${info.object.lat.toFixed(2)}°N, ${info.object.lon.toFixed(2)}°E`,
+            badge: precipLayer.provenanceLabel,
+            metrics: [
+              { label: "Precipitation", value: `${info.object.precip_mm.toFixed(2)} mm` },
+              { label: "Elevation", value: `${Math.round(info.object.elevation_m)} m` },
+            ],
+          });
+        },
+      })
+    );
+  }
+
+  // 3. Aridity & Drought (SPEI-3)
+  const speiLayer = layers.aridity_spei;
+  if (speiLayer.visible && cells.length > 0) {
+    output.push(
+      new PolygonLayer<ClimateGridCell>({
+        id: "climate-aridity-spei-grid",
+        data: cells,
+        pickable: true,
+        stroked: false,
+        filled: true,
+        getPolygon: (d) => cellPolygon(d, cellSize),
+        getFillColor: (d) => speiAridityColor(d.spei_3m, speiLayer.opacity * 0.78),
+        updateTriggers: { getFillColor: [speiLayer.opacity] },
+        onHover: (info: PickingInfo<ClimateGridCell>) => {
+          if (!info.object) return onHover(null);
+          const spei = info.object.spei_3m;
+          const label =
+            spei <= -1.5
+              ? "Severe Drought"
+              : spei <= -0.8
+                ? "Moderate Aridity"
+                : spei >= 0.8
+                  ? "Wet Surplus"
+                  : "Near Normal";
+          onHover({
+            x: info.x,
+            y: info.y,
+            title: `Aridity & Drought (SPEI-3)`,
+            subtitle: `${info.object.lat.toFixed(2)}°N, ${info.object.lon.toFixed(2)}°E`,
+            badge: speiLayer.provenanceLabel,
+            metrics: [
+              { label: "SPEI-3 Index", value: spei.toFixed(2) },
+              { label: "Regime", value: label },
+            ],
+          });
+        },
+      })
+    );
+  }
+
+  // 4. Snowpack & 0°C Snowline
+  const snowLayer = layers.snow_snowline;
+  if (snowLayer.visible && cells.length > 0) {
+    output.push(
+      new PolygonLayer<ClimateGridCell>({
+        id: "climate-snowpack-grid",
+        data: cells,
+        pickable: true,
+        stroked: false,
+        filled: true,
+        getPolygon: (d) => cellPolygon(d, cellSize),
+        getFillColor: (d) => snowDepthColor(d.snow_depth_cm, snowLayer.opacity * 0.85),
+        updateTriggers: { getFillColor: [snowLayer.opacity] },
+        onHover: (info: PickingInfo<ClimateGridCell>) => {
+          if (!info.object) return onHover(null);
+          onHover({
+            x: info.x,
+            y: info.y,
+            title: `Alpine Snowpack (SNOWGRID)`,
+            subtitle: `~${Math.round(info.object.elevation_m)} m ü. A.`,
+            badge: snowLayer.provenanceLabel,
+            metrics: [
+              { label: "Snow Depth", value: `${info.object.snow_depth_cm.toFixed(0)} cm` },
+              {
+                label: "0 °C Snowline",
+                value: `${climateSurface?.snowline_0c_elevation_m ?? "—"} m`,
+              },
+            ],
+          });
+        },
+      })
+    );
+  }
+
+  // 5. Groundwater Bodies (WISA Aquifers) + Live 3D Well Columns
+  const gwLayer = layers.groundwater;
+  if (gwLayer.visible && groundwaterBodies?.features.length) {
+    output.push(
+      new PolygonLayer<GroundwaterBodyFeature>({
+        id: "hydro-wisa-groundwater-bodies",
+        data: groundwaterBodies.features,
+        pickable: true,
+        stroked: true,
+        filled: true,
+        lineWidthMinPixels: 2,
+        getPolygon: (f) => f.geometry.coordinates[0],
+        getFillColor: (f) =>
+          f.properties.interpolation_allowed
+            ? groundwaterStatusColor(f.properties.status_class, gwLayer.opacity * 0.45)
+            : [148, 163, 184, Math.round(gwLayer.opacity * 55)],
+        getLineColor: (f) =>
+          f.properties.interpolation_allowed
+            ? groundwaterStatusColor(f.properties.status_class, Math.min(1, gwLayer.opacity + 0.15))
+            : [203, 213, 225, 200],
+        updateTriggers: {
+          getFillColor: [gwLayer.opacity],
+          getLineColor: [gwLayer.opacity],
+        },
+        onHover: (info: PickingInfo<GroundwaterBodyFeature>) => {
+          if (!info.object) return onHover(null);
+          const p = info.object.properties;
+          onHover({
+            x: info.x,
+            y: info.y,
+            title: p.name,
+            subtitle: `${p.bundesland} · ${p.aquifer_type.toUpperCase()} (${p.area_km2} km²)`,
+            badge: p.interpolation_allowed ? "Porous Aquifer" : "Karst (No 2D Interp.)",
+            metrics: [
+              { label: "Status", value: statusLabel(p.status_class) },
+              { label: "Live Wells", value: String(p.station_count) },
+              {
+                label: "Mean Level",
+                value: p.mean_gw_level_m_asl !== null ? `${p.mean_gw_level_m_asl} m ü. A.` : "—",
+              },
+            ],
+          });
+        },
+      })
+    );
+
+    const gwStations = (stations?.features ?? []).filter((f) =>
+      f.properties.parameters.includes("gw_level_m_asl")
+    );
+    if (gwStations.length > 0) {
+      output.push(
+        new ColumnLayer<StationFeature>({
+          id: "hydro-groundwater-well-columns",
+          data: gwStations,
+          diskResolution: 10,
+          radius: 1400,
+          extruded: true,
+          pickable: true,
+          elevationScale: 1,
+          getPosition: (f) => f.geometry.coordinates,
+          getElevation: (f) => {
+            const level = f.properties.latest.gw_level_m_asl?.value ?? 300;
+            return Math.max(1200, Math.min(12000, level * 12));
+          },
+          getFillColor: () => [16, 185, 129, Math.round(gwLayer.opacity * 230)],
+          updateTriggers: { getFillColor: [gwLayer.opacity] },
+          onHover: (info: PickingInfo<StationFeature>) => {
+            if (!info.object) return onHover(null);
+            const p = info.object.properties;
+            const gw = p.latest.gw_level_m_asl;
+            const depth = p.latest.gw_depth_m;
+            onHover({
+              x: info.x,
+              y: info.y,
+              title: p.name,
+              subtitle: `${p.bundesland ?? "Austria"} · ${p.provider}`,
+              badge: "Observed Well",
+              metrics: [
+                {
+                  label: "Grundwasser",
+                  value: gw ? `${gw.value.toFixed(2)} ${gw.unit}` : "—",
+                },
+                ...(depth
+                  ? [{ label: "Depth (Flurabstand)", value: `${depth.value.toFixed(2)} m` }]
+                  : []),
+              ],
+            });
+          },
+        })
+      );
+    }
+  }
+
+  // 6. Austrian Glaciers (GI1–GI5 multi-epoch)
+  const glacierLayer = layers.glaciers_gi5;
+  if (glacierLayer.visible && glaciers?.features.length) {
+    output.push(
+      new PolygonLayer<GlacierFeature>({
+        id: `cryosphere-glaciers-${glaciers.epoch_year}`,
+        data: glaciers.features,
+        pickable: true,
+        stroked: true,
+        filled: true,
+        lineWidthMinPixels: 2,
+        getPolygon: (f) => f.geometry.coordinates[0],
+        getFillColor: () => [186, 230, 253, Math.round(glacierLayer.opacity * 215)],
+        getLineColor: () => [56, 189, 248, 255],
+        updateTriggers: { getFillColor: [glacierLayer.opacity] },
+        onHover: (info: PickingInfo<GlacierFeature>) => {
+          if (!info.object) return onHover(null);
+          const p = info.object.properties;
+          onHover({
+            x: info.x,
+            y: info.y,
+            title: `${p.name} (${p.inventory_code} · ${p.epoch_year})`,
+            subtitle: `${p.mountain_group} · ${p.bundesland}`,
+            badge: `-${p.area_loss_pct}% vs 1969`,
+            metrics: [
+              { label: "Glacier Area", value: `${p.area_km2.toFixed(2)} km²` },
+              { label: "1969 Baseline", value: `${p.area_1969_km2.toFixed(2)} km²` },
+              { label: "Elevation Band", value: `${p.min_elevation_m}–${p.max_elevation_m} m` },
+            ],
+          });
+        },
+      })
+    );
+  }
+
+  // 7. Live TAWES Weather Station Markers (shown when Temperature or Precipitation is active)
+  if ((tempLayer.visible || precipLayer.visible) && stations?.features.length) {
+    const tawesStations = stations.features.filter((f) => f.properties.provider === "geosphere_tawes");
+    if (tawesStations.length > 0) {
+      output.push(
+        new ScatterplotLayer<StationFeature>({
+          id: "geosphere-tawes-live-markers",
+          data: tawesStations,
+          pickable: true,
+          radiusUnits: "pixels",
+          getRadius: 5,
+          stroked: true,
+          lineWidthMinPixels: 1.5,
+          getPosition: (f) => f.geometry.coordinates,
+          getFillColor: (f) => {
+            const temp = f.properties.latest.temp_air_c?.value;
+            return temp !== undefined ? temperatureColor(temp, 0.95) : [226, 232, 240, 220];
+          },
+          getLineColor: () => [15, 23, 42, 230],
+          onHover: (info: PickingInfo<StationFeature>) => {
+            if (!info.object) return onHover(null);
+            const p = info.object.properties;
+            const metrics: Array<{ label: string; value: string }> = [];
+            if (p.latest.temp_air_c) {
+              metrics.push({ label: "Temp", value: `${p.latest.temp_air_c.value.toFixed(1)} °C` });
+            }
+            if (p.latest.precip_mm) {
+              metrics.push({ label: "Precip (10m)", value: `${p.latest.precip_mm.value.toFixed(1)} mm` });
+            }
+            if (p.latest.snow_depth_cm) {
+              metrics.push({ label: "Snow", value: `${p.latest.snow_depth_cm.value.toFixed(0)} cm` });
+            }
+            if (p.latest.wind_speed_ms) {
+              metrics.push({ label: "Wind", value: `${p.latest.wind_speed_ms.value.toFixed(1)} m/s` });
+            }
+            onHover({
+              x: info.x,
+              y: info.y,
+              title: p.name,
+              subtitle: `${p.bundesland ?? "Austria"} · ${p.elevation_m ? `${Math.round(p.elevation_m)} m ü. A.` : "TAWES"}`,
+              badge: "GeoSphere TAWES",
+              metrics: metrics.length ? metrics : [{ label: "Status", value: "Online" }],
+            });
+          },
+        })
+      );
+    }
+  }
+
+  return output;
+}

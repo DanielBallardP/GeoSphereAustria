@@ -1,0 +1,218 @@
+import { describe, expect, it, vi } from "vitest";
+import { INITIAL_CLIMATE_LAYERS } from "../store/layerStore";
+import type {
+  ClimateSurfaceResponse,
+  GlacierCollectionResponse,
+  GroundwaterBodyFeatureCollection,
+  StationFeatureCollection,
+} from "../types/layers";
+import {
+  groundwaterStatusColor,
+  precipitationColor,
+  snowDepthColor,
+  speiAridityColor,
+  temperatureColor,
+} from "./colorScales";
+import { buildClimateDeckLayers } from "./deckLayerFactory";
+
+const SAMPLE_SURFACE: ClimateSurfaceResponse = {
+  generated_at: "2027-01-01T21:00:00Z",
+  provenance_tier: "reanalysis",
+  station_sample_count: 10,
+  cell_size_deg: 0.14,
+  snowline_0c_elevation_m: 1350,
+  lapse_rate_c_per_100m: -0.65,
+  cells: [
+    {
+      lon: 13.8,
+      lat: 48.2,
+      elevation_m: 340,
+      temp_air_c: 6.2,
+      temp_anomaly_c: 1.4,
+      precip_mm: 2.4,
+      spei_3m: -1.1,
+      snow_depth_cm: 0,
+    },
+    {
+      lon: 12.7,
+      lat: 47.08,
+      elevation_m: 2800,
+      temp_air_c: -8.5,
+      temp_anomaly_c: 1.8,
+      precip_mm: 4.5,
+      spei_3m: 0.9,
+      snow_depth_cm: 185,
+    },
+  ],
+  metadata: {},
+};
+
+const SAMPLE_GW_BODIES: GroundwaterBodyFeatureCollection = {
+  type: "FeatureCollection",
+  total: 1,
+  features: [
+    {
+      type: "Feature",
+      id: "welser_heide",
+      geometry: {
+        type: "Polygon",
+        coordinates: [
+          [
+            [13.84, 48.07],
+            [14.34, 48.1],
+            [14.08, 48.28],
+            [13.84, 48.07],
+          ],
+        ],
+      },
+      properties: {
+        body_id: "welser_heide",
+        name: "Welser Heide",
+        bundesland: "Oberösterreich",
+        aquifer_type: "porous",
+        interpolation_allowed: true,
+        area_km2: 350,
+        river_basin: "Traun",
+        description: "Porous aquifer",
+        status_class: "low",
+        station_count: 3,
+        mean_gw_level_m_asl: 312.1,
+        mean_anomaly_cm: -42,
+        latest_observation_at: "2027-01-01T21:00:00Z",
+        stations: [],
+      },
+    },
+  ],
+};
+
+const SAMPLE_GLACIERS: GlacierCollectionResponse = {
+  type: "FeatureCollection",
+  epoch_year: 2023,
+  available_epochs: [1969, 1998, 2006, 2015, 2023],
+  total_glaciers: 1,
+  total_area_km2: 8.7,
+  features: [
+    {
+      type: "Feature",
+      id: "pasterze_2023",
+      geometry: {
+        type: "Polygon",
+        coordinates: [
+          [
+            [12.7, 47.08],
+            [12.73, 47.08],
+            [12.72, 47.1],
+            [12.7, 47.08],
+          ],
+        ],
+      },
+      properties: {
+        glacier_id: "pasterze",
+        name: "Pasterze",
+        mountain_group: "Hohe Tauern",
+        bundesland: "Kärnten",
+        epoch_year: 2023,
+        inventory_code: "GI5",
+        area_km2: 8.7,
+        area_1969_km2: 19.8,
+        area_loss_pct: 56.1,
+        min_elevation_m: 2260,
+        max_elevation_m: 3450,
+        status_note: "Rapid retreat",
+      },
+    },
+  ],
+};
+
+const SAMPLE_STATIONS: StationFeatureCollection = {
+  type: "FeatureCollection",
+  total: 2,
+  features: [
+    {
+      type: "Feature",
+      id: "geosphere_tawes:11010",
+      geometry: { type: "Point", coordinates: [14.29, 48.3] },
+      properties: {
+        station_id: "geosphere_tawes:11010",
+        provider: "geosphere_tawes",
+        external_id: "11010",
+        name: "LINZ",
+        bundesland: "Oberösterreich",
+        elevation_m: 263,
+        is_active: true,
+        parameters: ["temp_air_c"],
+        latest: {
+          temp_air_c: {
+            value: 6.5,
+            unit: "°C",
+            observed_at: "2027-01-01T21:20:00Z",
+            provenance_tier: "observed",
+          },
+        },
+      },
+    },
+    {
+      type: "Feature",
+      id: "hydro_ooe:307777",
+      geometry: { type: "Point", coordinates: [14.11, 48.19] },
+      properties: {
+        station_id: "hydro_ooe:307777",
+        provider: "hydro_ooe",
+        external_id: "307777",
+        name: "Marchtrenk Br. 21.9",
+        bundesland: "Oberösterreich",
+        elevation_m: 304,
+        is_active: true,
+        parameters: ["gw_level_m_asl"],
+        latest: {
+          gw_level_m_asl: {
+            value: 301.4,
+            unit: "m ü. A.",
+            observed_at: "2027-01-01T21:00:00Z",
+            provenance_tier: "observed",
+          },
+        },
+      },
+    },
+  ],
+};
+
+describe("colorScales", () => {
+  it("maps domain values into valid RGBA channels", () => {
+    expect(temperatureColor(-12)[2]).toBeGreaterThan(temperatureColor(28)[2]);
+    expect(precipitationColor(0.0)[3]).toBe(0);
+    expect(precipitationColor(5.0)[3]).toBeGreaterThan(100);
+    expect(speiAridityColor(-1.8)[0]).toBeGreaterThan(speiAridityColor(1.5)[0]);
+    expect(snowDepthColor(0)[3]).toBe(0);
+    expect(snowDepthColor(150)[3]).toBeGreaterThan(100);
+    expect(groundwaterStatusColor("very_low")[0]).toBe(225);
+    expect(groundwaterStatusColor("normal")[1]).toBe(185);
+  });
+});
+
+describe("buildClimateDeckLayers", () => {
+  it("constructs deck.gl layers matching active layer visibility toggles", () => {
+    const allVisible = Object.fromEntries(
+      Object.entries(INITIAL_CLIMATE_LAYERS).map(([k, v]) => [k, { ...v, visible: true }])
+    ) as typeof INITIAL_CLIMATE_LAYERS;
+
+    const layers = buildClimateDeckLayers({
+      layers: allVisible,
+      climateSurface: SAMPLE_SURFACE,
+      groundwaterBodies: SAMPLE_GW_BODIES,
+      glaciers: SAMPLE_GLACIERS,
+      stations: SAMPLE_STATIONS,
+      onHover: vi.fn(),
+    });
+
+    const ids = layers.map((l) => l.id);
+    expect(ids).toContain("climate-temperature-grid");
+    expect(ids).toContain("climate-precipitation-grid");
+    expect(ids).toContain("climate-aridity-spei-grid");
+    expect(ids).toContain("climate-snowpack-grid");
+    expect(ids).toContain("hydro-wisa-groundwater-bodies");
+    expect(ids).toContain("hydro-groundwater-well-columns");
+    expect(ids).toContain("cryosphere-glaciers-2023");
+    expect(ids).toContain("geosphere-tawes-live-markers");
+  });
+});

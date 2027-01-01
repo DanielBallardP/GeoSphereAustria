@@ -11,19 +11,6 @@ export interface FlyToRequest {
   nonce: number;
 }
 
-/**
- * Extensible client-side layer metadata slot for future PRs (PR #5+ climate overlays,
- * groundwater bodies, snowlines, glaciers, and future user-added datasets).
- */
-export interface MapLayerSlot {
-  id: string;
-  title: string;
-  category: string;
-  visible: boolean;
-  opacity: number;
-  targetPr: string;
-}
-
 interface MapState {
   mapConfig: MapConfigResponse;
   basemapId: string;
@@ -34,7 +21,6 @@ interface MapState {
   activePresetId: string | null;
   flyToRequest: FlyToRequest | null;
   cursorTelemetry: CursorTelemetry;
-  layerSlots: MapLayerSlot[];
 
   setMapConfig: (config: MapConfigResponse) => void;
   setBasemapId: (basemapId: string) => void;
@@ -63,40 +49,6 @@ export const useMapStore = create<MapState>((set) => ({
     pitch: DEFAULT_MAP_CONFIG.default_camera.pitch,
     bearing: DEFAULT_MAP_CONFIG.default_camera.bearing,
   },
-  layerSlots: [
-    {
-      id: "precip_inca",
-      title: "Precipitation (INCA / SPARTACUS)",
-      category: "meteorology",
-      visible: false,
-      opacity: 0.75,
-      targetPr: "PR #5",
-    },
-    {
-      id: "groundwater_wisa",
-      title: "Groundwater Levels (eHYD / OÖ)",
-      category: "hydrography",
-      visible: false,
-      opacity: 0.8,
-      targetPr: "PR #5",
-    },
-    {
-      id: "aridity_spei",
-      title: "Aridity & Drought (WINFORE SPEI)",
-      category: "meteorology",
-      visible: false,
-      opacity: 0.75,
-      targetPr: "PR #5",
-    },
-    {
-      id: "snow_glaciers",
-      title: "Snowline & Glaciers (SNOWGRID / GI5)",
-      category: "cryosphere",
-      visible: false,
-      opacity: 0.8,
-      targetPr: "PR #5",
-    },
-  ],
 
   setMapConfig: (mapConfig) =>
     set((state) => {

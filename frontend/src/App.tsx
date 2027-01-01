@@ -1,10 +1,22 @@
-import { useEffect, useState } from "react";
-import { fetchHealth, fetchMapConfig, fetchSources } from "./api/client";
+import { useCallback, useEffect, useState } from "react";
+import {
+  fetchClimateSurface,
+  fetchGlaciers,
+  fetchGroundwaterBodies,
+  fetchHealth,
+  fetchMapConfig,
+  fetchSources,
+  fetchStations,
+  syncAllLiveProviders,
+} from "./api/client";
 import { AttributionModal } from "./components/AttributionModal";
 import { AustriaMap3D } from "./components/AustriaMap3D";
+import { ClimateLegend } from "./components/ClimateLegend";
 import { MapControlsPanel } from "./components/MapControlsPanel";
+import { MapHoverTooltip } from "./components/MapHoverTooltip";
 import { PlaceSearchBar } from "./components/PlaceSearchBar";
 import { TelemetryBar } from "./components/TelemetryBar";
+import { useLayerStore } from "./store/layerStore";
 import { useMapStore } from "./store/mapStore";
 import type { DataSource, HealthResponse } from "./types/api";
 
@@ -16,6 +28,30 @@ export default function App() {
   const [modalOpen, setModalOpen] = useState(false);
 
   const setMapConfig = useMapStore((s) => s.setMapConfig);
+
+  const glacierEpoch = useLayerStore((s) => s.glacierEpoch);
+  const setClimateSurface = useLayerStore((s) => s.setClimateSurface);
+  const setGroundwaterBodies = useLayerStore((s) => s.setGroundwaterBodies);
+  const setGlaciers = useLayerStore((s) => s.setGlaciers);
+  const setStations = useLayerStore((s) => s.setStations);
+  const setIngestionStatus = useLayerStore((s) => s.setIngestionStatus);
+  const setSyncingLive = useLayerStore((s) => s.setSyncingLive);
+
+  const refreshLayerPayloads = useCallback(
+    async (epoch: number, signal?: AbortSignal) => {
+      const [surface, gwBodies, glacierData, stationData] = await Promise.all([
+        fetchClimateSurface(signal),
+        fetchGroundwaterBodies(signal),
+        fetchGlaciers(epoch, signal),
+        fetchStations(signal),
+      ]);
+      setClimateSurface(surface);
+      setGroundwaterBodies(gwBodies);
+      setGlaciers(glacierData);
+      setStations(stationData);
+    },
+    [setClimateSurface, setGroundwaterBodies, setGlaciers, setStations]
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -30,6 +66,7 @@ export default function App() {
         setHealth(healthData);
         setSources(sourceData.sources);
         setMapConfig(mapConfigData);
+        await refreshLayerPayloads(useLayerStore.getState().glacierEpoch, controller.signal);
         setError(null);
       } catch (err) {
         if (!controller.signal.aborted) {
@@ -44,11 +81,37 @@ export default function App() {
 
     void loadInitialState();
     return () => controller.abort();
-  }, [setMapConfig]);
+  }, [setMapConfig, refreshLayerPayloads]);
+
+  // Refetch glacier polygons cleanly whenever user switches GI1–GI5 epoch
+  useEffect(() => {
+    if (!health) return;
+    const controller = new AbortController();
+    fetchGlaciers(glacierEpoch, controller.signal)
+      .then((data) => setGlaciers(data))
+      .catch(() => {
+        // Non-fatal in offline preview
+      });
+    return () => controller.abort();
+  }, [glacierEpoch, health, setGlaciers]);
+
+  const handleSyncLive = useCallback(async () => {
+    setSyncingLive(true);
+    try {
+      const status = await syncAllLiveProviders();
+      setIngestionStatus(status);
+      await refreshLayerPayloads(useLayerStore.getState().glacierEpoch);
+      setError(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Live Austrian open-data sync failed");
+    } finally {
+      setSyncingLive(false);
+    }
+  }, [refreshLayerPayloads, setIngestionStatus, setSyncingLive]);
 
   return (
     <div className="relative flex h-screen w-screen flex-col overflow-hidden bg-slate-950 text-slate-100">
-      {/* Full-bleed 3D Austrian Terrain Viewport */}
+      {/* Full-bleed 3D Austrian Terrain + deck.gl GPU Climate Viewport */}
       <div className="relative flex-1 overflow-hidden">
         <AustriaMap3D />
 
@@ -107,9 +170,14 @@ export default function App() {
           </div>
         </header>
 
-        {/* Left Collapsible Terrain & Layer Control Drawer */}
+        {/* Left Collapsible Climate & Terrain Control Drawer */}
         <div className="pointer-events-none absolute left-3 top-20 z-10">
-          <MapControlsPanel />
+          <MapControlsPanel onSyncLive={() => void handleSyncLive()} />
+        </div>
+
+        {/* Bottom-Right Floating Color Ramp Legends */}
+        <div className="pointer-events-none absolute bottom-32 right-3 z-10">
+          <ClimateLegend />
         </div>
 
         {/* Non-blocking API offline notice */}
@@ -118,7 +186,7 @@ export default function App() {
             role="status"
             className="pointer-events-auto absolute right-3 top-20 z-10 max-w-xs rounded-xl border border-amber-500/40 bg-slate-900/95 px-3.5 py-2 text-[11px] text-amber-200 shadow-lg backdrop-blur"
           >
-            Backend API unreachable ({error}). Running 3D map with built-in Austrian defaults.
+            Backend API notice ({error}). Start FastAPI to stream live Austrian climate layers.
           </div>
         )}
       </div>
@@ -126,6 +194,7 @@ export default function App() {
       {/* Bottom Live Telemetry & Attribution Bar */}
       <TelemetryBar onOpenAttribution={() => setModalOpen(true)} />
 
+      <MapHoverTooltip />
       <AttributionModal open={modalOpen} onClose={() => setModalOpen(false)} sources={sources} />
     </div>
   );

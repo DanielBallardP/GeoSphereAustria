@@ -255,7 +255,7 @@ sources:
     coverage: "Austrian Alps"
     update_cadence: "Multi-year epochs"
     target_pr: "PR #5"
-    status: planned
+    status: active
     description: "Empirical multi-decade glacier outlines tracking recession, fragmentation, and baseline geometry for Alpine melt modeling."
 
   - id: bfw_ebod
