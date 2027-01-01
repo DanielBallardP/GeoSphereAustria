@@ -6,6 +6,7 @@ import type {
   GlacierCollectionResponse,
   GroundwaterBodyFeatureCollection,
   HoraFloodCollectionResponse,
+  RiverGaugeCollectionResponse,
   SoilRetentionCollectionResponse,
   StationFeatureCollection,
 } from "../types/layers";
@@ -15,6 +16,7 @@ import {
   horaFloodColor,
   precipAnomalyColor,
   precipitationColor,
+  riverFloodTierColor,
   snowDepthColor,
   soilVulnerabilityColor,
   speiAridityColor,
@@ -316,6 +318,44 @@ const SAMPLE_HAZARDS: AlpineHazardCollectionResponse = {
   ],
 };
 
+const SAMPLE_RIVER_GAUGES: RiverGaugeCollectionResponse = {
+  type: "FeatureCollection",
+  year: 2027,
+  time_mode: "live",
+  total: 1,
+  warning_count: 1,
+  by_tier: { hq1_warning: 1 },
+  features: [
+    {
+      type: "Feature",
+      id: "ehyd_national:207068",
+      geometry: { type: "Point", coordinates: [14.285, 48.313] },
+      properties: {
+        station_id: "ehyd_national:207068",
+        hzb_number: "207068",
+        name: "Linz",
+        waterbody: "Donau",
+        bundesland: "Oberösterreich",
+        provider: "ehyd_national",
+        elevation_m: 251,
+        discharge_m3s: 4120,
+        river_level_cm: 580,
+        water_temp_c: 5.2,
+        flood_tier: "hq1_warning",
+        trend: "rising",
+        hq1_m3s: 3950,
+        hq10_m3s: 6200,
+        hq30_m3s: 7400,
+        hq100_m3s: 9100,
+        projected_q_shift_pct: null,
+        observed_at: "2027-01-02T00:00:00Z",
+        provenance_tier: "observed",
+        detail_url: null,
+      },
+    },
+  ],
+};
+
 describe("colorScales", () => {
   it("maps domain values into valid RGBA channels", () => {
     expect(temperatureColor(-12)[2]).toBeGreaterThan(temperatureColor(28)[2]);
@@ -332,6 +372,8 @@ describe("colorScales", () => {
     expect(horaFloodColor(35)[0]).toBe(219);
     expect(eawsDangerColor(1)[0]).toBe(204);
     expect(eawsDangerColor(4)[0]).toBe(255);
+    expect(riverFloodTierColor("hq10_warning")[0]).toBe(225);
+    expect(riverFloodTierColor("mean_water")[1]).toBe(185);
   });
 });
 
@@ -345,6 +387,7 @@ describe("buildClimateDeckLayers", () => {
       layers: allVisible,
       climateSurface: SAMPLE_SURFACE,
       groundwaterBodies: SAMPLE_GW_BODIES,
+      riverGauges: SAMPLE_RIVER_GAUGES,
       glaciers: SAMPLE_GLACIERS,
       soilRetention: SAMPLE_SOILS,
       horaFloodZones: SAMPLE_FLOODS,
@@ -360,6 +403,7 @@ describe("buildClimateDeckLayers", () => {
     expect(ids).toContain("climate-snowpack-grid");
     expect(ids).toContain("hydro-wisa-groundwater-bodies");
     expect(ids).toContain("hydro-groundwater-well-columns");
+    expect(ids).toContain("hydro-river-gauges");
     expect(ids).toContain("cryosphere-glaciers-2023");
     expect(ids).toContain("ebod-soil-retention-zones");
     expect(ids).toContain("hora-flood-corridors");

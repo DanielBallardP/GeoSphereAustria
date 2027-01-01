@@ -103,6 +103,7 @@ beforeEach(() => {
     glacierEpoch: 2023,
     climateSurface: null,
     groundwaterBodies: null,
+    riverGauges: null,
     glaciers: null,
     soilRetention: null,
     horaFloodZones: null,
@@ -181,6 +182,20 @@ describe("GeoSphereAustria Unified Timeline & Scenario Engine (Steps 6 & 7)", ()
       }
       if (url.includes("/v1/hydro/groundwater-bodies")) {
         return new Response(JSON.stringify(mockGwBodies), { status: 200 });
+      }
+      if (url.includes("/v1/hydro/river-gauges")) {
+        return new Response(
+          JSON.stringify({
+            type: "FeatureCollection",
+            year: 2027,
+            time_mode: "live",
+            total: 12,
+            warning_count: 1,
+            by_tier: { mean_water: 11, hq1_warning: 1 },
+            features: [],
+          }),
+          { status: 200 }
+        );
       }
       if (url.includes("/v1/cryosphere/glaciers")) {
         const is2075 = url.includes("epoch=2075");

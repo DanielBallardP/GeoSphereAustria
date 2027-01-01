@@ -22,6 +22,24 @@ class GroundwaterStatusClass(StrEnum):
     UNKNOWN = "unknown"
 
 
+class RiverFloodTier(StrEnum):
+    LOW_WATER = "low_water"
+    MEAN_WATER = "mean_water"
+    ELEVATED = "elevated"
+    HQ1_WARNING = "hq1_warning"
+    HQ10_WARNING = "hq10_warning"
+    HQ30_WARNING = "hq30_warning"
+    UNKNOWN = "unknown"
+
+
+class RiverTrend(StrEnum):
+    STEADY = "steady"
+    RISING = "rising"
+    FALLING = "falling"
+    NORMAL = "normal"
+    UNKNOWN = "unknown"
+
+
 class MonthlyBaseline(BaseModel):
     station_id: str
     parameter_code: str
@@ -95,6 +113,51 @@ class GroundwaterBodyFeatureCollection(BaseModel):
     type: str = "FeatureCollection"
     total: int
     features: list[GroundwaterBodyFeature]
+
+
+class GeoJSONPoint(BaseModel):
+    type: str = "Point"
+    coordinates: tuple[float, float]
+
+
+class RiverGaugeProperties(BaseModel):
+    station_id: str
+    hzb_number: str | None = None
+    name: str
+    waterbody: str
+    bundesland: str
+    provider: str
+    elevation_m: float | None = None
+    discharge_m3s: float | None = None
+    river_level_cm: float | None = None
+    water_temp_c: float | None = None
+    flood_tier: RiverFloodTier = RiverFloodTier.UNKNOWN
+    trend: RiverTrend = RiverTrend.UNKNOWN
+    hq1_m3s: float | None = None
+    hq10_m3s: float | None = None
+    hq30_m3s: float | None = None
+    hq100_m3s: float | None = None
+    projected_q_shift_pct: float | None = None
+    observed_at: datetime | None = None
+    provenance_tier: str = "observed"
+    detail_url: str | None = None
+
+
+class RiverGaugeFeature(BaseModel):
+    type: str = "Feature"
+    id: str
+    geometry: GeoJSONPoint
+    properties: RiverGaugeProperties
+
+
+class RiverGaugeCollectionResponse(BaseModel):
+    type: str = "FeatureCollection"
+    year: int
+    time_mode: str
+    total: int
+    warning_count: int
+    by_tier: dict[str, int] = Field(default_factory=dict)
+    features: list[RiverGaugeFeature]
 
 
 class HydroProviderInfo(BaseModel):

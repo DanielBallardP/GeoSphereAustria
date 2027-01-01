@@ -9,6 +9,7 @@ import type {
   HoraFloodCollectionResponse,
   IngestionStatusResponse,
   MapHoverTooltipData,
+  RiverGaugeCollectionResponse,
   SoilRetentionCollectionResponse,
   StationFeatureCollection,
 } from "../types/layers";
@@ -52,6 +53,20 @@ export const INITIAL_CLIMATE_LAYERS: Record<ClimateLayerId, ClimateLayerState> =
     legendTicks: ["Very Low", "Low", "Normal", "High", "Very High"],
     description:
       "WISA porous aquifers & 3D well columns from eHYD, hydro.ooe.gv.at, Tirol, and Kärnten.",
+  },
+  river_gauges: {
+    id: "river_gauges",
+    title: "River Discharge & Flood Gauges",
+    shortTitle: "River Gauges",
+    unit: "m³/s",
+    provenanceLabel: "Observed",
+    visible: false,
+    opacity: 0.9,
+    legendGradient:
+      "linear-gradient(90deg, #f59e0b 0%, #10b981 24%, #0ea5e9 46%, #f97316 68%, #e11d48 85%, #9333ea 100%)",
+    legendTicks: ["Low", "Mean", "Elev", "HQ1", "HQ10", "HQ30+"],
+    description:
+      "Live Austrian river discharge (Q m³/s), stage (W cm), and HQ1–HQ30 flood alert tiers across all 9 states.",
   },
   aridity_spei: {
     id: "aridity_spei",
@@ -136,6 +151,7 @@ export const INITIAL_CLIMATE_LAYERS: Record<ClimateLayerId, ClimateLayerState> =
 
 export const LAYER_ORDER: ClimateLayerId[] = [
   "groundwater",
+  "river_gauges",
   "glaciers_gi5",
   "temperature",
   "precipitation",
@@ -151,6 +167,7 @@ interface LayerStoreState {
   glacierEpoch: number;
   climateSurface: ClimateSurfaceResponse | null;
   groundwaterBodies: GroundwaterBodyFeatureCollection | null;
+  riverGauges: RiverGaugeCollectionResponse | null;
   glaciers: GlacierCollectionResponse | null;
   soilRetention: SoilRetentionCollectionResponse | null;
   horaFloodZones: HoraFloodCollectionResponse | null;
@@ -165,6 +182,7 @@ interface LayerStoreState {
   setGlacierEpoch: (epoch: number) => void;
   setClimateSurface: (data: ClimateSurfaceResponse | null) => void;
   setGroundwaterBodies: (data: GroundwaterBodyFeatureCollection | null) => void;
+  setRiverGauges: (data: RiverGaugeCollectionResponse | null) => void;
   setGlaciers: (data: GlacierCollectionResponse | null) => void;
   setSoilRetention: (data: SoilRetentionCollectionResponse | null) => void;
   setHoraFloodZones: (data: HoraFloodCollectionResponse | null) => void;
@@ -180,6 +198,7 @@ export const useLayerStore = create<LayerStoreState>((set) => ({
   glacierEpoch: 2023,
   climateSurface: null,
   groundwaterBodies: null,
+  riverGauges: null,
   glaciers: null,
   soilRetention: null,
   horaFloodZones: null,
@@ -209,6 +228,7 @@ export const useLayerStore = create<LayerStoreState>((set) => ({
   setGlacierEpoch: (glacierEpoch) => set({ glacierEpoch }),
   setClimateSurface: (climateSurface) => set({ climateSurface }),
   setGroundwaterBodies: (groundwaterBodies) => set({ groundwaterBodies }),
+  setRiverGauges: (riverGauges) => set({ riverGauges }),
   setGlaciers: (glaciers) => set({ glaciers }),
   setSoilRetention: (soilRetention) => set({ soilRetention }),
   setHoraFloodZones: (horaFloodZones) => set({ horaFloodZones }),

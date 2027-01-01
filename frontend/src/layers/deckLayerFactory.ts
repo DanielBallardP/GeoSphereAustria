@@ -15,6 +15,8 @@ import type {
   HoraFloodCollectionResponse,
   HoraFloodFeature,
   MapHoverTooltipData,
+  RiverGaugeCollectionResponse,
+  RiverGaugeFeature,
   SoilRetentionCollectionResponse,
   SoilZoneFeature,
   StationFeature,
@@ -26,6 +28,7 @@ import {
   horaFloodColor,
   precipAnomalyColor,
   precipitationColor,
+  riverFloodTierColor,
   snowDepthColor,
   soilVulnerabilityColor,
   speiAridityColor,
@@ -37,6 +40,7 @@ export interface DeckLayerBuildInput {
   layers: Record<ClimateLayerId, ClimateLayerState>;
   climateSurface: ClimateSurfaceResponse | null;
   groundwaterBodies: GroundwaterBodyFeatureCollection | null;
+  riverGauges?: RiverGaugeCollectionResponse | null;
   glaciers: GlacierCollectionResponse | null;
   soilRetention?: SoilRetentionCollectionResponse | null;
   horaFloodZones?: HoraFloodCollectionResponse | null;
@@ -81,6 +85,7 @@ export function buildClimateDeckLayers(input: DeckLayerBuildInput): Layer[] {
     layers,
     climateSurface,
     groundwaterBodies,
+    riverGauges = null,
     glaciers,
     soilRetention = null,
     horaFloodZones = null,
@@ -378,7 +383,102 @@ export function buildClimateDeckLayers(input: DeckLayerBuildInput): Layer[] {
     }
   }
 
-  // 6. Austrian Glaciers (GI1–GI5 multi-epoch, elevated to match 3D Alpine terrain relief)
+  // 6. Live Austrian River Discharge (Q m³/s), Stage (W cm) & HQ1–HQ30+ Flood Gauges
+  const riverLayer = layers.river_gauges;
+  if (riverLayer?.visible && riverGauges?.features.length) {
+    const tierDisplay = (tier: string): string => {
+      switch (tier) {
+        case "low_water":
+          return "Low Water (Niederwasser)";
+        case "mean_water":
+          return "Mean Water (Mittelwasser)";
+        case "elevated":
+          return "Elevated Flow";
+        case "hq1_warning":
+          return "HQ1 Flood Warning";
+        case "hq10_warning":
+          return "HQ10 Flood Warning";
+        case "hq30_warning":
+          return "HQ30+ Extreme Flood";
+        default:
+          return "Unclassified";
+      }
+    };
+    const trendArrow = (trend: string): string =>
+      trend === "rising" ? "↑ Rising" : trend === "falling" ? "↓ Falling" : "→ Steady";
+
+    output.push(
+      new ScatterplotLayer<RiverGaugeFeature>({
+        id: "hydro-river-gauges",
+        data: riverGauges.features,
+        pickable: true,
+        stroked: true,
+        filled: true,
+        radiusUnits: "pixels",
+        lineWidthMinPixels: 1.75,
+        getPosition: (f) => [
+          f.geometry.coordinates[0],
+          f.geometry.coordinates[1],
+          Math.round((f.properties.elevation_m ?? 380) * terrainExaggeration),
+        ],
+        getRadius: (f) => {
+          const isWarn =
+            f.properties.flood_tier === "hq1_warning" ||
+            f.properties.flood_tier === "hq10_warning" ||
+            f.properties.flood_tier === "hq30_warning";
+          const q = f.properties.discharge_m3s ?? 15;
+          const qScale = Math.min(5, Math.max(0, Math.log10(Math.max(1, q)) * 1.4));
+          return isWarn ? 8.5 + qScale * 0.5 : 5.2 + qScale;
+        },
+        getFillColor: (f) => riverFloodTierColor(f.properties.flood_tier, riverLayer.opacity),
+        getLineColor: (f) =>
+          f.properties.flood_tier === "hq1_warning" ||
+          f.properties.flood_tier === "hq10_warning" ||
+          f.properties.flood_tier === "hq30_warning"
+            ? [255, 255, 255, 255]
+            : [15, 23, 42, 230],
+        updateTriggers: {
+          getFillColor: [riverLayer.opacity],
+          getPosition: [terrainExaggeration],
+        },
+        onHover: (info: PickingInfo<RiverGaugeFeature>) => {
+          if (!info.object) return onHover(null);
+          const p = info.object.properties;
+          const metrics: Array<{ label: string; value: string }> = [];
+          if (p.discharge_m3s !== null) {
+            metrics.push({ label: "Discharge (Q)", value: `${p.discharge_m3s.toFixed(1)} m³/s` });
+          }
+          if (p.river_level_cm !== null) {
+            metrics.push({ label: "Stage (W)", value: `${Math.round(p.river_level_cm)} cm` });
+          }
+          if (p.water_temp_c !== null) {
+            metrics.push({ label: "Water Temp", value: `${p.water_temp_c.toFixed(1)} °C` });
+          }
+          if (p.projected_q_shift_pct !== null) {
+            metrics.push({
+              label: "Runoff Shift",
+              value: `${p.projected_q_shift_pct >= 0 ? "+" : ""}${p.projected_q_shift_pct.toFixed(1)}%`,
+            });
+          } else {
+            metrics.push({ label: "Trend", value: trendArrow(p.trend) });
+          }
+          if (p.hq100_m3s !== null) {
+            metrics.push({ label: "HQ100 Ref", value: `${Math.round(p.hq100_m3s)} m³/s` });
+          }
+          onHover({
+            x: info.x,
+            y: info.y,
+            title: `${p.waterbody} — ${p.name}`,
+            subtitle: `${p.bundesland} · ${p.provider}`,
+            badge: tierDisplay(p.flood_tier),
+            metrics,
+          });
+        },
+      })
+    );
+  }
+
+  // 7. Austrian Glaciers (GI1–GI5 multi-epoch, elevated to match 3D Alpine terrain relief)
   const glacierLayer = layers.glaciers_gi5;
   if (glacierLayer.visible && glaciers?.features.length) {
     output.push(

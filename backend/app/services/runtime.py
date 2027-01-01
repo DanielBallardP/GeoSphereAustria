@@ -13,8 +13,10 @@ from app.ingestion.base import ConnectorRegistry
 from app.ingestion.geosphere.tawes import TawesConnector
 from app.ingestion.hydro.ehyd import EhydNationalConnector
 from app.ingestion.hydro.kaernten import HydroKaerntenConnector
+from app.ingestion.hydro.kaernten_rivers import HydroKaerntenRiverConnector
 from app.ingestion.hydro.ooe import HydroOoeConnector
 from app.ingestion.hydro.tirol import HydroTirolConnector
+from app.ingestion.hydro.tirol_rivers import HydroTirolRiverConnector
 from app.services.scheduler import IngestionScheduler
 
 logger = logging.getLogger(__name__)
@@ -44,6 +46,8 @@ def get_connector_registry() -> ConnectorRegistry:
     registry.register(HydroOoeConnector())
     registry.register(HydroTirolConnector())
     registry.register(HydroKaerntenConnector())
+    registry.register(HydroKaerntenRiverConnector())
+    registry.register(HydroTirolRiverConnector())
     return registry
 
 

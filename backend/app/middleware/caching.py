@@ -26,6 +26,7 @@ TEMPORAL_LAYER_PATHS = (
     "/api/v1/layers/",
     "/api/v1/cryosphere/glaciers",
     "/api/v1/hydro/groundwater-bodies",
+    "/api/v1/hydro/river-gauges",
 )
 
 
@@ -50,10 +51,10 @@ def compute_cache_control(request: Request) -> str | None:
                     return "public, max-age=900, stale-while-revalidate=3600"
             except ValueError:
                 pass
-        return "public, max-age=120, stale-while-revalidate=300"
+        return "public, no-cache, s-maxage=60"
 
     if path.startswith("/api/v1/stations"):
-        return "public, max-age=120, stale-while-revalidate=300"
+        return "public, no-cache, s-maxage=60"
 
     return None
 

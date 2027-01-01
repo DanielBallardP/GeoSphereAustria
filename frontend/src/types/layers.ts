@@ -4,6 +4,7 @@ export type ClimateLayerId =
   | "temperature"
   | "precipitation"
   | "groundwater"
+  | "river_gauges"
   | "aridity_spei"
   | "snow_snowline"
   | "glaciers_gi5"
@@ -307,6 +308,60 @@ export interface AlpineHazardCollectionResponse {
   quantile: EnsembleQuantile;
   total: number;
   features: AlpineHazardFeature[];
+}
+
+export type RiverFloodTier =
+  | "low_water"
+  | "mean_water"
+  | "elevated"
+  | "hq1_warning"
+  | "hq10_warning"
+  | "hq30_warning"
+  | "unknown";
+
+export type RiverTrend = "steady" | "rising" | "falling" | "normal" | "unknown";
+
+export interface RiverGaugeProperties {
+  station_id: string;
+  hzb_number: string | null;
+  name: string;
+  waterbody: string;
+  bundesland: string;
+  provider: string;
+  elevation_m: number | null;
+  discharge_m3s: number | null;
+  river_level_cm: number | null;
+  water_temp_c: number | null;
+  flood_tier: RiverFloodTier;
+  trend: RiverTrend;
+  hq1_m3s: number | null;
+  hq10_m3s: number | null;
+  hq30_m3s: number | null;
+  hq100_m3s: number | null;
+  projected_q_shift_pct: number | null;
+  observed_at: string | null;
+  provenance_tier: string;
+  detail_url: string | null;
+}
+
+export interface RiverGaugeFeature {
+  type: "Feature";
+  id: string;
+  geometry: {
+    type: "Point";
+    coordinates: [number, number];
+  };
+  properties: RiverGaugeProperties;
+}
+
+export interface RiverGaugeCollectionResponse {
+  type: "FeatureCollection";
+  year: number;
+  time_mode: TimeMode;
+  total: number;
+  warning_count: number;
+  by_tier: Record<string, number>;
+  features: RiverGaugeFeature[];
 }
 
 export interface IngestionRunStatus {
