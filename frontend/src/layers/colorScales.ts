@@ -82,11 +82,11 @@ export function speiAridityColor(spei: number, alpha = 0.68): RgbaColor {
   return [...stops[stops.length - 1][1], Math.round(scaledAlpha * 255)];
 }
 
-/** Alpine snowpack ramp (cm): 0 transparent -> light frost -> bright cyan-white. */
-export function snowDepthColor(snowCm: number, alpha = 0.78): RgbaColor {
+/** Alpine snowpack ramp (cm): 0 transparent -> crisp glacial sky blue -> high-contrast alpine ice. */
+export function snowDepthColor(snowCm: number, alpha = 0.8): RgbaColor {
   if (snowCm < 2) return [255, 255, 255, 0];
   const t = clamp(snowCm / 180, 0, 1);
-  return lerpColor([125, 211, 252], [248, 250, 252], t, alpha * (0.45 + 0.55 * t));
+  return lerpColor([56, 189, 248], [224, 242, 254], t, alpha * (0.55 + 0.45 * t));
 }
 
 /** Groundwater status percentile palette (matches Austrian hydrographic standards). */
