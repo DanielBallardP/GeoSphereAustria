@@ -3,11 +3,16 @@ import {
   Map as MapLibreMap,
   NavigationControl,
   ScaleControl,
+  setWorkerUrl,
   type LngLat,
   type MapMouseEvent,
 } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
+import maplibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { useEffect, useRef, useState } from "react";
+
+// Ensure Vite dev and production builds resolve MapLibre GL v6's ESM Web Worker reliably.
+setWorkerUrl(maplibreWorkerUrl);
 import { buildClimateDeckLayers } from "../layers/deckLayerFactory";
 import {
   basemapLayerId,
@@ -76,12 +81,16 @@ export function AustriaMap3D({ onMapReady }: AustriaMap3DProps) {
       attributionControl: false,
     });
 
-    const deckOverlay = new MapboxOverlay({
-      interleaved: false,
-      layers: [],
-    });
-    map.addControl(deckOverlay);
-    deckOverlayRef.current = deckOverlay;
+    try {
+      const deckOverlay = new MapboxOverlay({
+        interleaved: false,
+        layers: [],
+      });
+      map.addControl(deckOverlay);
+      deckOverlayRef.current = deckOverlay;
+    } catch (err) {
+      console.error("Failed to initialize deck.gl MapboxOverlay:", err);
+    }
 
     map.addControl(new NavigationControl({ visualizePitch: true }), "bottom-right");
     map.addControl(new ScaleControl({ maxWidth: 120, unit: "metric" }), "bottom-right");

@@ -7,6 +7,12 @@ const titilerTarget = process.env.VITE_TITILER_PROXY_TARGET ?? "http://localhost
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  optimizeDeps: {
+    exclude: ["maplibre-gl"],
+  },
+  worker: {
+    format: "es",
+  },
   server: {
     port: 5173,
     proxy: {
