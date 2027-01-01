@@ -24,6 +24,7 @@ import {
 } from "../map/styleBuilder";
 import { useLayerStore } from "../store/layerStore";
 import { useMapStore } from "../store/mapStore";
+import { getTimeMode, useTimeStore } from "../store/timeStore";
 
 interface AustriaMap3DProps {
   /** Extension hook for future PRs (time-slider shaders, click-to-inspect). */
@@ -51,6 +52,10 @@ export function AustriaMap3D({ onMapReady }: AustriaMap3DProps) {
   const glaciers = useLayerStore((s) => s.glaciers);
   const stations = useLayerStore((s) => s.stations);
   const setHoverTooltip = useLayerStore((s) => s.setHoverTooltip);
+
+  const year = useTimeStore((s) => s.year);
+  const deltaMode = useTimeStore((s) => s.deltaMode);
+  const isLiveMode = getTimeMode(year) === "live";
 
   useEffect(() => {
     const container = containerRef.current;
@@ -165,6 +170,8 @@ export function AustriaMap3D({ onMapReady }: AustriaMap3DProps) {
       glaciers,
       stations,
       terrainExaggeration: terrain3D ? exaggeration : 0,
+      deltaMode,
+      isLiveMode,
       onHover: setHoverTooltip,
     });
     overlay.setProps({ layers: deckLayers });
@@ -176,6 +183,8 @@ export function AustriaMap3D({ onMapReady }: AustriaMap3DProps) {
     stations,
     terrain3D,
     exaggeration,
+    deltaMode,
+    isLiveMode,
     setHoverTooltip,
     mapLoaded,
   ]);

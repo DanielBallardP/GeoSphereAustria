@@ -102,7 +102,7 @@ sources:
     coverage: "Greater Alpine Region (1760–present)"
     update_cadence: "Monthly"
     target_pr: "PR #6"
-    status: planned
+    status: active
     description: "Centennial homogenized Alpine climate records providing deep historical context for warming and precipitation trends."
 
   - id: ehyd_national
@@ -306,7 +306,7 @@ sources:
     coverage: "Austria nationwide"
     update_cadence: "Static scientific ensemble"
     target_pr: "PR #7"
-    status: planned
+    status: active
     description: "13-model bias-corrected EURO-CORDEX ensemble calibrated to Global Warming Levels (+1.5°C to +4.0°C) with P10–P50–P90 spread."
 
   - id: hora_eaws_hazards

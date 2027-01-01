@@ -3,12 +3,18 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
+from app.modeling.scenarios import (
+    projected_glacier_retention_ratio,
+    resolve_time_mode,
+)
 from app.models.layers import (
     GeoJSONPolygon,
     GlacierCollectionResponse,
     GlacierFeature,
     GlacierProperties,
 )
+from app.models.scenarios import ClimateScenarioId, EnsembleQuantile, TimeMode
+from app.models.sources import ProvenanceTier
 
 GLACIER_EPOCHS: dict[int, tuple[str, float]] = {
     1969: ("GI1", 1.00),
@@ -208,48 +214,84 @@ def _glacier_polygon(spec: GlacierSpec, area_km2: float) -> list[tuple[float, fl
     return ring
 
 
-def get_glaciers_for_epoch(epoch_year: int = 2023) -> GlacierCollectionResponse:
+def get_glaciers_for_epoch(
+    epoch_year: int = 2023,
+    scenario: ClimateScenarioId = ClimateScenarioId.GWL_3_0,
+    quantile: EnsembleQuantile = EnsembleQuantile.P50,
+) -> GlacierCollectionResponse:
     available = sorted(GLACIER_EPOCHS.keys())
-    selected_epoch = min(available, key=lambda y: abs(y - epoch_year))
-    inv_code, base_scale = GLACIER_EPOCHS[selected_epoch]
+    resolved_year, time_mode = resolve_time_mode(epoch_year)
+
+    if resolved_year <= 2023:
+        nearest_epoch = min(available, key=lambda y: abs(y - resolved_year))
+        inv_code = GLACIER_EPOCHS[nearest_epoch][0]
+        provenance = ProvenanceTier.OBSERVED
+    else:
+        inv_code = f"ELA-{scenario.value.upper()}"
+        provenance = ProvenanceTier.MODELED_IMPACT
 
     features: list[GlacierFeature] = []
     total_area = 0.0
+    total_1969 = 0.0
+    vanished_count = 0
+
     for spec in AUSTRIAN_GLACIERS:
-        # Lower-elevation limestone glaciers (Dachstein, Hochkönig) lose area slightly faster
-        elev_sensitivity = 0.88 if spec.max_elev_m < 3100 and selected_epoch >= 2015 else 1.0
-        area = round(max(0.12, spec.area_1969_km2 * base_scale * elev_sensitivity), 2)
+        total_1969 += spec.area_1969_km2
+        retention = projected_glacier_retention_ratio(
+            year=resolved_year,
+            max_elevation_m=spec.max_elev_m,
+            scenario=scenario,
+            quantile=quantile,
+        )
+        area = round(spec.area_1969_km2 * retention, 2)
         loss_pct = round((1.0 - area / spec.area_1969_km2) * 100.0, 1)
-        # Terminus retreats upslope as glacier loses area
-        elev_shift = int(round((1.0 - base_scale) * 340.0))
-        min_elev = min(spec.max_elev_m - 80, spec.min_elev_1969_m + elev_shift)
+        elev_shift = int(round((1.0 - retention) * 520.0))
+        min_elev = min(spec.max_elev_m - 40, spec.min_elev_1969_m + elev_shift)
         total_area += area
 
+        if area <= 0.05:
+            vanished_count += 1
+            status_note = (
+                f"Projected functionally ice-free by {resolved_year} under {scenario.value}."
+            )
+            continue
+
+        status_note = (
+            spec.status_note
+            if time_mode != TimeMode.PROJECTION
+            else f"ELA retreat projection ({scenario.value.upper()}, {quantile.value.upper()})."
+        )
         features.append(
             GlacierFeature(
-                id=f"{spec.glacier_id}_{selected_epoch}",
+                id=f"{spec.glacier_id}_{resolved_year}",
                 geometry=GeoJSONPolygon(coordinates=[_glacier_polygon(spec, area)]),
                 properties=GlacierProperties(
                     glacier_id=spec.glacier_id,
                     name=spec.name,
                     mountain_group=spec.mountain_group,
                     bundesland=spec.bundesland,
-                    epoch_year=selected_epoch,
+                    epoch_year=resolved_year,
                     inventory_code=inv_code,
+                    provenance_tier=provenance,
                     area_km2=area,
                     area_1969_km2=spec.area_1969_km2,
                     area_loss_pct=loss_pct,
                     min_elevation_m=min_elev,
                     max_elevation_m=spec.max_elev_m,
-                    status_note=spec.status_note,
+                    status_note=status_note,
                 ),
             )
         )
 
     return GlacierCollectionResponse(
-        epoch_year=selected_epoch,
+        epoch_year=resolved_year,
+        time_mode=time_mode,
+        scenario=scenario,
+        quantile=quantile,
         available_epochs=available,
-        total_glaciers=len(features),
+        total_glaciers=len(AUSTRIAN_GLACIERS),
+        vanished_count=vanished_count,
         total_area_km2=round(total_area, 2),
+        total_area_1969_km2=round(total_1969, 2),
         features=features,
     )

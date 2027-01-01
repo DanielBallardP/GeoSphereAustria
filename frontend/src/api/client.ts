@@ -4,7 +4,9 @@ import type {
   GlacierCollectionResponse,
   GroundwaterBodyFeatureCollection,
   IngestionStatusResponse,
+  ScenariosCatalogResponse,
   StationFeatureCollection,
+  TemporalQueryParams,
 } from "../types/layers";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "/api";
@@ -20,6 +22,17 @@ async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
   return (await response.json()) as T;
 }
 
+function temporalSearchParams(params?: TemporalQueryParams): string {
+  if (!params) return "";
+  const sp = new URLSearchParams({
+    year: String(params.year),
+    scenario: params.scenario,
+    season: params.season,
+    quantile: params.quantile,
+  });
+  return `?${sp.toString()}`;
+}
+
 export function fetchHealth(signal?: AbortSignal): Promise<HealthResponse> {
   return fetchJson<HealthResponse>("/health", { signal });
 }
@@ -32,23 +45,40 @@ export function fetchMapConfig(signal?: AbortSignal): Promise<MapConfigResponse>
   return fetchJson<MapConfigResponse>(`${API_BASE}/v1/map/config`, { signal });
 }
 
-export function fetchClimateSurface(signal?: AbortSignal): Promise<ClimateSurfaceResponse> {
-  return fetchJson<ClimateSurfaceResponse>(`${API_BASE}/v1/layers/climate-surface`, { signal });
+export function fetchScenariosCatalog(signal?: AbortSignal): Promise<ScenariosCatalogResponse> {
+  return fetchJson<ScenariosCatalogResponse>(`${API_BASE}/v1/scenarios`, { signal });
+}
+
+export function fetchClimateSurface(
+  params?: TemporalQueryParams,
+  signal?: AbortSignal
+): Promise<ClimateSurfaceResponse> {
+  return fetchJson<ClimateSurfaceResponse>(
+    `${API_BASE}/v1/layers/climate-surface${temporalSearchParams(params)}`,
+    { signal }
+  );
 }
 
 export function fetchGroundwaterBodies(
+  params?: TemporalQueryParams,
   signal?: AbortSignal
 ): Promise<GroundwaterBodyFeatureCollection> {
-  return fetchJson<GroundwaterBodyFeatureCollection>(`${API_BASE}/v1/hydro/groundwater-bodies`, {
-    signal,
-  });
+  return fetchJson<GroundwaterBodyFeatureCollection>(
+    `${API_BASE}/v1/hydro/groundwater-bodies${temporalSearchParams(params)}`,
+    { signal }
+  );
 }
 
 export function fetchGlaciers(
-  epoch = 2023,
+  params: Pick<TemporalQueryParams, "year" | "scenario" | "quantile">,
   signal?: AbortSignal
 ): Promise<GlacierCollectionResponse> {
-  return fetchJson<GlacierCollectionResponse>(`${API_BASE}/v1/cryosphere/glaciers?epoch=${epoch}`, {
+  const sp = new URLSearchParams({
+    epoch: String(params.year),
+    scenario: params.scenario,
+    quantile: params.quantile,
+  });
+  return fetchJson<GlacierCollectionResponse>(`${API_BASE}/v1/cryosphere/glaciers?${sp}`, {
     signal,
   });
 }

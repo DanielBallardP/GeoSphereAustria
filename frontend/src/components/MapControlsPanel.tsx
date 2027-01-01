@@ -12,6 +12,7 @@ import { useState } from "react";
 import { AUSTRIA_CAMERA_PRESETS } from "../data/austriaData";
 import { LAYER_ORDER, useLayerStore } from "../store/layerStore";
 import { useMapStore } from "../store/mapStore";
+import { useTimeStore } from "../store/timeStore";
 
 const GLACIER_EPOCH_OPTIONS = [1969, 1998, 2006, 2015, 2023];
 
@@ -38,12 +39,13 @@ export function MapControlsPanel({ onSyncLive }: MapControlsPanelProps) {
   const flyTo = useMapStore((s) => s.flyTo);
 
   const layers = useLayerStore((s) => s.layers);
-  const glacierEpoch = useLayerStore((s) => s.glacierEpoch);
   const syncingLive = useLayerStore((s) => s.syncingLive);
   const stations = useLayerStore((s) => s.stations);
   const toggleLayer = useLayerStore((s) => s.toggleLayer);
   const setLayerOpacity = useLayerStore((s) => s.setLayerOpacity);
-  const setGlacierEpoch = useLayerStore((s) => s.setGlacierEpoch);
+
+  const year = useTimeStore((s) => s.year);
+  const setYear = useTimeStore((s) => s.setYear);
 
   const activeBasemap = mapConfig.basemaps.find((b) => b.id === basemapId);
 
@@ -165,9 +167,9 @@ export function MapControlsPanel({ onSyncLive }: MapControlsPanelProps) {
                               <button
                                 key={epoch}
                                 type="button"
-                                onClick={() => setGlacierEpoch(epoch)}
+                                onClick={() => setYear(epoch)}
                                 className={`rounded-md py-1 font-mono text-[10px] font-medium transition ${
-                                  glacierEpoch === epoch
+                                  year === epoch
                                     ? "bg-sky-400 text-slate-950"
                                     : "bg-slate-800 text-slate-300 hover:bg-slate-700"
                                 }`}
@@ -201,13 +203,13 @@ export function MapControlsPanel({ onSyncLive }: MapControlsPanelProps) {
                   type="button"
                   onClick={() => setBasemapId(bm.id)}
                   aria-pressed={selected}
-                  className={`rounded-xl border px-2.5 py-2 text-left transition ${
+                  className={`rounded-xl border px-2 py-1.5 text-left transition ${
                     selected
                       ? "border-sky-400/70 bg-sky-500/15 text-white"
                       : "border-slate-800 bg-slate-950/60 text-slate-300 hover:border-slate-600"
                   }`}
                 >
-                  <div className="text-[11px] font-medium leading-tight">{bm.name}</div>
+                  <div className="text-[10px] font-medium leading-tight">{bm.name}</div>
                 </button>
               );
             })}

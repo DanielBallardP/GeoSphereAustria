@@ -8,15 +8,23 @@ import type {
 } from "../types/layers";
 import {
   groundwaterStatusColor,
+  precipAnomalyColor,
   precipitationColor,
   snowDepthColor,
   speiAridityColor,
+  temperatureAnomalyColor,
   temperatureColor,
 } from "./colorScales";
 import { buildClimateDeckLayers } from "./deckLayerFactory";
 
 const SAMPLE_SURFACE: ClimateSurfaceResponse = {
   generated_at: "2027-01-01T21:00:00Z",
+  year: 2027,
+  time_mode: "live",
+  scenario: "gwl_3_0",
+  season: "annual",
+  quantile: "p50",
+  austria_mean_anomaly_c: 1.2,
   provenance_tier: "reanalysis",
   station_sample_count: 10,
   cell_size_deg: 0.14,
@@ -30,6 +38,7 @@ const SAMPLE_SURFACE: ClimateSurfaceResponse = {
       temp_air_c: 6.2,
       temp_anomaly_c: 1.4,
       precip_mm: 2.4,
+      precip_anomaly_pct: -12.0,
       spei_3m: -1.1,
       snow_depth_cm: 0,
     },
@@ -40,6 +49,7 @@ const SAMPLE_SURFACE: ClimateSurfaceResponse = {
       temp_air_c: -8.5,
       temp_anomaly_c: 1.8,
       precip_mm: 4.5,
+      precip_anomaly_pct: 18.0,
       spei_3m: 0.9,
       snow_depth_cm: 185,
     },
@@ -79,6 +89,8 @@ const SAMPLE_GW_BODIES: GroundwaterBodyFeatureCollection = {
         mean_gw_level_m_asl: 312.1,
         mean_anomaly_cm: -42,
         latest_observation_at: "2027-01-01T21:00:00Z",
+        provenance_tier: "observed",
+        model_r2: null,
         stations: [],
       },
     },
@@ -88,9 +100,14 @@ const SAMPLE_GW_BODIES: GroundwaterBodyFeatureCollection = {
 const SAMPLE_GLACIERS: GlacierCollectionResponse = {
   type: "FeatureCollection",
   epoch_year: 2023,
+  time_mode: "historical",
+  scenario: "gwl_3_0",
+  quantile: "p50",
   available_epochs: [1969, 1998, 2006, 2015, 2023],
   total_glaciers: 1,
+  vanished_count: 0,
   total_area_km2: 8.7,
+  total_area_1969_km2: 19.8,
   features: [
     {
       type: "Feature",
@@ -113,6 +130,7 @@ const SAMPLE_GLACIERS: GlacierCollectionResponse = {
         bundesland: "Kärnten",
         epoch_year: 2023,
         inventory_code: "GI5",
+        provenance_tier: "observed",
         area_km2: 8.7,
         area_1969_km2: 19.8,
         area_loss_pct: 56.1,
@@ -187,6 +205,8 @@ describe("colorScales", () => {
     expect(snowDepthColor(150)[3]).toBeGreaterThan(100);
     expect(groundwaterStatusColor("very_low")[0]).toBe(225);
     expect(groundwaterStatusColor("normal")[1]).toBe(185);
+    expect(temperatureAnomalyColor(5.0)[0]).toBeGreaterThan(temperatureAnomalyColor(-2.5)[0]);
+    expect(precipAnomalyColor(-35)[0]).toBeGreaterThan(precipAnomalyColor(35)[0]);
   });
 });
 

@@ -4,9 +4,9 @@ import App from "./App";
 import { DEFAULT_MAP_CONFIG } from "./data/austriaData";
 import { INITIAL_CLIMATE_LAYERS, useLayerStore } from "./store/layerStore";
 import { useMapStore } from "./store/mapStore";
+import { LIVE_YEAR, useTimeStore } from "./store/timeStore";
 import type { HealthResponse, SourceRegistryResponse } from "./types/api";
 
-// Mock WebGL-dependent MapLibre + deck.gl component in jsdom while keeping store & HUD real.
 vi.mock("./components/AustriaMap3D", () => ({
   AustriaMap3D: () => <div data-testid="austria-map-3d">Mock 3D Austria Map</div>,
 }));
@@ -20,71 +20,62 @@ const mockHealth: HealthResponse = {
 };
 
 const mockSources: SourceRegistryResponse = {
-  total: 2,
+  total: 1,
   sources: [
     {
-      id: "basemap_at",
-      name: "basemap.at Official Austrian Cartography",
-      provider: "geoland.at",
-      category: "topography",
-      provenance_tier: "reference_geodata",
+      id: "ccca_oeks15_aar2",
+      name: "ÖKS15 / EURO-CORDEX & APCC AAR2",
+      provider: "CCCA / GeoSphere Austria",
+      category: "climate_scenarios",
+      provenance_tier: "projection_ensemble",
       license: "CC BY 4.0",
-      attribution: "Grundkarte: basemap.at (CC BY 4.0)",
-      url: "https://www.basemap.at/",
-      api_endpoint: "https://mapsneu.wien.gv.at/basemap/1.0.0/WMTSCapabilities.xml",
-      spatial_resolution: "30 cm orthophoto",
-      temporal_resolution: "Annual",
+      attribution: "Datenquelle: CCCA / GeoSphere Austria (CC BY 4.0)",
+      url: "https://data.ccca.ac.at/",
+      api_endpoint: "https://www.klimaszenarien.at/",
+      spatial_resolution: "1 km",
+      temporal_resolution: "Seasonal / Annual",
       coverage: "Austria",
-      update_cadence: "Annual",
-      target_pr: "PR #2",
+      update_cadence: "Static",
+      target_pr: "PR #7",
       status: "active",
-      description: "Official Austrian basemaps.",
-    },
-    {
-      id: "hydro_ooe",
-      name: "Hydrographischer Dienst Oberösterreich",
-      provider: "Land Oberösterreich",
-      category: "hydrography",
-      provenance_tier: "observed",
-      license: "CC BY 4.0",
-      attribution: "Datenquelle: Land Oberösterreich — hydro.ooe.gv.at (CC BY 4.0)",
-      url: "https://hydro.ooe.gv.at/",
-      api_endpoint: "https://data.ooe.gv.at/files/Hydro/HDOOE_Export_GWS.zrxp",
-      spatial_resolution: "Upper Austria",
-      temporal_resolution: "1 hour",
-      coverage: "Oberösterreich",
-      update_cadence: "Hourly",
-      target_pr: "PR #4",
-      status: "active",
-      description: "Upper Austria live groundwater wells.",
+      description: "Calibrated Austrian climate scenarios.",
     },
   ],
 };
 
-const mockClimateSurface = {
-  generated_at: "2027-01-01T21:00:00Z",
-  provenance_tier: "reanalysis",
-  station_sample_count: 5,
-  cell_size_deg: 0.14,
-  snowline_0c_elevation_m: 1420,
-  lapse_rate_c_per_100m: -0.65,
-  cells: [],
-  metadata: {},
+const mockScenariosCatalog = {
+  reference_period: "1991-2020",
+  historical_min_year: 1961,
+  live_year: LIVE_YEAR,
+  projection_max_year: 2100,
+  austria_amplification_factor: 1.95,
+  scenarios: [
+    {
+      id: "gwl_4_0",
+      name: "High Emissions (+4.0 °C Global)",
+      short_label: "+4.0 °C",
+      global_warming_2100_c: 4.0,
+      austria_warming_2100_vs_preindustrial_c: 7.4,
+      austria_delta_2100_vs_1991_2020_c: 5.7,
+      pathway_reference: "SSP5-8.5 / ÖKS15 RCP8.5",
+      color_hex: "#e11d48",
+      description: "High warming trajectory.",
+    },
+  ],
+  seasons: ["annual", "winter", "spring", "summer", "autumn"],
+  quantiles: ["p10", "p50", "p90"],
+  methodology: [
+    {
+      topic: "GWL Calibration",
+      summary: "Austria warms roughly 2x global mean.",
+      sources: ["APCC AAR2"],
+      caveat: "Climatological mean windows.",
+    },
+  ],
 };
 
 const mockGwBodies = { type: "FeatureCollection", total: 0, features: [] };
 const mockStations = { type: "FeatureCollection", total: 12, features: [] };
-
-function mockGlaciers(epoch: number) {
-  return {
-    type: "FeatureCollection",
-    epoch_year: epoch,
-    available_epochs: [1969, 1998, 2006, 2015, 2023],
-    total_glaciers: 10,
-    total_area_km2: epoch === 1969 ? 87.5 : 38.2,
-    features: [],
-  };
-}
 
 beforeEach(() => {
   useMapStore.setState({
@@ -107,44 +98,82 @@ beforeEach(() => {
     syncingLive: false,
     hoverTooltip: null,
   });
+  useTimeStore.setState({
+    year: LIVE_YEAR,
+    scenario: "gwl_3_0",
+    season: "annual",
+    quantile: "p50",
+    deltaMode: false,
+    isPlaying: false,
+    playSpeed: 1,
+    catalog: null,
+  });
 });
 
 afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("GeoSphereAustria 3D Climate Layers App (Step 5)", () => {
-  it("loads layers, toggles overlays, switches glacier epochs, and triggers live sync", async () => {
-    const syncSpy = vi.fn();
-    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+describe("GeoSphereAustria Unified Timeline & Scenario Engine (Steps 6 & 7)", () => {
+  it("switches scenarios, seasons, delta mode, and opens methodology modal", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
       const url = String(input);
-      if (url.endsWith("/health")) {
-        return new Response(JSON.stringify(mockHealth), { status: 200 });
-      }
+      if (url.endsWith("/health")) return new Response(JSON.stringify(mockHealth), { status: 200 });
       if (url.includes("/v1/sources")) {
         return new Response(JSON.stringify(mockSources), { status: 200 });
       }
       if (url.includes("/v1/map/config")) {
         return new Response(JSON.stringify(DEFAULT_MAP_CONFIG), { status: 200 });
       }
+      if (url.includes("/v1/scenarios")) {
+        return new Response(JSON.stringify(mockScenariosCatalog), { status: 200 });
+      }
       if (url.includes("/v1/layers/climate-surface")) {
-        return new Response(JSON.stringify(mockClimateSurface), { status: 200 });
+        const isHot = url.includes("scenario=gwl_4_0");
+        return new Response(
+          JSON.stringify({
+            generated_at: "2027-01-01T21:00:00Z",
+            year: isHot ? 2075 : 2027,
+            time_mode: isHot ? "projection" : "live",
+            scenario: isHot ? "gwl_4_0" : "gwl_3_0",
+            season: "annual",
+            quantile: "p50",
+            austria_mean_anomaly_c: isHot ? 4.3 : 1.1,
+            provenance_tier: isHot ? "projection_ensemble" : "reanalysis",
+            station_sample_count: isHot ? 0 : 12,
+            cell_size_deg: 0.14,
+            snowline_0c_elevation_m: isHot ? 2450 : 1420,
+            lapse_rate_c_per_100m: -0.65,
+            cells: [],
+            metadata: {},
+          }),
+          { status: 200 }
+        );
       }
       if (url.includes("/v1/hydro/groundwater-bodies")) {
         return new Response(JSON.stringify(mockGwBodies), { status: 200 });
       }
       if (url.includes("/v1/cryosphere/glaciers")) {
-        const epoch = url.includes("epoch=1969") ? 1969 : 2023;
-        return new Response(JSON.stringify(mockGlaciers(epoch)), { status: 200 });
+        const is2075 = url.includes("epoch=2075");
+        return new Response(
+          JSON.stringify({
+            type: "FeatureCollection",
+            epoch_year: is2075 ? 2075 : 2027,
+            time_mode: is2075 ? "projection" : "live",
+            scenario: is2075 ? "gwl_4_0" : "gwl_3_0",
+            quantile: "p50",
+            available_epochs: [1969, 1998, 2006, 2015, 2023],
+            total_glaciers: 10,
+            vanished_count: is2075 ? 7 : 0,
+            total_area_km2: is2075 ? 4.2 : 34.5,
+            total_area_1969_km2: 87.5,
+            features: [],
+          }),
+          { status: 200 }
+        );
       }
       if (url.includes("/v1/stations")) {
         return new Response(JSON.stringify(mockStations), { status: 200 });
-      }
-      if (url.includes("/v1/ingestion/sync-all") && init?.method === "POST") {
-        syncSpy();
-        return new Response(JSON.stringify({ storage_backend: "memory", providers: [] }), {
-          status: 200,
-        });
       }
       return new Response("Not found", { status: 404 });
     });
@@ -155,32 +184,32 @@ describe("GeoSphereAustria 3D Climate Layers App (Step 5)", () => {
       expect(screen.getByTestId("health-badge")).toHaveTextContent("API v0.1.0");
     });
 
-    // Legend renders for default visible layers (Groundwater + Glaciers)
-    expect(screen.getByLabelText("Active climate layer legends")).toBeInTheDocument();
-    expect(screen.getByText(/Epoch 2023: 38\.2 km²/i)).toBeInTheDocument();
+    // Starts on LIVE 2027
+    expect(screen.getByTestId("timeline-year-readout")).toHaveTextContent("2027");
 
-    // Toggle Temperature layer on -> legend updates
+    // Clicking +4.0 °C scenario jumps smoothly into future projection (2075)
+    fireEvent.click(screen.getByRole("button", { name: "+4.0 °C" }));
+    expect(useTimeStore.getState().scenario).toBe("gwl_4_0");
+    expect(useTimeStore.getState().year).toBe(2075);
+
+    await waitFor(() => {
+      expect(screen.getByText(/7\/10 ice-free/i)).toBeInTheDocument();
+    });
+
+    // Toggle Temperature + Delta mode -> legend updates to Temp Δ vs 1991–2020
     fireEvent.click(screen.getByLabelText(/Air Temperature/i));
-    expect(useLayerStore.getState().layers.temperature.visible).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: /Δ Baseline/i }));
+    expect(screen.getByText("Temp Δ vs 1991–2020")).toBeInTheDocument();
 
-    // Switch Glacier inventory epoch to 1969 (GI1)
-    fireEvent.click(screen.getByRole("button", { name: "1969" }));
-    await waitFor(() => {
-      expect(screen.getByText(/Epoch 1969: 87\.5 km²/i)).toBeInTheDocument();
-    });
-
-    // Trigger Sync Live button
-    fireEvent.click(screen.getByRole("button", { name: /Sync Live/i }));
-    await waitFor(() => {
-      expect(syncSpy).toHaveBeenCalledTimes(1);
-    });
+    // Open Methodology modal
+    fireEvent.click(screen.getByLabelText("Scientific Methodology"));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByText(/Scientific Methodology & Climate Modeling/i)).toBeInTheDocument();
   });
 
   it("stays usable in standalone map mode when backend API is offline", async () => {
     vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("Connection refused"));
-
     render(<App />);
-
     await waitFor(() => {
       expect(screen.getByTestId("health-badge")).toHaveTextContent("Standalone Map");
     });

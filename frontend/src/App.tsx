@@ -5,6 +5,7 @@ import {
   fetchGroundwaterBodies,
   fetchHealth,
   fetchMapConfig,
+  fetchScenariosCatalog,
   fetchSources,
   fetchStations,
   syncAllLiveProviders,
@@ -14,11 +15,15 @@ import { AustriaMap3D } from "./components/AustriaMap3D";
 import { ClimateLegend } from "./components/ClimateLegend";
 import { MapControlsPanel } from "./components/MapControlsPanel";
 import { MapHoverTooltip } from "./components/MapHoverTooltip";
+import { MethodologyModal } from "./components/MethodologyModal";
 import { PlaceSearchBar } from "./components/PlaceSearchBar";
 import { TelemetryBar } from "./components/TelemetryBar";
+import { TimeSliderBar } from "./components/TimeSliderBar";
 import { useLayerStore } from "./store/layerStore";
 import { useMapStore } from "./store/mapStore";
+import { useTimeStore } from "./store/timeStore";
 import type { DataSource, HealthResponse } from "./types/api";
+import type { TemporalQueryParams } from "./types/layers";
 
 export default function App() {
   const [health, setHealth] = useState<HealthResponse | null>(null);
@@ -26,10 +31,10 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
+  const [methodologyOpen, setMethodologyOpen] = useState(false);
 
   const setMapConfig = useMapStore((s) => s.setMapConfig);
 
-  const glacierEpoch = useLayerStore((s) => s.glacierEpoch);
   const setClimateSurface = useLayerStore((s) => s.setClimateSurface);
   const setGroundwaterBodies = useLayerStore((s) => s.setGroundwaterBodies);
   const setGlaciers = useLayerStore((s) => s.setGlaciers);
@@ -37,36 +42,59 @@ export default function App() {
   const setIngestionStatus = useLayerStore((s) => s.setIngestionStatus);
   const setSyncingLive = useLayerStore((s) => s.setSyncingLive);
 
-  const refreshLayerPayloads = useCallback(
-    async (epoch: number, signal?: AbortSignal) => {
-      const [surface, gwBodies, glacierData, stationData] = await Promise.all([
-        fetchClimateSurface(signal),
-        fetchGroundwaterBodies(signal),
-        fetchGlaciers(epoch, signal),
-        fetchStations(signal),
+  const year = useTimeStore((s) => s.year);
+  const scenario = useTimeStore((s) => s.scenario);
+  const season = useTimeStore((s) => s.season);
+  const quantile = useTimeStore((s) => s.quantile);
+  const setCatalog = useTimeStore((s) => s.setCatalog);
+
+  const refreshTemporalLayers = useCallback(
+    async (params: TemporalQueryParams, signal?: AbortSignal) => {
+      const [surface, gwBodies, glacierData] = await Promise.all([
+        fetchClimateSurface(params, signal),
+        fetchGroundwaterBodies(params, signal),
+        fetchGlaciers(
+          { year: params.year, scenario: params.scenario, quantile: params.quantile },
+          signal
+        ),
       ]);
       setClimateSurface(surface);
       setGroundwaterBodies(gwBodies);
       setGlaciers(glacierData);
-      setStations(stationData);
     },
-    [setClimateSurface, setGroundwaterBodies, setGlaciers, setStations]
+    [setClimateSurface, setGroundwaterBodies, setGlaciers]
   );
 
+  // Initial bootstrap load (health, sources, map config, scenarios catalog, stations)
   useEffect(() => {
     const controller = new AbortController();
 
     async function loadInitialState() {
       try {
-        const [healthData, sourceData, mapConfigData] = await Promise.all([
-          fetchHealth(controller.signal),
-          fetchSources(controller.signal),
-          fetchMapConfig(controller.signal),
-        ]);
+        const [healthData, sourceData, mapConfigData, catalogData, stationData] =
+          await Promise.all([
+            fetchHealth(controller.signal),
+            fetchSources(controller.signal),
+            fetchMapConfig(controller.signal),
+            fetchScenariosCatalog(controller.signal),
+            fetchStations(controller.signal),
+          ]);
         setHealth(healthData);
         setSources(sourceData.sources);
         setMapConfig(mapConfigData);
-        await refreshLayerPayloads(useLayerStore.getState().glacierEpoch, controller.signal);
+        setCatalog(catalogData);
+        setStations(stationData);
+
+        const ts = useTimeStore.getState();
+        await refreshTemporalLayers(
+          {
+            year: ts.year,
+            scenario: ts.scenario,
+            season: ts.season,
+            quantile: ts.quantile,
+          },
+          controller.signal
+        );
         setError(null);
       } catch (err) {
         if (!controller.signal.aborted) {
@@ -81,33 +109,48 @@ export default function App() {
 
     void loadInitialState();
     return () => controller.abort();
-  }, [setMapConfig, refreshLayerPayloads]);
+  }, [setMapConfig, setCatalog, setStations, refreshTemporalLayers]);
 
-  // Refetch glacier polygons cleanly whenever user switches GI1–GI5 epoch
+  // Debounced reactive temporal & scenario layer updates whenever Time Slider changes
   useEffect(() => {
     if (!health) return;
     const controller = new AbortController();
-    fetchGlaciers(glacierEpoch, controller.signal)
-      .then((data) => setGlaciers(data))
-      .catch(() => {
-        // Non-fatal in offline preview
-      });
-    return () => controller.abort();
-  }, [glacierEpoch, health, setGlaciers]);
+    const timeoutId = window.setTimeout(() => {
+      refreshTemporalLayers({ year, scenario, season, quantile }, controller.signal).catch(
+        () => {
+          // Non-fatal during rapid slider scrubbing
+        }
+      );
+    }, 90);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+      controller.abort();
+    };
+  }, [year, scenario, season, quantile, health, refreshTemporalLayers]);
 
   const handleSyncLive = useCallback(async () => {
     setSyncingLive(true);
     try {
       const status = await syncAllLiveProviders();
       setIngestionStatus(status);
-      await refreshLayerPayloads(useLayerStore.getState().glacierEpoch);
+      const stationData = await fetchStations();
+      setStations(stationData);
+      useTimeStore.getState().snapToLive();
+      const ts = useTimeStore.getState();
+      await refreshTemporalLayers({
+        year: ts.year,
+        scenario: ts.scenario,
+        season: ts.season,
+        quantile: ts.quantile,
+      });
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Live Austrian open-data sync failed");
     } finally {
       setSyncingLive(false);
     }
-  }, [refreshLayerPayloads, setIngestionStatus, setSyncingLive]);
+  }, [refreshTemporalLayers, setIngestionStatus, setStations, setSyncingLive]);
 
   return (
     <div className="relative flex h-screen w-screen flex-col overflow-hidden bg-slate-950 text-slate-100">
@@ -175,26 +218,30 @@ export default function App() {
           <MapControlsPanel onSyncLive={() => void handleSyncLive()} />
         </div>
 
-        {/* Bottom-Right Floating Color Ramp Legends */}
-        <div className="pointer-events-none absolute bottom-32 right-3 z-10">
+        {/* Top-Right Floating Color Ramp Legends (clears bottom Time Slider & MapLibre nav controls) */}
+        <div className="pointer-events-none absolute right-3 top-20 z-10 flex flex-col items-end gap-2">
+          {error && (
+            <div
+              role="status"
+              className="pointer-events-auto max-w-xs rounded-xl border border-amber-500/40 bg-slate-900/95 px-3.5 py-2 text-[11px] text-amber-200 shadow-lg backdrop-blur"
+            >
+              Backend API notice ({error}). Start FastAPI to stream live Austrian climate layers.
+            </div>
+          )}
           <ClimateLegend />
         </div>
 
-        {/* Non-blocking API offline notice */}
-        {error && (
-          <div
-            role="status"
-            className="pointer-events-auto absolute right-3 top-20 z-10 max-w-xs rounded-xl border border-amber-500/40 bg-slate-900/95 px-3.5 py-2 text-[11px] text-amber-200 shadow-lg backdrop-blur"
-          >
-            Backend API notice ({error}). Start FastAPI to stream live Austrian climate layers.
-          </div>
-        )}
+        {/* Bottom Unified Time Slider & Scenario Picker (clears left drawer & right nav controls) */}
+        <div className="pointer-events-none absolute bottom-3 left-3 right-14 z-20 flex justify-center lg:left-[21.5rem]">
+          <TimeSliderBar onOpenMethodology={() => setMethodologyOpen(true)} />
+        </div>
       </div>
 
       {/* Bottom Live Telemetry & Attribution Bar */}
       <TelemetryBar onOpenAttribution={() => setModalOpen(true)} />
 
       <MapHoverTooltip />
+      <MethodologyModal open={methodologyOpen} onClose={() => setMethodologyOpen(false)} />
       <AttributionModal open={modalOpen} onClose={() => setModalOpen(false)} sources={sources} />
     </div>
   );

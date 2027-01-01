@@ -1,15 +1,27 @@
 import { LAYER_ORDER, useLayerStore } from "../store/layerStore";
+import { getTimeMode, useTimeStore } from "../store/timeStore";
 
 const PROVENANCE_STYLE: Record<string, string> = {
   Observed: "border-emerald-500/30 bg-emerald-500/15 text-emerald-300",
   Reanalysis: "border-sky-500/30 bg-sky-500/15 text-sky-300",
+  Projected: "border-amber-500/30 bg-amber-500/15 text-amber-300",
+  Modeled: "border-rose-500/30 bg-rose-500/15 text-rose-300",
   Derived: "border-amber-500/30 bg-amber-500/15 text-amber-300",
 };
+
+const DELTA_TEMP_GRADIENT =
+  "linear-gradient(90deg, #1e40af 0%, #38bdf8 22%, #e2e8f0 38%, #fbbf24 58%, #f97316 78%, #be123c 100%)";
+const DELTA_PRECIP_GRADIENT =
+  "linear-gradient(90deg, #9a3412 0%, #d97706 25%, #e2e8f0 50%, #14b8a6 75%, #2563eb 100%)";
 
 export function ClimateLegend() {
   const layers = useLayerStore((s) => s.layers);
   const climateSurface = useLayerStore((s) => s.climateSurface);
   const glaciers = useLayerStore((s) => s.glaciers);
+
+  const year = useTimeStore((s) => s.year);
+  const deltaMode = useTimeStore((s) => s.deltaMode);
+  const timeMode = getTimeMode(year);
 
   const activeLayers = LAYER_ORDER.map((id) => layers[id]).filter((l) => l.visible);
   if (activeLayers.length === 0) return null;
@@ -19,40 +31,73 @@ export function ClimateLegend() {
       aria-label="Active climate layer legends"
       className="pointer-events-auto flex max-w-xs flex-col gap-2.5 rounded-2xl border border-slate-700/80 bg-slate-900/90 p-3 shadow-2xl backdrop-blur-md"
     >
-      {activeLayers.map((layer) => (
-        <div key={layer.id} className="space-y-1">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-semibold text-slate-100">{layer.shortTitle}</span>
-            <span
-              className={`rounded-full border px-2 py-0.5 text-[9px] font-medium ${PROVENANCE_STYLE[layer.provenanceLabel]}`}
-            >
-              {layer.provenanceLabel}
-            </span>
-          </div>
-          <div
-            className="h-2 w-56 rounded-full border border-slate-700/80"
-            style={{ background: layer.legendGradient }}
-          />
-          <div className="flex justify-between font-mono text-[9px] text-slate-400">
-            {layer.legendTicks.map((tick) => (
-              <span key={tick}>{tick}</span>
-            ))}
-          </div>
+      {activeLayers.map((layer) => {
+        const isDeltaTemp = deltaMode && layer.id === "temperature";
+        const isDeltaPrecip = deltaMode && layer.id === "precipitation";
 
-          {layer.id === "snow_snowline" && climateSurface && (
-            <div className="text-[10px] text-cyan-300">
-              Live 0 °C Snowline: ~{climateSurface.snowline_0c_elevation_m} m ü. A.
-            </div>
-          )}
+        const title = isDeltaTemp
+          ? "Temp Δ vs 1991–2020"
+          : isDeltaPrecip
+            ? "Precip Δ vs 1991–2020"
+            : layer.shortTitle;
 
-          {layer.id === "glaciers_gi5" && glaciers && (
-            <div className="text-[10px] text-sky-300">
-              Epoch {glaciers.epoch_year}: {glaciers.total_area_km2.toFixed(1)} km² across{" "}
-              {glaciers.total_glaciers} major glaciers
+        const gradient = isDeltaTemp
+          ? DELTA_TEMP_GRADIENT
+          : isDeltaPrecip
+            ? DELTA_PRECIP_GRADIENT
+            : layer.legendGradient;
+
+        const ticks = isDeltaTemp
+          ? ["-3 °C", "0 °C", "+2 °C", "+4 °C", "+6 °C"]
+          : isDeltaPrecip
+            ? ["-40%", "-15%", "0%", "+15%", "+40%"]
+            : layer.legendTicks;
+
+        const badge =
+          timeMode === "projection"
+            ? layer.id === "groundwater" || layer.id === "glaciers_gi5"
+              ? "Modeled"
+              : "Projected"
+            : layer.provenanceLabel;
+
+        return (
+          <div key={layer.id} className="space-y-1">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-semibold text-slate-100">{title}</span>
+              <span
+                className={`rounded-full border px-2 py-0.5 text-[9px] font-medium ${PROVENANCE_STYLE[badge] ?? PROVENANCE_STYLE.Derived}`}
+              >
+                {badge}
+              </span>
             </div>
-          )}
-        </div>
-      ))}
+            <div
+              className="h-2 w-56 rounded-full border border-slate-700/80"
+              style={{ background: gradient }}
+            />
+            <div className="flex justify-between font-mono text-[9px] text-slate-400">
+              {ticks.map((tick) => (
+                <span key={tick}>{tick}</span>
+              ))}
+            </div>
+
+            {layer.id === "snow_snowline" && climateSurface && (
+              <div className="text-[10px] text-cyan-300">
+                {timeMode === "live" ? "Live" : `${year}`} 0 °C Snowline: ~
+                {climateSurface.snowline_0c_elevation_m} m ü. A.
+              </div>
+            )}
+
+            {layer.id === "glaciers_gi5" && glaciers && (
+              <div className="text-[10px] text-sky-300">
+                {glaciers.epoch_year}: {glaciers.total_area_km2.toFixed(1)} km²
+                {glaciers.vanished_count > 0
+                  ? ` · ${glaciers.vanished_count}/${glaciers.total_glaciers} ice-free`
+                  : ` across ${glaciers.total_glaciers} glaciers`}
+              </div>
+            )}
+          </div>
+        );
+      })}
     </section>
   );
 }

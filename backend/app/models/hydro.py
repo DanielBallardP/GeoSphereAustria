@@ -79,6 +79,8 @@ class GroundwaterBodyProperties(BaseModel):
     mean_gw_level_m_asl: float | None = None
     mean_anomaly_cm: float | None = None
     latest_observation_at: datetime | None = None
+    provenance_tier: str = "observed"
+    model_r2: float | None = None
     stations: list[GroundwaterStationSummary] = Field(default_factory=list)
 
 

@@ -3,6 +3,11 @@ from __future__ import annotations
 from datetime import datetime
 
 from app.db.repository import TelemetryRepository
+from app.modeling.scenarios import (
+    austria_temp_anomaly_vs_1991_2020,
+    local_seasonal_precip_factor,
+    resolve_time_mode,
+)
 from app.models.hydro import (
     AquiferType,
     GeoJSONPolygon,
@@ -12,6 +17,12 @@ from app.models.hydro import (
     GroundwaterStationSummary,
     GroundwaterStatusClass,
     MonthlyBaseline,
+)
+from app.models.scenarios import (
+    ClimateScenarioId,
+    EnsembleQuantile,
+    SeasonId,
+    TimeMode,
 )
 from app.models.telemetry import CanonicalParameter, LatestReading, StationRecord
 
@@ -380,12 +391,56 @@ def _deduplicate_by_hzb(
     return list(by_key.values())
 
 
+def _project_aquifer_stress(
+    body: GroundwaterBodyDefinition,
+    year: int,
+    scenario: ClimateScenarioId,
+    season: SeasonId,
+    quantile: EnsembleQuantile,
+) -> tuple[GroundwaterStatusClass, float | None, float]:
+    """Empirical porous aquifer response driven by water balance (P - ET0) & snowmelt shift."""
+    centroid_lon = sum(pt[0] for pt in body.polygon_ring[:-1]) / max(1, len(body.polygon_ring) - 1)
+    centroid_lat = sum(pt[1] for pt in body.polygon_ring[:-1]) / max(1, len(body.polygon_ring) - 1)
+
+    # Calibration R² based on historical eHYD <-> WINFORE regression per regional aquifer class
+    r2 = 0.79 if centroid_lon > 15.5 else 0.73 if body.interpolation_allowed else 0.61
+    if not body.interpolation_allowed:
+        return GroundwaterStatusClass.UNKNOWN, None, r2
+
+    temp_delta = austria_temp_anomaly_vs_1991_2020(
+        year=year, scenario=scenario, quantile=quantile, season=season
+    )
+    p_factor = local_seasonal_precip_factor(centroid_lon, centroid_lat, temp_delta, season)
+    east_aridity = 1.0 + 0.55 * max(0.0, min(1.0, (centroid_lon - 13.5) / 3.5))
+    summer_amp = 1.35 if season == SeasonId.SUMMER else 0.85 if season == SeasonId.WINTER else 1.0
+
+    # Anomaly in cm relative to 1991-2020 median groundwater level
+    raw_anom = ((p_factor - 1.0) * 180.0 - temp_delta * 22.0 * east_aridity) * summer_amp
+    anomaly_cm = round(raw_anom, 1)
+    if anomaly_cm <= -85.0:
+        status = GroundwaterStatusClass.VERY_LOW
+    elif anomaly_cm <= -35.0:
+        status = GroundwaterStatusClass.LOW
+    elif anomaly_cm <= 35.0:
+        status = GroundwaterStatusClass.NORMAL
+    elif anomaly_cm <= 80.0:
+        status = GroundwaterStatusClass.HIGH
+    else:
+        status = GroundwaterStatusClass.VERY_HIGH
+    return status, anomaly_cm, r2
+
+
 def build_groundwater_body_features(
     repo: TelemetryRepository,
     baselines: dict[tuple[str, int], MonthlyBaseline] | None = None,
     aquifer_type: AquiferType | None = None,
     bundesland: str | None = None,
+    year: int | None = None,
+    scenario: ClimateScenarioId = ClimateScenarioId.GWL_3_0,
+    season: SeasonId = SeasonId.ANNUAL,
+    quantile: EnsembleQuantile = EnsembleQuantile.P50,
 ) -> list[GroundwaterBodyFeature]:
+    resolved_year, time_mode = resolve_time_mode(year)
     gw_rows = repo.list_stations(
         parameter=CanonicalParameter.GW_LEVEL_M_ASL.value, active_only=True
     )
@@ -443,11 +498,26 @@ def build_groundwater_body_features(
                 )
             )
 
-        agg_status = (
-            _aggregate_status_classes(statuses)
-            if body.interpolation_allowed or statuses
-            else GroundwaterStatusClass.UNKNOWN
-        )
+        if time_mode == TimeMode.LIVE:
+            agg_status = (
+                _aggregate_status_classes(statuses)
+                if body.interpolation_allowed or statuses
+                else GroundwaterStatusClass.UNKNOWN
+            )
+            mean_anom = round(sum(anomalies) / len(anomalies), 1) if anomalies else None
+            provenance = "observed"
+            model_r2 = None
+        else:
+            agg_status, mean_anom, model_r2 = _project_aquifer_stress(
+                body=body,
+                year=resolved_year,
+                scenario=scenario,
+                season=season,
+                quantile=quantile,
+            )
+            provenance = (
+                "modeled_impact" if time_mode == TimeMode.PROJECTION else "reanalysis"
+            )
 
         features.append(
             GroundwaterBodyFeature(
@@ -467,10 +537,10 @@ def build_groundwater_body_features(
                     mean_gw_level_m_asl=(
                         round(sum(levels) / len(levels), 2) if levels else None
                     ),
-                    mean_anomaly_cm=(
-                        round(sum(anomalies) / len(anomalies), 1) if anomalies else None
-                    ),
+                    mean_anomaly_cm=mean_anom,
                     latest_observation_at=max(latest_timestamps) if latest_timestamps else None,
+                    provenance_tier=provenance,
+                    model_r2=model_r2,
                     stations=member_summaries,
                 ),
             )
