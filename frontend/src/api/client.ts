@@ -1,4 +1,4 @@
-import type { HealthResponse, SourceRegistryResponse } from "../types/api";
+import type { HealthResponse, MapConfigResponse, SourceRegistryResponse } from "../types/api";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "/api";
 
@@ -19,4 +19,8 @@ export function fetchHealth(signal?: AbortSignal): Promise<HealthResponse> {
 
 export function fetchSources(signal?: AbortSignal): Promise<SourceRegistryResponse> {
   return fetchJson<SourceRegistryResponse>(`${API_BASE}/v1/sources`, signal);
+}
+
+export function fetchMapConfig(signal?: AbortSignal): Promise<MapConfigResponse> {
+  return fetchJson<MapConfigResponse>(`${API_BASE}/v1/map/config`, signal);
 }

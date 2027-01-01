@@ -53,3 +53,82 @@ export interface HealthResponse {
   timestamp_utc: string;
   components: ServiceComponentHealth[];
 }
+
+export interface CameraConfig {
+  longitude: number;
+  latitude: number;
+  zoom: number;
+  pitch: number;
+  bearing: number;
+  exaggeration: number;
+}
+
+export interface TerrainProviderConfig {
+  id: string;
+  name: string;
+  encoding: "terrarium" | "mapbox";
+  tiles: string[];
+  tile_size: number;
+  maxzoom: number;
+  attribution: string;
+  source_id: string | null;
+  is_default: boolean;
+}
+
+export interface BasemapConfig {
+  id: string;
+  name: string;
+  description: string;
+  tiles: string[];
+  tile_size: number;
+  maxzoom: number;
+  attribution: string;
+  supports_overlay_labels: boolean;
+  dark_filter: boolean;
+  source_id: string;
+}
+
+export interface MapConfigResponse {
+  country_bbox: [number, number, number, number];
+  max_bounds: [number, number, number, number];
+  default_camera: CameraConfig;
+  overlay_labels_tiles: string[];
+  terrain_providers: TerrainProviderConfig[];
+  basemaps: BasemapConfig[];
+}
+
+export type PlaceCategory = "city" | "peak" | "glacier" | "lake" | "aquifer";
+
+export interface AustrianPlace {
+  id: string;
+  name: string;
+  bundesland: string;
+  category: PlaceCategory;
+  longitude: number;
+  latitude: number;
+  elevationM: number;
+  recommendedZoom: number;
+  recommendedPitch: number;
+  recommendedBearing?: number;
+  subtitle: string;
+}
+
+export interface CameraPreset {
+  id: string;
+  label: string;
+  subtitle: string;
+  longitude: number;
+  latitude: number;
+  zoom: number;
+  pitch: number;
+  bearing: number;
+}
+
+export interface CursorTelemetry {
+  longitude: number | null;
+  latitude: number | null;
+  elevationM: number | null;
+  zoom: number;
+  pitch: number;
+  bearing: number;
+}
