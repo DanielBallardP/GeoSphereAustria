@@ -238,7 +238,7 @@ sources:
     coverage: "Austria nationwide"
     update_cadence: "Periodic"
     target_pr: "PR #2 / PR #9"
-    status: planned
+    status: active
     description: "Authoritative Austrian Airborne Laser Scanning elevation model and administrative boundaries (Bundesländer, Bezirke, Gemeinden)."
 
   - id: austrian_glacier_inventory_gi5
@@ -272,7 +272,7 @@ sources:
     coverage: "Austria nationwide"
     update_cadence: "Periodic"
     target_pr: "PR #9"
-    status: planned
+    status: active
     description: "Soil permeability and usable field capacity (nutzbare Feldkapazität) used to refine agricultural aridity and drought vulnerability."
 
   - id: bev_corine_landcover
@@ -289,7 +289,7 @@ sources:
     coverage: "Austria nationwide"
     update_cadence: "Multi-year"
     target_pr: "PR #9"
-    status: planned
+    status: active
     description: "Surface land cover classes (vegetation, forest, impervious urban surfaces, bare Alpine rock, water bodies)."
 
   - id: ccca_oeks15_aar2
@@ -323,5 +323,5 @@ sources:
     coverage: "Austria nationwide"
     update_cadence: "Daily (EAWS) / Periodic (HORA)"
     target_pr: "PR #9"
-    status: planned
+    status: active
     description: "Fluvial flood risk zones (HQ30/100/300), heat hazard indices, and seasonal Alpine avalanche warning overlays."

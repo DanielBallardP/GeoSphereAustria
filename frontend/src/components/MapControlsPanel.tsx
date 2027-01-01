@@ -48,6 +48,8 @@ export function MapControlsPanel({ onSyncLive }: MapControlsPanelProps) {
   const setYear = useTimeStore((s) => s.setYear);
 
   const activeBasemap = mapConfig.basemaps.find((b) => b.id === basemapId);
+  const activeTerrain =
+    mapConfig.terrain_providers.find((t) => t.is_default) ?? mapConfig.terrain_providers[0];
 
   if (collapsed) {
     return (
@@ -233,6 +235,11 @@ export function MapControlsPanel({ onSyncLive }: MapControlsPanelProps) {
               Enabled
             </label>
           </div>
+          {activeTerrain && (
+            <div className="text-[10px] text-slate-400">
+              DEM: <span className="text-slate-200">{activeTerrain.name}</span>
+            </div>
+          )}
 
           <div>
             <div className="mb-1 flex items-center justify-between text-[11px] text-slate-300">

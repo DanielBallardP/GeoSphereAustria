@@ -1,12 +1,15 @@
 import { create } from "zustand";
 import type {
+  AlpineHazardCollectionResponse,
   ClimateLayerId,
   ClimateLayerState,
   ClimateSurfaceResponse,
   GlacierCollectionResponse,
   GroundwaterBodyFeatureCollection,
+  HoraFloodCollectionResponse,
   IngestionStatusResponse,
   MapHoverTooltipData,
+  SoilRetentionCollectionResponse,
   StationFeatureCollection,
 } from "../types/layers";
 
@@ -87,6 +90,48 @@ export const INITIAL_CLIMATE_LAYERS: Record<ClimateLayerId, ClimateLayerState> =
     legendTicks: ["Glacier Margin", "Ice Extent"],
     description: "Multi-epoch Austrian Glacier Inventory footprints (1969, 1998, 2006, 2015, 2023).",
   },
+  soil_retention: {
+    id: "soil_retention",
+    title: "eBOD Soil Water Retention",
+    shortTitle: "Soil Retention",
+    unit: "nFK mm",
+    provenanceLabel: "Derived",
+    visible: false,
+    opacity: 0.72,
+    legendGradient:
+      "linear-gradient(90deg, #10b981 0%, #eab308 35%, #f97316 70%, #be123c 100%)",
+    legendTicks: ["Low Risk", "Moderate", "High", "Extreme"],
+    description:
+      "BFW eBOD usable field capacity (nFK) & CORINE land-cover agricultural drought vulnerability.",
+  },
+  hora_flood: {
+    id: "hora_flood",
+    title: "HORA Flood Risk Corridors",
+    shortTitle: "HORA Floods",
+    unit: "HQ yr",
+    provenanceLabel: "Derived",
+    visible: false,
+    opacity: 0.78,
+    legendGradient:
+      "linear-gradient(90deg, #0ea5e9 0%, #2563eb 45%, #7c3aed 78%, #db2777 100%)",
+    legendTicks: ["HQ100", "HQ75", "HQ50", "≤HQ35"],
+    description:
+      "BMLUK HORA riverine corridors showing HQ100 return-period compression under heavy-precip shifts.",
+  },
+  alpine_hazards: {
+    id: "alpine_hazards",
+    title: "EAWS Avalanche & Permafrost",
+    shortTitle: "Alpine Hazards",
+    unit: "EAWS 1–5",
+    provenanceLabel: "Derived",
+    visible: false,
+    opacity: 0.75,
+    legendGradient:
+      "linear-gradient(90deg, #ccff66 0%, #ffff00 25%, #ff9900 50%, #ff0000 75%, #800080 100%)",
+    legendTicks: ["1 Low", "2 Mod", "3 Cons", "4 High", "5 V.High"],
+    description:
+      "Seasonal European EAWS winter avalanche danger (1–5) & summer Alpine permafrost rockfall stress.",
+  },
 };
 
 export const LAYER_ORDER: ClimateLayerId[] = [
@@ -96,6 +141,9 @@ export const LAYER_ORDER: ClimateLayerId[] = [
   "precipitation",
   "aridity_spei",
   "snow_snowline",
+  "soil_retention",
+  "hora_flood",
+  "alpine_hazards",
 ];
 
 interface LayerStoreState {
@@ -104,6 +152,9 @@ interface LayerStoreState {
   climateSurface: ClimateSurfaceResponse | null;
   groundwaterBodies: GroundwaterBodyFeatureCollection | null;
   glaciers: GlacierCollectionResponse | null;
+  soilRetention: SoilRetentionCollectionResponse | null;
+  horaFloodZones: HoraFloodCollectionResponse | null;
+  alpineHazards: AlpineHazardCollectionResponse | null;
   stations: StationFeatureCollection | null;
   ingestionStatus: IngestionStatusResponse | null;
   syncingLive: boolean;
@@ -115,6 +166,9 @@ interface LayerStoreState {
   setClimateSurface: (data: ClimateSurfaceResponse | null) => void;
   setGroundwaterBodies: (data: GroundwaterBodyFeatureCollection | null) => void;
   setGlaciers: (data: GlacierCollectionResponse | null) => void;
+  setSoilRetention: (data: SoilRetentionCollectionResponse | null) => void;
+  setHoraFloodZones: (data: HoraFloodCollectionResponse | null) => void;
+  setAlpineHazards: (data: AlpineHazardCollectionResponse | null) => void;
   setStations: (data: StationFeatureCollection | null) => void;
   setIngestionStatus: (data: IngestionStatusResponse | null) => void;
   setSyncingLive: (syncing: boolean) => void;
@@ -127,6 +181,9 @@ export const useLayerStore = create<LayerStoreState>((set) => ({
   climateSurface: null,
   groundwaterBodies: null,
   glaciers: null,
+  soilRetention: null,
+  horaFloodZones: null,
+  alpineHazards: null,
   stations: null,
   ingestionStatus: null,
   syncingLive: false,
@@ -153,6 +210,9 @@ export const useLayerStore = create<LayerStoreState>((set) => ({
   setClimateSurface: (climateSurface) => set({ climateSurface }),
   setGroundwaterBodies: (groundwaterBodies) => set({ groundwaterBodies }),
   setGlaciers: (glaciers) => set({ glaciers }),
+  setSoilRetention: (soilRetention) => set({ soilRetention }),
+  setHoraFloodZones: (horaFloodZones) => set({ horaFloodZones }),
+  setAlpineHazards: (alpineHazards) => set({ alpineHazards }),
   setStations: (stations) => set({ stations }),
   setIngestionStatus: (ingestionStatus) => set({ ingestionStatus }),
   setSyncingLive: (syncingLive) => set({ syncingLive }),

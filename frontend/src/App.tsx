@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 import {
+  fetchAlpineHazards,
   fetchClimateSurface,
   fetchGlaciers,
   fetchGroundwaterBodies,
   fetchHealth,
+  fetchHoraFloodZones,
   fetchMapConfig,
   fetchScenariosCatalog,
+  fetchSoilRetention,
   fetchSources,
   fetchStations,
   inspectLocation,
@@ -42,6 +45,9 @@ export default function App() {
   const setClimateSurface = useLayerStore((s) => s.setClimateSurface);
   const setGroundwaterBodies = useLayerStore((s) => s.setGroundwaterBodies);
   const setGlaciers = useLayerStore((s) => s.setGlaciers);
+  const setSoilRetention = useLayerStore((s) => s.setSoilRetention);
+  const setHoraFloodZones = useLayerStore((s) => s.setHoraFloodZones);
+  const setAlpineHazards = useLayerStore((s) => s.setAlpineHazards);
   const setStations = useLayerStore((s) => s.setStations);
   const setIngestionStatus = useLayerStore((s) => s.setIngestionStatus);
   const setSyncingLive = useLayerStore((s) => s.setSyncingLive);
@@ -72,19 +78,32 @@ export default function App() {
 
   const refreshTemporalLayers = useCallback(
     async (params: TemporalQueryParams, signal?: AbortSignal) => {
-      const [surface, gwBodies, glacierData] = await Promise.all([
+      const [surface, gwBodies, glacierData, soilData, floodData, hazardData] = await Promise.all([
         fetchClimateSurface(params, signal),
         fetchGroundwaterBodies(params, signal),
         fetchGlaciers(
           { year: params.year, scenario: params.scenario, quantile: params.quantile },
           signal
         ),
+        fetchSoilRetention(params, signal),
+        fetchHoraFloodZones(params, signal),
+        fetchAlpineHazards(params, signal),
       ]);
       setClimateSurface(surface);
       setGroundwaterBodies(gwBodies);
       setGlaciers(glacierData);
+      setSoilRetention(soilData);
+      setHoraFloodZones(floodData);
+      setAlpineHazards(hazardData);
     },
-    [setClimateSurface, setGroundwaterBodies, setGlaciers]
+    [
+      setClimateSurface,
+      setGroundwaterBodies,
+      setGlaciers,
+      setSoilRetention,
+      setHoraFloodZones,
+      setAlpineHazards,
+    ]
   );
 
   // Initial bootstrap load (health, sources, map config, scenarios catalog, stations)

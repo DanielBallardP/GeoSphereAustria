@@ -1,11 +1,14 @@
 import type { HealthResponse, MapConfigResponse, SourceRegistryResponse } from "../types/api";
 import type { InspectRequestPayload, InspectResponse } from "../types/inspect";
 import type {
+  AlpineHazardCollectionResponse,
   ClimateSurfaceResponse,
   GlacierCollectionResponse,
   GroundwaterBodyFeatureCollection,
+  HoraFloodCollectionResponse,
   IngestionStatusResponse,
   ScenariosCatalogResponse,
+  SoilRetentionCollectionResponse,
   StationFeatureCollection,
   TemporalQueryParams,
 } from "../types/layers";
@@ -82,6 +85,36 @@ export function fetchGlaciers(
   return fetchJson<GlacierCollectionResponse>(`${API_BASE}/v1/cryosphere/glaciers?${sp}`, {
     signal,
   });
+}
+
+export function fetchSoilRetention(
+  params?: TemporalQueryParams,
+  signal?: AbortSignal
+): Promise<SoilRetentionCollectionResponse> {
+  return fetchJson<SoilRetentionCollectionResponse>(
+    `${API_BASE}/v1/layers/soil-retention${temporalSearchParams(params)}`,
+    { signal }
+  );
+}
+
+export function fetchHoraFloodZones(
+  params?: TemporalQueryParams,
+  signal?: AbortSignal
+): Promise<HoraFloodCollectionResponse> {
+  return fetchJson<HoraFloodCollectionResponse>(
+    `${API_BASE}/v1/layers/hora-flood-zones${temporalSearchParams(params)}`,
+    { signal }
+  );
+}
+
+export function fetchAlpineHazards(
+  params?: TemporalQueryParams,
+  signal?: AbortSignal
+): Promise<AlpineHazardCollectionResponse> {
+  return fetchJson<AlpineHazardCollectionResponse>(
+    `${API_BASE}/v1/layers/alpine-hazards${temporalSearchParams(params)}`,
+    { signal }
+  );
 }
 
 export function fetchStations(signal?: AbortSignal): Promise<StationFeatureCollection> {

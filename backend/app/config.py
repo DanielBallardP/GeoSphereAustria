@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://geosphere:geosphere_dev@localhost:5432/geosphere_austria"
     s3_endpoint_url: str = "http://localhost:9000"
     s3_bucket: str = "geosphere-austria"
+    bev_terrain_tiles_url: str | None = None
 
     @property
     def cors_origin_list(self) -> list[str]:
