@@ -49,6 +49,7 @@ export interface DeckLayerBuildInput {
   terrainExaggeration?: number;
   deltaMode?: boolean;
   isLiveMode?: boolean;
+  drapedRasterActive?: boolean;
   inspectTarget?: InspectTarget | null;
   onHover: (tooltip: MapHoverTooltipData | null) => void;
 }
@@ -94,6 +95,7 @@ export function buildClimateDeckLayers(input: DeckLayerBuildInput): Layer[] {
     terrainExaggeration = 0,
     deltaMode = false,
     isLiveMode = true,
+    drapedRasterActive = false,
     inspectTarget = null,
     onHover,
   } = input;
@@ -120,11 +122,13 @@ export function buildClimateDeckLayers(input: DeckLayerBuildInput): Layer[] {
         filled: true,
         getPolygon: (d) => cellPolygon(d, cellSize, terrainExaggeration),
         getFillColor: (d) =>
-          deltaMode
-            ? temperatureAnomalyColor(d.temp_anomaly_c, tempLayer.opacity * 0.78)
-            : temperatureColor(d.temp_air_c, tempLayer.opacity * 0.72),
+          drapedRasterActive
+            ? [0, 0, 0, 0]
+            : deltaMode
+              ? temperatureAnomalyColor(d.temp_anomaly_c, tempLayer.opacity * 0.78)
+              : temperatureColor(d.temp_air_c, tempLayer.opacity * 0.72),
         updateTriggers: {
-          getFillColor: [tempLayer.opacity, deltaMode],
+          getFillColor: [tempLayer.opacity, deltaMode, drapedRasterActive],
           getPolygon: [terrainExaggeration],
         },
         onHover: (info: PickingInfo<ClimateGridCell>) => {
@@ -160,11 +164,13 @@ export function buildClimateDeckLayers(input: DeckLayerBuildInput): Layer[] {
         filled: true,
         getPolygon: (d) => cellPolygon(d, cellSize, terrainExaggeration),
         getFillColor: (d) =>
-          deltaMode
-            ? precipAnomalyColor(d.precip_anomaly_pct, precipLayer.opacity * 0.8)
-            : precipitationColor(d.precip_mm, precipLayer.opacity * 0.8),
+          drapedRasterActive
+            ? [0, 0, 0, 0]
+            : deltaMode
+              ? precipAnomalyColor(d.precip_anomaly_pct, precipLayer.opacity * 0.8)
+              : precipitationColor(d.precip_mm, precipLayer.opacity * 0.8),
         updateTriggers: {
-          getFillColor: [precipLayer.opacity, deltaMode],
+          getFillColor: [precipLayer.opacity, deltaMode, drapedRasterActive],
           getPolygon: [terrainExaggeration],
         },
         onHover: (info: PickingInfo<ClimateGridCell>) => {
@@ -201,9 +207,10 @@ export function buildClimateDeckLayers(input: DeckLayerBuildInput): Layer[] {
         stroked: false,
         filled: true,
         getPolygon: (d) => cellPolygon(d, cellSize, terrainExaggeration),
-        getFillColor: (d) => speiAridityColor(d.spei_3m, speiLayer.opacity * 0.78),
+        getFillColor: (d) =>
+          drapedRasterActive ? [0, 0, 0, 0] : speiAridityColor(d.spei_3m, speiLayer.opacity * 0.78),
         updateTriggers: {
-          getFillColor: [speiLayer.opacity],
+          getFillColor: [speiLayer.opacity, drapedRasterActive],
           getPolygon: [terrainExaggeration],
         },
         onHover: (info: PickingInfo<ClimateGridCell>) => {
@@ -244,9 +251,12 @@ export function buildClimateDeckLayers(input: DeckLayerBuildInput): Layer[] {
         stroked: false,
         filled: true,
         getPolygon: (d) => cellPolygon(d, cellSize, terrainExaggeration),
-        getFillColor: (d) => snowDepthColor(d.snow_depth_cm, snowLayer.opacity * 0.85),
+        getFillColor: (d) =>
+          drapedRasterActive
+            ? [0, 0, 0, 0]
+            : snowDepthColor(d.snow_depth_cm, snowLayer.opacity * 0.85),
         updateTriggers: {
-          getFillColor: [snowLayer.opacity],
+          getFillColor: [snowLayer.opacity, drapedRasterActive],
           getPolygon: [terrainExaggeration],
         },
         onHover: (info: PickingInfo<ClimateGridCell>) => {

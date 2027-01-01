@@ -14,6 +14,8 @@ class Settings(BaseSettings):
     s3_endpoint_url: str = "http://localhost:9000"
     s3_bucket: str = "geosphere-austria"
     bev_terrain_tiles_url: str | None = None
+    titiler_base_url: str = "/tiles"
+    geosphere_cog_base_url: str | None = None
     auto_sync_enabled: bool = False
     auto_sync_interval_seconds: int = 900
     auto_sync_initial_delay_seconds: int = 5

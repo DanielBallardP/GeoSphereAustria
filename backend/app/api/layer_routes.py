@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
 
 from app.db.repository import TelemetryRepository
 from app.modeling.scenarios import get_scenarios_catalog
@@ -29,6 +29,12 @@ from app.services.environmental_layers import (
 )
 from app.services.glaciers import get_glaciers_for_epoch
 from app.services.inspector import inspect_austria_location
+from app.services.raster_renderer import (
+    RasterLayerConfigResponse,
+    RasterVariableId,
+    build_raster_layer_config,
+    render_climate_raster_png,
+)
 from app.services.runtime import get_telemetry_repository
 
 layer_router = APIRouter(prefix="/api/v1", tags=["layers"])
@@ -138,3 +144,44 @@ def read_compare_summary(
         season_b=season_b,
         quantile_b=quantile_b,
     )
+
+
+@layer_router.get("/layers/raster-config", response_model=RasterLayerConfigResponse)
+def read_raster_layer_config(
+    variable: Annotated[RasterVariableId, Query()] = RasterVariableId.TEMPERATURE,
+    year: Annotated[int | None, Query(ge=1961, le=2100)] = None,
+    scenario: Annotated[ClimateScenarioId, Query()] = ClimateScenarioId.GWL_3_0,
+    season: Annotated[SeasonId, Query()] = SeasonId.ANNUAL,
+    quantile: Annotated[EnsembleQuantile, Query()] = EnsembleQuantile.P50,
+    delta: Annotated[bool, Query()] = False,
+) -> RasterLayerConfigResponse:
+    return build_raster_layer_config(
+        variable=variable,
+        year=year,
+        scenario=scenario,
+        season=season,
+        quantile=quantile,
+        delta=delta,
+    )
+
+
+@layer_router.get("/layers/climate-raster.png")
+def read_climate_raster_png(
+    repo: Annotated[TelemetryRepository, Depends(get_telemetry_repository)],
+    variable: Annotated[RasterVariableId, Query()] = RasterVariableId.TEMPERATURE,
+    year: Annotated[int | None, Query(ge=1961, le=2100)] = None,
+    scenario: Annotated[ClimateScenarioId, Query()] = ClimateScenarioId.GWL_3_0,
+    season: Annotated[SeasonId, Query()] = SeasonId.ANNUAL,
+    quantile: Annotated[EnsembleQuantile, Query()] = EnsembleQuantile.P50,
+    delta: Annotated[bool, Query()] = False,
+) -> Response:
+    png_bytes = render_climate_raster_png(
+        repo=repo,
+        variable=variable,
+        year=year,
+        scenario=scenario,
+        season=season,
+        quantile=quantile,
+        delta=delta,
+    )
+    return Response(content=png_bytes, media_type="image/png")

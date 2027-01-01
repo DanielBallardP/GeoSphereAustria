@@ -90,7 +90,7 @@ export function ClimateLegend() {
 
             {layer.id === "snow_snowline" && climateSurface && (
               <div className="text-[10px] text-cyan-300">
-                {timeMode === "live" ? "Live" : `${year}`} 0 °C Snowline: ~
+                {timeMode === "live" ? "Live" : `${year}`} 0 °C Iso-Contour: ~
                 {climateSurface.snowline_0c_elevation_m} m ü. A.
               </div>
             )}
