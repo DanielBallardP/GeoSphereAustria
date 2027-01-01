@@ -4,6 +4,7 @@ import {
   NavigationControl,
   ScaleControl,
   setWorkerUrl,
+  type ImageSource,
   type LngLat,
   type MapMouseEvent,
 } from "maplibre-gl";
@@ -13,6 +14,7 @@ import { useEffect, useRef, useState } from "react";
 
 // Ensure Vite dev and production builds resolve MapLibre GL v6's ESM Web Worker reliably.
 setWorkerUrl(maplibreWorkerUrl);
+import { buildClimateRasterUrl, type DrapedRasterVariable } from "../api/client";
 import { buildClimateDeckLayers } from "../layers/deckLayerFactory";
 import {
   basemapLayerId,
@@ -31,6 +33,25 @@ import { getTimeMode, useTimeStore } from "../store/timeStore";
 const activeMapInstances: Partial<Record<"left" | "right", MapLibreMap>> = {};
 let syncingCamera = false;
 
+const DRAPED_RASTER_VARIABLES: readonly DrapedRasterVariable[] = [
+  "temperature",
+  "precipitation",
+  "aridity_spei",
+  "snow_snowline",
+];
+
+const AUSTRIA_RASTER_COORDS: [
+  [number, number],
+  [number, number],
+  [number, number],
+  [number, number],
+] = [
+  [9.5, 49.05],
+  [17.2, 49.05],
+  [17.2, 46.35],
+  [9.5, 46.35],
+];
+
 interface AustriaMap3DProps {
   /** Which comparison pane this 3D canvas renders ("left" is always the primary canvas). */
   side?: "left" | "right";
@@ -42,6 +63,7 @@ export function AustriaMap3D({ side = "left", onMapReady }: AustriaMap3DProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const deckOverlayRef = useRef<MapLibreOverlay | null>(null);
+  const lastRasterUrlsRef = useRef<Partial<Record<DrapedRasterVariable, string>>>({});
   const [mapLoaded, setMapLoaded] = useState(false);
 
   const mapConfig = useMapStore((s) => s.mapConfig);
@@ -72,11 +94,20 @@ export function AustriaMap3D({ side = "left", onMapReady }: AustriaMap3DProps) {
   const rightHoraFloodZones = useCompareStore((s) => s.rightHoraFloodZones);
   const rightAlpineHazards = useCompareStore((s) => s.rightAlpineHazards);
   const rightYear = useCompareStore((s) => s.rightYear);
+  const rightScenario = useCompareStore((s) => s.rightScenario);
+  const rightSeason = useCompareStore((s) => s.rightSeason);
+  const rightQuantile = useCompareStore((s) => s.rightQuantile);
 
   const leftYear = useTimeStore((s) => s.year);
+  const leftScenario = useTimeStore((s) => s.scenario);
+  const leftSeason = useTimeStore((s) => s.season);
+  const leftQuantile = useTimeStore((s) => s.quantile);
   const deltaMode = useTimeStore((s) => s.deltaMode);
 
   const activeYear = side === "right" ? rightYear : leftYear;
+  const activeScenario = side === "right" ? rightScenario : leftScenario;
+  const activeSeason = side === "right" ? rightSeason : leftSeason;
+  const activeQuantile = side === "right" ? rightQuantile : leftQuantile;
   const isLiveMode = getTimeMode(activeYear) === "live";
   const climateSurface = side === "right" ? rightClimateSurface : leftClimateSurface;
   const groundwaterBodies = side === "right" ? rightGroundwaterBodies : leftGroundwaterBodies;
@@ -246,6 +277,7 @@ export function AustriaMap3D({ side = "left", onMapReady }: AustriaMap3DProps) {
       terrainExaggeration: terrain3D ? exaggeration : 0,
       deltaMode,
       isLiveMode,
+      drapedRasterActive: true,
       inspectTarget,
       onHover: setHoverTooltip,
     });
@@ -266,6 +298,95 @@ export function AustriaMap3D({ side = "left", onMapReady }: AustriaMap3DProps) {
     isLiveMode,
     inspectTarget,
     setHoverTooltip,
+    mapLoaded,
+  ]);
+
+  // Smooth 1 km terrain-draped RGBA climate rasters directly on MapLibre 3D DEM mesh
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapLoaded) return;
+
+    const beforeLayerId = map.getLayer(OVERLAY_LABELS_LAYER_ID)
+      ? OVERLAY_LABELS_LAYER_ID
+      : map.getLayer(BORDER_LINE_LAYER_ID)
+        ? BORDER_LINE_LAYER_ID
+        : undefined;
+
+    const revisionKey =
+      isLiveMode && climateSurface?.station_sample_count
+        ? `${climateSurface.station_sample_count}`
+        : undefined;
+
+    for (const variable of DRAPED_RASTER_VARIABLES) {
+      const layerState = layers[variable];
+      const sourceId = `climate-draped-src-${variable}`;
+      const layerId = `climate-draped-layer-${variable}`;
+
+      if (!layerState.visible) {
+        if (map.getLayer(layerId)) {
+          map.setLayoutProperty(layerId, "visibility", "none");
+        }
+        continue;
+      }
+
+      const url = buildClimateRasterUrl(
+        variable,
+        {
+          year: activeYear,
+          scenario: activeScenario,
+          season: activeSeason,
+          quantile: activeQuantile,
+        },
+        deltaMode,
+        revisionKey
+      );
+
+      const existingSrc = map.getSource(sourceId) as ImageSource | undefined;
+      if (!existingSrc) {
+        map.addSource(sourceId, {
+          type: "image",
+          url,
+          coordinates: AUSTRIA_RASTER_COORDS,
+        });
+        map.addLayer(
+          {
+            id: layerId,
+            type: "raster",
+            source: sourceId,
+            layout: { visibility: "visible" },
+            paint: {
+              "raster-opacity": Math.min(0.95, layerState.opacity * 0.92),
+              "raster-resampling": "linear",
+              "raster-fade-duration": 100,
+            },
+          },
+          beforeLayerId
+        );
+        lastRasterUrlsRef.current[variable] = url;
+      } else {
+        if (lastRasterUrlsRef.current[variable] !== url) {
+          existingSrc.updateImage({ url, coordinates: AUSTRIA_RASTER_COORDS });
+          lastRasterUrlsRef.current[variable] = url;
+        }
+        if (map.getLayer(layerId)) {
+          map.setLayoutProperty(layerId, "visibility", "visible");
+          map.setPaintProperty(
+            layerId,
+            "raster-opacity",
+            Math.min(0.95, layerState.opacity * 0.92)
+          );
+        }
+      }
+    }
+  }, [
+    layers,
+    activeYear,
+    activeScenario,
+    activeSeason,
+    activeQuantile,
+    deltaMode,
+    isLiveMode,
+    climateSurface?.station_sample_count,
     mapLoaded,
   ]);
 

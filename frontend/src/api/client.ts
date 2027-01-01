@@ -76,6 +76,30 @@ export function fetchClimateSurface(
   );
 }
 
+export type DrapedRasterVariable =
+  | "temperature"
+  | "precipitation"
+  | "aridity_spei"
+  | "snow_snowline";
+
+export function buildClimateRasterUrl(
+  variable: DrapedRasterVariable,
+  params: TemporalQueryParams,
+  deltaMode: boolean,
+  revisionKey?: string
+): string {
+  const sp = new URLSearchParams({
+    variable,
+    year: String(params.year),
+    scenario: params.scenario,
+    season: params.season,
+    quantile: params.quantile,
+    delta: deltaMode ? "1" : "0",
+  });
+  if (revisionKey) sp.set("rev", revisionKey);
+  return `${API_BASE}/v1/layers/climate-raster.png?${sp.toString()}`;
+}
+
 export function fetchGroundwaterBodies(
   params?: TemporalQueryParams,
   signal?: AbortSignal
