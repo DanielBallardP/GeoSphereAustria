@@ -407,7 +407,14 @@ def inspect_austria_location(
         repo=repo,
         lat=request.latitude,
         lon=request.longitude,
-        provider_filter={"hydro_ooe", "hydro_tirol", "hydro_kaernten", "ehyd_national"},
+        provider_filter={
+            "hydro_ooe",
+            "hydro_tirol",
+            "hydro_tirol_rivers",
+            "hydro_kaernten",
+            "hydro_kaernten_rivers",
+            "ehyd_national",
+        },
         preferred_params=(
             CanonicalParameter.GW_LEVEL_M_ASL.value,
             CanonicalParameter.DISCHARGE_M3S.value,

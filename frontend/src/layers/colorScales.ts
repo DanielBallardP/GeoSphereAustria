@@ -1,4 +1,8 @@
-import type { DroughtVulnerability, GroundwaterStatusClass } from "../types/layers";
+import type {
+  DroughtVulnerability,
+  GroundwaterStatusClass,
+  RiverFloodTier,
+} from "../types/layers";
 
 export type RgbaColor = [number, number, number, number];
 
@@ -197,5 +201,26 @@ export function eawsDangerColor(level: number, alpha = 0.7): RgbaColor {
       return [128, 0, 128, a]; // #800080 Very High
     default:
       return [255, 153, 0, a];
+  }
+}
+
+/** Austrian eHYD river flood warning tier palette (Low -> Mean -> Elevated -> HQ1/HQ10/HQ30+). */
+export function riverFloodTierColor(tier: RiverFloodTier, alpha = 0.9): RgbaColor {
+  const a = Math.round(clamp(alpha, 0, 1) * 255);
+  switch (tier) {
+    case "low_water":
+      return [245, 158, 11, a]; // Amber drought low-flow
+    case "mean_water":
+      return [16, 185, 129, a]; // Emerald normal flow
+    case "elevated":
+      return [14, 165, 233, a]; // Sky elevated flow
+    case "hq1_warning":
+      return [249, 115, 22, a]; // Orange HQ1 warning
+    case "hq10_warning":
+      return [225, 29, 72, a]; // Crimson HQ10 warning
+    case "hq30_warning":
+      return [147, 51, 234, a]; // Deep violet HQ30+ extreme flood
+    default:
+      return [148, 163, 184, a];
   }
 }

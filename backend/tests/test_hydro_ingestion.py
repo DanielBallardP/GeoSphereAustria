@@ -253,4 +253,4 @@ def test_groundwater_percentile_classification_and_hydro_api() -> None:
 
     providers_resp = client.get("/api/v1/hydro/providers")
     assert providers_resp.status_code == 200
-    assert providers_resp.json()["total"] == 4
+    assert providers_resp.json()["total"] >= 6

@@ -56,6 +56,7 @@ export function AustriaMap3D({ side = "left", onMapReady }: AustriaMap3DProps) {
   const layers = useLayerStore((s) => s.layers);
   const leftClimateSurface = useLayerStore((s) => s.climateSurface);
   const leftGroundwaterBodies = useLayerStore((s) => s.groundwaterBodies);
+  const leftRiverGauges = useLayerStore((s) => s.riverGauges);
   const leftGlaciers = useLayerStore((s) => s.glaciers);
   const leftSoilRetention = useLayerStore((s) => s.soilRetention);
   const leftHoraFloodZones = useLayerStore((s) => s.horaFloodZones);
@@ -65,6 +66,7 @@ export function AustriaMap3D({ side = "left", onMapReady }: AustriaMap3DProps) {
 
   const rightClimateSurface = useCompareStore((s) => s.rightClimateSurface);
   const rightGroundwaterBodies = useCompareStore((s) => s.rightGroundwaterBodies);
+  const rightRiverGauges = useCompareStore((s) => s.rightRiverGauges);
   const rightGlaciers = useCompareStore((s) => s.rightGlaciers);
   const rightSoilRetention = useCompareStore((s) => s.rightSoilRetention);
   const rightHoraFloodZones = useCompareStore((s) => s.rightHoraFloodZones);
@@ -78,6 +80,7 @@ export function AustriaMap3D({ side = "left", onMapReady }: AustriaMap3DProps) {
   const isLiveMode = getTimeMode(activeYear) === "live";
   const climateSurface = side === "right" ? rightClimateSurface : leftClimateSurface;
   const groundwaterBodies = side === "right" ? rightGroundwaterBodies : leftGroundwaterBodies;
+  const riverGauges = side === "right" ? rightRiverGauges : leftRiverGauges;
   const glaciers = side === "right" ? rightGlaciers : leftGlaciers;
   const soilRetention = side === "right" ? rightSoilRetention : leftSoilRetention;
   const horaFloodZones = side === "right" ? rightHoraFloodZones : leftHoraFloodZones;
@@ -234,6 +237,7 @@ export function AustriaMap3D({ side = "left", onMapReady }: AustriaMap3DProps) {
       layers,
       climateSurface,
       groundwaterBodies,
+      riverGauges,
       glaciers,
       soilRetention,
       horaFloodZones,
@@ -250,6 +254,7 @@ export function AustriaMap3D({ side = "left", onMapReady }: AustriaMap3DProps) {
     layers,
     climateSurface,
     groundwaterBodies,
+    riverGauges,
     glaciers,
     soilRetention,
     horaFloodZones,

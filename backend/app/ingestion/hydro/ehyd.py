@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from app.ingestion.http_client import ResilientHttpClient
-from app.models.hydro import GroundwaterStatusClass
+from app.models.hydro import GroundwaterStatusClass, RiverFloodTier, RiverTrend
 from app.models.sources import ProvenanceTier
 from app.models.telemetry import CanonicalParameter, ObservationRecord, StationRecord
 
@@ -46,6 +46,46 @@ def map_ehyd_farbcode(farbcode: str | None) -> GroundwaterStatusClass:
     if not farbcode:
         return GroundwaterStatusClass.UNKNOWN
     return EHYD_FARBCODE_STATUS_MAP.get(farbcode.strip().upper(), GroundwaterStatusClass.UNKNOWN)
+
+
+def decode_ehyd_gesamtcode(raw_code: Any) -> tuple[RiverFloodTier, RiverTrend, bool]:
+    """Decode official Austrian 3-digit eHYD/LFRZ pegel_aktuell `gesamtcode`.
+
+    Digit 1 (water level/flood tier):
+      1=low_water, 2=mean_water, 3=elevated, 4=hq1_warning, 5=hq10_warning, 6=hq30_warning
+    Digit 2 (trend): 0=steady, 1=rising, 2=falling, 3=normal
+    Digit 3 (freshness): 0=current, 1=stale (>24h)
+    """
+    if raw_code is None:
+        return RiverFloodTier.UNKNOWN, RiverTrend.UNKNOWN, False
+    try:
+        code = int(raw_code)
+    except (TypeError, ValueError):
+        return RiverFloodTier.UNKNOWN, RiverTrend.UNKNOWN, False
+
+    tier_digit = code // 100
+    trend_digit = (code // 10) % 10
+    stale_digit = code % 10
+
+    tier_map: dict[int, RiverFloodTier] = {
+        1: RiverFloodTier.LOW_WATER,
+        2: RiverFloodTier.MEAN_WATER,
+        3: RiverFloodTier.ELEVATED,
+        4: RiverFloodTier.HQ1_WARNING,
+        5: RiverFloodTier.HQ10_WARNING,
+        6: RiverFloodTier.HQ30_WARNING,
+    }
+    trend_map: dict[int, RiverTrend] = {
+        0: RiverTrend.STEADY,
+        1: RiverTrend.RISING,
+        2: RiverTrend.FALLING,
+        3: RiverTrend.NORMAL,
+    }
+    return (
+        tier_map.get(tier_digit, RiverFloodTier.UNKNOWN),
+        trend_map.get(trend_digit, RiverTrend.UNKNOWN),
+        stale_digit == 1,
+    )
 
 
 class EhydNationalConnector:
@@ -138,9 +178,19 @@ class EhydNationalConnector:
                 if raw_param == "Q"
                 else CanonicalParameter.RIVER_LEVEL_CM.value
             )
+            flood_tier, trend, is_stale = decode_ehyd_gesamtcode(props.get("gesamtcode"))
             if hzb in by_hzb:
                 if canonical not in by_hzb[hzb].parameters:
                     by_hzb[hzb].parameters.append(canonical)
+                by_hzb[hzb].metadata.update(
+                    {
+                        "waterbody": props.get("gewaesser"),
+                        "gesamtcode": props.get("gesamtcode"),
+                        "flood_tier": flood_tier.value,
+                        "trend": trend.value,
+                        "is_stale": is_stale,
+                    }
+                )
                 continue
             by_hzb[hzb] = StationRecord(
                 station_id=f"{self.provider_id}:{hzb}",
@@ -156,6 +206,10 @@ class EhydNationalConnector:
                     "hzb_number": hzb,
                     "station_type": "surface_water",
                     "waterbody": props.get("gewaesser"),
+                    "gesamtcode": props.get("gesamtcode"),
+                    "flood_tier": flood_tier.value,
+                    "trend": trend.value,
+                    "is_stale": is_stale,
                     "detail_url": props.get("internet"),
                 },
             )

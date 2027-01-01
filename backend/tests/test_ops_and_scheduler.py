@@ -120,7 +120,8 @@ def test_system_status_and_http_cache_headers() -> None:
     assert proj_res.status_code == 200
     assert "max-age=900" in proj_res.headers.get("cache-control", "")
 
-    # Live stations get 2-minute cache
+    # Live stations bypass stale browser cache after live sync while allowing short CDN s-maxage
     live_res = client.get("/api/v1/stations")
     assert live_res.status_code == 200
-    assert "max-age=120" in live_res.headers.get("cache-control", "")
+    assert "no-cache" in live_res.headers.get("cache-control", "")
+    assert "s-maxage=60" in live_res.headers.get("cache-control", "")

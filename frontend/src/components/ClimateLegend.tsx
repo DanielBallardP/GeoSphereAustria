@@ -17,6 +17,7 @@ const DELTA_PRECIP_GRADIENT =
 export function ClimateLegend() {
   const layers = useLayerStore((s) => s.layers);
   const climateSurface = useLayerStore((s) => s.climateSurface);
+  const riverGauges = useLayerStore((s) => s.riverGauges);
   const glaciers = useLayerStore((s) => s.glaciers);
   const horaFloodZones = useLayerStore((s) => s.horaFloodZones);
   const alpineHazards = useLayerStore((s) => s.alpineHazards);
@@ -58,6 +59,7 @@ export function ClimateLegend() {
         const badge =
           timeMode === "projection"
             ? layer.id === "groundwater" ||
+              layer.id === "river_gauges" ||
               layer.id === "glaciers_gi5" ||
               layer.id === "soil_retention" ||
               layer.id === "hora_flood" ||
@@ -90,6 +92,17 @@ export function ClimateLegend() {
               <div className="text-[10px] text-cyan-300">
                 {timeMode === "live" ? "Live" : `${year}`} 0 °C Snowline: ~
                 {climateSurface.snowline_0c_elevation_m} m ü. A.
+              </div>
+            )}
+
+            {layer.id === "river_gauges" && riverGauges && (
+              <div className="text-[10px] text-emerald-300">
+                {riverGauges.total} {riverGauges.total > 20 ? "live" : "flagship"} river gauges
+                {riverGauges.warning_count > 0
+                  ? ` · ${riverGauges.warning_count} HQ1+ alert${riverGauges.warning_count > 1 ? "s" : ""}`
+                  : riverGauges.by_tier.low_water
+                    ? ` · ${riverGauges.by_tier.low_water} low-water`
+                    : ""}
               </div>
             )}
 

@@ -19,10 +19,12 @@ logger = logging.getLogger(__name__)
 
 PROVIDER_METADATA: dict[str, tuple[str, str]] = {
     "geosphere_tawes": ("GeoSphere Austria TAWES", "Every 10 min"),
-    "ehyd_national": ("eHYD / BMLUK National WFS", "Every 15–60 min"),
+    "ehyd_national": ("eHYD / BMLUK National WFS (GW + 300 River Gauges)", "Every 15–60 min"),
     "hydro_ooe": ("Land Oberösterreich (hydro.ooe.gv.at)", "Hourly"),
-    "hydro_tirol": ("Land Tirol (hydro.tirol.gv.at)", "Hourly"),
-    "hydro_kaernten": ("Land Kärnten (hydrographie.ktn.gv.at)", "Hourly"),
+    "hydro_tirol": ("Land Tirol Groundwater (hydro.tirol.gv.at)", "Hourly"),
+    "hydro_tirol_rivers": ("Land Tirol River Stage (OGD_W.csv)", "Every 15 min"),
+    "hydro_kaernten": ("Land Kärnten Groundwater (info.ktn.gv.at)", "Hourly"),
+    "hydro_kaernten_rivers": ("Land Kärnten River Discharge & HQ1–HQ100", "Every 15 min"),
 }
 
 

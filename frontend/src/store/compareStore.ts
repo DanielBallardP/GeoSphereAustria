@@ -8,6 +8,7 @@ import type {
   GlacierCollectionResponse,
   GroundwaterBodyFeatureCollection,
   HoraFloodCollectionResponse,
+  RiverGaugeCollectionResponse,
   SeasonId,
   SoilRetentionCollectionResponse,
 } from "../types/layers";
@@ -49,6 +50,7 @@ interface CompareStoreState {
 
   rightClimateSurface: ClimateSurfaceResponse | null;
   rightGroundwaterBodies: GroundwaterBodyFeatureCollection | null;
+  rightRiverGauges: RiverGaugeCollectionResponse | null;
   rightGlaciers: GlacierCollectionResponse | null;
   rightSoilRetention: SoilRetentionCollectionResponse | null;
   rightHoraFloodZones: HoraFloodCollectionResponse | null;
@@ -66,6 +68,7 @@ interface CompareStoreState {
   setRightLayerData: (payload: {
     climateSurface: ClimateSurfaceResponse;
     groundwaterBodies: GroundwaterBodyFeatureCollection;
+    riverGauges: RiverGaugeCollectionResponse;
     glaciers: GlacierCollectionResponse;
     soilRetention: SoilRetentionCollectionResponse;
     horaFloodZones: HoraFloodCollectionResponse;
@@ -84,6 +87,7 @@ export const useCompareStore = create<CompareStoreState>((set) => ({
 
   rightClimateSurface: null,
   rightGroundwaterBodies: null,
+  rightRiverGauges: null,
   rightGlaciers: null,
   rightSoilRetention: null,
   rightHoraFloodZones: null,
@@ -103,6 +107,7 @@ export const useCompareStore = create<CompareStoreState>((set) => ({
     set({
       rightClimateSurface: payload.climateSurface,
       rightGroundwaterBodies: payload.groundwaterBodies,
+      rightRiverGauges: payload.riverGauges,
       rightGlaciers: payload.glaciers,
       rightSoilRetention: payload.soilRetention,
       rightHoraFloodZones: payload.horaFloodZones,

@@ -14,6 +14,7 @@ import type {
   HoraFloodCollectionResponse,
   IngestionRunStatus,
   IngestionStatusResponse,
+  RiverGaugeCollectionResponse,
   ScenariosCatalogResponse,
   SoilRetentionCollectionResponse,
   StationFeatureCollection,
@@ -24,6 +25,7 @@ const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "/api";
 
 async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, {
+    cache: "no-store",
     ...init,
     headers: { Accept: "application/json", ...(init?.headers ?? {}) },
   });
@@ -80,6 +82,16 @@ export function fetchGroundwaterBodies(
 ): Promise<GroundwaterBodyFeatureCollection> {
   return fetchJson<GroundwaterBodyFeatureCollection>(
     `${API_BASE}/v1/hydro/groundwater-bodies${temporalSearchParams(params)}`,
+    { signal }
+  );
+}
+
+export function fetchRiverGauges(
+  params?: TemporalQueryParams,
+  signal?: AbortSignal
+): Promise<RiverGaugeCollectionResponse> {
+  return fetchJson<RiverGaugeCollectionResponse>(
+    `${API_BASE}/v1/hydro/river-gauges${temporalSearchParams(params)}`,
     { signal }
   );
 }

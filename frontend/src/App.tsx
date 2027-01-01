@@ -9,6 +9,7 @@ import {
   fetchHealth,
   fetchHoraFloodZones,
   fetchMapConfig,
+  fetchRiverGauges,
   fetchScenariosCatalog,
   fetchSoilRetention,
   fetchSources,
@@ -50,6 +51,7 @@ export default function App() {
 
   const setClimateSurface = useLayerStore((s) => s.setClimateSurface);
   const setGroundwaterBodies = useLayerStore((s) => s.setGroundwaterBodies);
+  const setRiverGauges = useLayerStore((s) => s.setRiverGauges);
   const setGlaciers = useLayerStore((s) => s.setGlaciers);
   const setSoilRetention = useLayerStore((s) => s.setSoilRetention);
   const setHoraFloodZones = useLayerStore((s) => s.setHoraFloodZones);
@@ -104,19 +106,22 @@ export default function App() {
 
   const refreshTemporalLayers = useCallback(
     async (params: TemporalQueryParams, signal?: AbortSignal) => {
-      const [surface, gwBodies, glacierData, soilData, floodData, hazardData] = await Promise.all([
-        fetchClimateSurface(params, signal),
-        fetchGroundwaterBodies(params, signal),
-        fetchGlaciers(
-          { year: params.year, scenario: params.scenario, quantile: params.quantile },
-          signal
-        ),
-        fetchSoilRetention(params, signal),
-        fetchHoraFloodZones(params, signal),
-        fetchAlpineHazards(params, signal),
-      ]);
+      const [surface, gwBodies, riverGaugeData, glacierData, soilData, floodData, hazardData] =
+        await Promise.all([
+          fetchClimateSurface(params, signal),
+          fetchGroundwaterBodies(params, signal),
+          fetchRiverGauges(params, signal),
+          fetchGlaciers(
+            { year: params.year, scenario: params.scenario, quantile: params.quantile },
+            signal
+          ),
+          fetchSoilRetention(params, signal),
+          fetchHoraFloodZones(params, signal),
+          fetchAlpineHazards(params, signal),
+        ]);
       setClimateSurface(surface);
       setGroundwaterBodies(gwBodies);
+      setRiverGauges(riverGaugeData);
       setGlaciers(glacierData);
       setSoilRetention(soilData);
       setHoraFloodZones(floodData);
@@ -125,6 +130,7 @@ export default function App() {
     [
       setClimateSurface,
       setGroundwaterBodies,
+      setRiverGauges,
       setGlaciers,
       setSoilRetention,
       setHoraFloodZones,
@@ -212,6 +218,7 @@ export default function App() {
       Promise.all([
         fetchClimateSurface(rightParams, controller.signal),
         fetchGroundwaterBodies(rightParams, controller.signal),
+        fetchRiverGauges(rightParams, controller.signal),
         fetchGlaciers(
           { year: rightYear, scenario: rightScenario, quantile: rightQuantile },
           controller.signal
@@ -225,6 +232,7 @@ export default function App() {
           ([
             climateSurface,
             groundwaterBodies,
+            riverGauges,
             glaciers,
             soilRetention,
             horaFloodZones,
@@ -234,6 +242,7 @@ export default function App() {
             setRightLayerData({
               climateSurface,
               groundwaterBodies,
+              riverGauges,
               glaciers,
               soilRetention,
               horaFloodZones,
