@@ -11,6 +11,10 @@ from app.db.repository import (
 )
 from app.ingestion.base import ConnectorRegistry
 from app.ingestion.geosphere.tawes import TawesConnector
+from app.ingestion.hydro.ehyd import EhydNationalConnector
+from app.ingestion.hydro.kaernten import HydroKaerntenConnector
+from app.ingestion.hydro.ooe import HydroOoeConnector
+from app.ingestion.hydro.tirol import HydroTirolConnector
 
 logger = logging.getLogger(__name__)
 
@@ -35,4 +39,8 @@ def get_telemetry_repository() -> TelemetryRepository:
 def get_connector_registry() -> ConnectorRegistry:
     registry = ConnectorRegistry()
     registry.register(TawesConnector())
+    registry.register(EhydNationalConnector())
+    registry.register(HydroOoeConnector())
+    registry.register(HydroTirolConnector())
+    registry.register(HydroKaerntenConnector())
     return registry

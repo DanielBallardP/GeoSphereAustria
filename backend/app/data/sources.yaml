@@ -113,14 +113,14 @@ sources:
     license: CC BY 4.0
     attribution: "Datenquelle: BMLUK / Hydrographischer Dienst Österreich — ehyd.gv.at (CC BY 4.0)"
     url: https://ehyd.gv.at/
-    api_endpoint: https://www.data.gv.at/
-    spatial_resolution: "~3,500+ groundwater, gauge & precipitation stations"
+    api_endpoint: https://gis.lfrz.gv.at/api/geodata/i000501/wfs
+    spatial_resolution: "232+ live GW wells & 300+ live river gauges nationwide"
     temporal_resolution: "Hourly / Daily / Monthly archives"
-    coverage: "Austria nationwide"
+    coverage: "Austria nationwide (all 9 Bundesländer)"
     update_cadence: "Hourly (live) / Annual (validated yearbooks)"
     target_pr: "PR #4"
-    status: planned
-    description: "Canonical national HZB station registry, historical groundwater baselines, and national live gauge & groundwater feeds."
+    status: active
+    description: "Canonical national HZB station registry, historical groundwater baselines, and national live gauge & groundwater WFS feeds."
 
   - id: wisa_groundwater_bodies
     name: WISA Groundwater Bodies & River Catchments
@@ -136,7 +136,7 @@ sources:
     coverage: "Austria nationwide"
     update_cadence: "Periodic"
     target_pr: "PR #4"
-    status: planned
+    status: active
     description: "Delineates porous valley aquifers (Porengrundwasserkörper) vs. karst/fractured Alpine systems and river catchment basins."
 
   - id: hydro_ooe
@@ -147,13 +147,13 @@ sources:
     license: CC BY 4.0
     attribution: "Datenquelle: Land Oberösterreich — hydro.ooe.gv.at (CC BY 4.0)"
     url: https://hydro.ooe.gv.at/
-    api_endpoint: https://www.data.gv.at/
-    spatial_resolution: "Upper Austria station network"
-    temporal_resolution: "15 minutes / 1 hour"
+    api_endpoint: https://data.ooe.gv.at/files/Hydro/HDOOE_Export_GWS.zrxp
+    spatial_resolution: "53+ live Upper Austria groundwater wells"
+    temporal_resolution: "1 hour (WISKI ZRXP)"
     coverage: "Oberösterreich (live telemetry)"
-    update_cadence: "Every 15–60 minutes"
+    update_cadence: "Hourly"
     target_pr: "PR #4"
-    status: planned
+    status: active
     description: "Tier-1 provincial live adapter for groundwater levels (Welser Heide, Eferdinger Becken, Machland), rivers, and precipitation."
 
   - id: hydro_tirol
@@ -164,14 +164,14 @@ sources:
     license: CC BY 4.0
     attribution: "Datenquelle: Land Tirol — hydro.tirol.gv.at (CC BY 4.0)"
     url: https://hydro.tirol.gv.at/
-    api_endpoint: https://www.data.gv.at/
+    api_endpoint: https://hydro.tirol.gv.at/ogd/OGD_GWA.csv
     spatial_resolution: "Tyrol Alpine station network"
-    temporal_resolution: "15 minutes (gauges) / 1 hour (groundwater)"
+    temporal_resolution: "1 hour (groundwater CSV, EPSG:31257)"
     coverage: "Tirol (live telemetry)"
-    update_cadence: "Every 15–60 minutes"
+    update_cadence: "Hourly"
     target_pr: "PR #4"
-    status: planned
-    description: "Real-time Alpine stream discharge, meltwater hydrology, and valley groundwater wells."
+    status: active
+    description: "Real-time Alpine valley groundwater wells (depth & elevation m ü. A.) and meltwater hydrology."
 
   - id: hydro_kaernten
     name: Hydrographischer Dienst Kärnten (Live OGD)
@@ -179,16 +179,16 @@ sources:
     category: hydrography
     provenance_tier: observed
     license: CC BY 4.0
-    attribution: "Datenquelle: Land Kärnten — data.gv.at (CC BY 4.0)"
-    url: https://www.data.gv.at/
-    api_endpoint: https://www.data.gv.at/
-    spatial_resolution: "Carinthia station network"
-    temporal_resolution: "Rolling 24h JSON/GeoJSON"
+    attribution: "Datenquelle: Land Kärnten — hydrographie.ktn.gv.at (CC BY 4.0)"
+    url: https://hydrographie.ktn.gv.at/
+    api_endpoint: https://info.ktn.gv.at/asp/hydro/daten/json/hdkaernten_grundwasser.json
+    spatial_resolution: "59+ Carinthia groundwater stations"
+    temporal_resolution: "Hourly GeoJSON (WGS84)"
     coverage: "Kärnten (live telemetry)"
     update_cadence: "Hourly"
     target_pr: "PR #4"
-    status: planned
-    description: "Southern Alpine rivers, lakes, springs, precipitation, and groundwater monitoring feeds."
+    status: active
+    description: "Southern Alpine rivers, lakes, springs, precipitation, and live groundwater monitoring GeoJSON feeds."
 
   - id: basemap_at
     name: basemap.at Official Austrian Cartography & LiDAR Relief
