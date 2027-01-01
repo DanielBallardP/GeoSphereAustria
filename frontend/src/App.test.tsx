@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
 import { DEFAULT_MAP_CONFIG } from "./data/austriaData";
+import { useCompareStore } from "./store/compareStore";
 import { useInspectStore } from "./store/inspectStore";
 import { INITIAL_CLIMATE_LAYERS, useLayerStore } from "./store/layerStore";
 import { useMapStore } from "./store/mapStore";
@@ -9,7 +10,11 @@ import { LIVE_YEAR, useTimeStore } from "./store/timeStore";
 import type { HealthResponse, SourceRegistryResponse } from "./types/api";
 
 vi.mock("./components/AustriaMap3D", () => ({
-  AustriaMap3D: () => <div data-testid="austria-map-3d">Mock 3D Austria Map</div>,
+  AustriaMap3D: ({ side = "left" }: { side?: "left" | "right" }) => (
+    <div data-testid={side === "right" ? "austria-map-3d-compare" : "austria-map-3d"}>
+      Mock 3D Austria Map ({side})
+    </div>
+  ),
 }));
 
 vi.mock("./components/ClimateTrajectoryChart", () => ({
@@ -123,6 +128,15 @@ beforeEach(() => {
     error: null,
     activeMetric: "temperature_c",
   });
+  useCompareStore.setState({
+    enabled: false,
+    splitPercent: 50,
+    rightYear: 2085,
+    rightScenario: "gwl_4_0",
+    rightSeason: "summer",
+    rightQuantile: "p50",
+    compareSummary: null,
+  });
 });
 
 afterEach(() => {
@@ -226,6 +240,49 @@ describe("GeoSphereAustria Unified Timeline & Scenario Engine (Steps 6 & 7)", ()
             quantile: "p50",
             total: 0,
             features: [],
+          }),
+          { status: 200 }
+        );
+      }
+      if (url.includes("/v1/layers/compare-summary")) {
+        return new Response(
+          JSON.stringify({
+            left: {
+              year: 2075,
+              time_mode: "projection",
+              scenario: "gwl_4_0",
+              season: "annual",
+              quantile: "p50",
+              austria_mean_anomaly_c: 4.1,
+              snowline_0c_elevation_m: 2350,
+              glacier_area_km2: 8.2,
+              glaciers_vanished: 6,
+              total_glaciers: 10,
+              hora_hq100_projected_yr: 52,
+              mean_spei_3m: -0.9,
+            },
+            right: {
+              year: 2085,
+              time_mode: "projection",
+              scenario: "gwl_4_0",
+              season: "summer",
+              quantile: "p50",
+              austria_mean_anomaly_c: 5.4,
+              snowline_0c_elevation_m: 3120,
+              glacier_area_km2: 3.1,
+              glaciers_vanished: 8,
+              total_glaciers: 10,
+              hora_hq100_projected_yr: 44,
+              mean_spei_3m: -1.6,
+            },
+            delta: {
+              temp_delta_c: 1.3,
+              snowline_shift_m: 770,
+              glacier_area_change_km2: -5.1,
+              glacier_area_change_pct: -62.2,
+              hora_return_period_shift_yr: -8,
+              spei_delta: -0.7,
+            },
           }),
           { status: 200 }
         );
@@ -338,6 +395,17 @@ describe("GeoSphereAustria Unified Timeline & Scenario Engine (Steps 6 & 7)", ()
       expect(screen.getByText("19/19")).toBeInTheDocument();
     });
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
+
+    // Toggle 3D Split-Screen Compare mode -> mounts second 3D canvas, curtain, and delta strip
+    fireEvent.click(screen.getByTestId("compare-toggle"));
+    expect(screen.getByTestId("austria-map-3d-compare")).toBeInTheDocument();
+    expect(screen.getByTestId("compare-curtain-overlay")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByTestId("compare-delta-strip")).toHaveTextContent("+1.3 °C");
+      expect(screen.getByTestId("compare-delta-strip")).toHaveTextContent("+770 m");
+    });
+    fireEvent.click(screen.getByLabelText("Exit compare mode"));
+    expect(screen.queryByTestId("austria-map-3d-compare")).not.toBeInTheDocument();
 
     // Search Grieskirchen -> opens Drill-Down Inspector with KPIs & ECharts fan chart
     const searchInput = screen.getByLabelText(/Search Austrian places/i);

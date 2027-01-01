@@ -48,7 +48,8 @@ An open-source, browser-based **3D Digital Climate Twin of Austria** modeling hi
 ```
 
 - [High-Level Specification & Data Catalog](docs/specs/high-level-spec.md)
-- [Detailed Sub-Task Specifications & 10-Step Roadmap](docs/specs/subtask-specs.md)
+- [Detailed Sub-Task Specifications & 10-Step Roadmap (Phase 1)](docs/specs/subtask-specs.md)
+- [Phase 2 Roadmap Specification (Scientific Fidelity & Visual Comparison)](docs/specs/phase2-roadmap.md)
 - [Production Deployment Blueprint (Hetzner + Caddy + R2)](deploy/DEPLOYMENT.md)
 
 ---

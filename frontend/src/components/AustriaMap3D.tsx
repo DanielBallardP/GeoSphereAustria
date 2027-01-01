@@ -22,17 +22,23 @@ import {
   OVERLAY_LABELS_LAYER_ID,
   TERRAIN_SOURCE_ID,
 } from "../map/styleBuilder";
+import { useCompareStore } from "../store/compareStore";
 import { useInspectStore } from "../store/inspectStore";
 import { useLayerStore } from "../store/layerStore";
 import { useMapStore } from "../store/mapStore";
 import { getTimeMode, useTimeStore } from "../store/timeStore";
 
+const activeMapInstances: Partial<Record<"left" | "right", MapLibreMap>> = {};
+let syncingCamera = false;
+
 interface AustriaMap3DProps {
+  /** Which comparison pane this 3D canvas renders ("left" is always the primary canvas). */
+  side?: "left" | "right";
   /** Extension hook for future PRs (time-slider shaders, click-to-inspect). */
   onMapReady?: (map: MapLibreMap) => void;
 }
 
-export function AustriaMap3D({ onMapReady }: AustriaMap3DProps) {
+export function AustriaMap3D({ side = "left", onMapReady }: AustriaMap3DProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const deckOverlayRef = useRef<MapLibreOverlay | null>(null);
@@ -48,18 +54,34 @@ export function AustriaMap3D({ onMapReady }: AustriaMap3DProps) {
   const updateTelemetry = useMapStore((s) => s.updateTelemetry);
 
   const layers = useLayerStore((s) => s.layers);
-  const climateSurface = useLayerStore((s) => s.climateSurface);
-  const groundwaterBodies = useLayerStore((s) => s.groundwaterBodies);
-  const glaciers = useLayerStore((s) => s.glaciers);
-  const soilRetention = useLayerStore((s) => s.soilRetention);
-  const horaFloodZones = useLayerStore((s) => s.horaFloodZones);
-  const alpineHazards = useLayerStore((s) => s.alpineHazards);
+  const leftClimateSurface = useLayerStore((s) => s.climateSurface);
+  const leftGroundwaterBodies = useLayerStore((s) => s.groundwaterBodies);
+  const leftGlaciers = useLayerStore((s) => s.glaciers);
+  const leftSoilRetention = useLayerStore((s) => s.soilRetention);
+  const leftHoraFloodZones = useLayerStore((s) => s.horaFloodZones);
+  const leftAlpineHazards = useLayerStore((s) => s.alpineHazards);
   const stations = useLayerStore((s) => s.stations);
   const setHoverTooltip = useLayerStore((s) => s.setHoverTooltip);
 
-  const year = useTimeStore((s) => s.year);
+  const rightClimateSurface = useCompareStore((s) => s.rightClimateSurface);
+  const rightGroundwaterBodies = useCompareStore((s) => s.rightGroundwaterBodies);
+  const rightGlaciers = useCompareStore((s) => s.rightGlaciers);
+  const rightSoilRetention = useCompareStore((s) => s.rightSoilRetention);
+  const rightHoraFloodZones = useCompareStore((s) => s.rightHoraFloodZones);
+  const rightAlpineHazards = useCompareStore((s) => s.rightAlpineHazards);
+  const rightYear = useCompareStore((s) => s.rightYear);
+
+  const leftYear = useTimeStore((s) => s.year);
   const deltaMode = useTimeStore((s) => s.deltaMode);
-  const isLiveMode = getTimeMode(year) === "live";
+
+  const activeYear = side === "right" ? rightYear : leftYear;
+  const isLiveMode = getTimeMode(activeYear) === "live";
+  const climateSurface = side === "right" ? rightClimateSurface : leftClimateSurface;
+  const groundwaterBodies = side === "right" ? rightGroundwaterBodies : leftGroundwaterBodies;
+  const glaciers = side === "right" ? rightGlaciers : leftGlaciers;
+  const soilRetention = side === "right" ? rightSoilRetention : leftSoilRetention;
+  const horaFloodZones = side === "right" ? rightHoraFloodZones : leftHoraFloodZones;
+  const alpineHazards = side === "right" ? rightAlpineHazards : leftAlpineHazards;
 
   const inspectTarget = useInspectStore((s) => s.target);
   const setInspectTarget = useInspectStore((s) => s.setTarget);
@@ -70,6 +92,13 @@ export function AustriaMap3D({ onMapReady }: AustriaMap3DProps) {
 
     const initialState = useMapStore.getState();
     const { default_camera: cam, max_bounds: maxBounds } = initialState.mapConfig;
+    const peerOnMount = side === "right" ? activeMapInstances.left : undefined;
+    const initialCenter: [number, number] = peerOnMount
+      ? [peerOnMount.getCenter().lng, peerOnMount.getCenter().lat]
+      : [cam.longitude, cam.latitude];
+    const initialZoom = peerOnMount ? peerOnMount.getZoom() : cam.zoom;
+    const initialPitch = peerOnMount ? peerOnMount.getPitch() : cam.pitch;
+    const initialBearing = peerOnMount ? peerOnMount.getBearing() : cam.bearing;
 
     const map = new MapLibreMap({
       container,
@@ -79,10 +108,10 @@ export function AustriaMap3D({ onMapReady }: AustriaMap3DProps) {
         initialState.showOverlayLabels,
         initialState.showBorders
       ),
-      center: [cam.longitude, cam.latitude],
-      zoom: cam.zoom,
-      pitch: cam.pitch,
-      bearing: cam.bearing,
+      center: initialCenter,
+      zoom: initialZoom,
+      pitch: initialPitch,
+      bearing: initialBearing,
       maxPitch: 80,
       minZoom: 6.2,
       maxZoom: 17.5,
@@ -104,8 +133,12 @@ export function AustriaMap3D({ onMapReady }: AustriaMap3DProps) {
       console.error("Failed to initialize deck.gl MapLibreOverlay:", err);
     }
 
-    map.addControl(new NavigationControl({ visualizePitch: true }), "bottom-right");
-    map.addControl(new ScaleControl({ maxWidth: 120, unit: "metric" }), "bottom-right");
+    if (side === "left") {
+      map.addControl(new NavigationControl({ visualizePitch: true }), "bottom-right");
+      map.addControl(new ScaleControl({ maxWidth: 120, unit: "metric" }), "bottom-right");
+    }
+
+    activeMapInstances[side] = map;
 
     let rafId: number | null = null;
     let pendingLngLat: LngLat | null = null;
@@ -144,11 +177,26 @@ export function AustriaMap3D({ onMapReady }: AustriaMap3DProps) {
     });
 
     map.on("move", () => {
-      updateTelemetry({
-        zoom: map.getZoom(),
-        pitch: map.getPitch(),
-        bearing: map.getBearing(),
-      });
+      if (side === "left") {
+        updateTelemetry({
+          zoom: map.getZoom(),
+          pitch: map.getPitch(),
+          bearing: map.getBearing(),
+        });
+      }
+      if (!syncingCamera) {
+        const peer = activeMapInstances[side === "left" ? "right" : "left"];
+        if (peer) {
+          syncingCamera = true;
+          peer.jumpTo({
+            center: map.getCenter(),
+            zoom: map.getZoom(),
+            pitch: map.getPitch(),
+            bearing: map.getBearing(),
+          });
+          syncingCamera = false;
+        }
+      }
     });
 
     map.on("click", (event: MapMouseEvent) => {
@@ -164,6 +212,9 @@ export function AustriaMap3D({ onMapReady }: AustriaMap3DProps) {
 
     return () => {
       if (rafId !== null) window.cancelAnimationFrame(rafId);
+      if (activeMapInstances[side] === map) {
+        delete activeMapInstances[side];
+      }
       if (deckOverlayRef.current) {
         map.removeControl(deckOverlayRef.current);
         deckOverlayRef.current = null;
@@ -172,7 +223,7 @@ export function AustriaMap3D({ onMapReady }: AustriaMap3DProps) {
       mapRef.current = null;
       setMapLoaded(false);
     };
-  }, [onMapReady, setInspectTarget, updateTelemetry]);
+  }, [side, onMapReady, setInspectTarget, updateTelemetry]);
 
   // Synchronize deck.gl WebGL2 climate & hydrography layers
   useEffect(() => {
@@ -262,10 +313,10 @@ export function AustriaMap3D({ onMapReady }: AustriaMap3DProps) {
     }
   }, [terrain3D, exaggeration, mapLoaded]);
 
-  // Smooth 3D fly-to transitions
+  // Smooth 3D fly-to transitions (left canvas drives right canvas automatically via move sync)
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !mapLoaded || !flyToRequest) return;
+    if (side !== "left" || !map || !mapLoaded || !flyToRequest) return;
 
     map.flyTo({
       center: [flyToRequest.longitude, flyToRequest.latitude],
@@ -275,14 +326,18 @@ export function AustriaMap3D({ onMapReady }: AustriaMap3DProps) {
       duration: 1400,
       essential: true,
     });
-  }, [flyToRequest, mapLoaded]);
+  }, [side, flyToRequest, mapLoaded]);
 
   return (
     <div
       ref={containerRef}
-      data-testid="austria-map-3d"
+      data-testid={side === "right" ? "austria-map-3d-compare" : "austria-map-3d"}
       className="h-full w-full"
-      aria-label="Interactive 3D topographic map of Austria"
+      aria-label={
+        side === "right"
+          ? "Right comparison 3D topographic map of Austria"
+          : "Interactive 3D topographic map of Austria"
+      }
     />
   );
 }

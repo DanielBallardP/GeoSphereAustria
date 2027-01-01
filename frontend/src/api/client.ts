@@ -4,6 +4,7 @@ import type {
   SourceRegistryResponse,
   SystemStatusResponse,
 } from "../types/api";
+import type { CompareSummaryResponse } from "../types/compare";
 import type { InspectRequestPayload, InspectResponse } from "../types/inspect";
 import type {
   AlpineHazardCollectionResponse,
@@ -123,6 +124,27 @@ export function fetchAlpineHazards(
 ): Promise<AlpineHazardCollectionResponse> {
   return fetchJson<AlpineHazardCollectionResponse>(
     `${API_BASE}/v1/layers/alpine-hazards${temporalSearchParams(params)}`,
+    { signal }
+  );
+}
+
+export function fetchCompareSummary(
+  left: TemporalQueryParams,
+  right: TemporalQueryParams,
+  signal?: AbortSignal
+): Promise<CompareSummaryResponse> {
+  const sp = new URLSearchParams({
+    year_a: String(left.year),
+    scenario_a: left.scenario,
+    season_a: left.season,
+    quantile_a: left.quantile,
+    year_b: String(right.year),
+    scenario_b: right.scenario,
+    season_b: right.season,
+    quantile_b: right.quantile,
+  });
+  return fetchJson<CompareSummaryResponse>(
+    `${API_BASE}/v1/layers/compare-summary?${sp.toString()}`,
     { signal }
   );
 }
