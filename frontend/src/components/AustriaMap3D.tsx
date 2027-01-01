@@ -1,4 +1,4 @@
-import { MapboxOverlay } from "@deck.gl/mapbox";
+import { MapLibreOverlay } from "@deck.gl/maplibre";
 import {
   Map as MapLibreMap,
   NavigationControl,
@@ -33,7 +33,7 @@ interface AustriaMap3DProps {
 export function AustriaMap3D({ onMapReady }: AustriaMap3DProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
-  const deckOverlayRef = useRef<MapboxOverlay | null>(null);
+  const deckOverlayRef = useRef<MapLibreOverlay | null>(null);
   const [mapLoaded, setMapLoaded] = useState(false);
 
   const mapConfig = useMapStore((s) => s.mapConfig);
@@ -82,14 +82,14 @@ export function AustriaMap3D({ onMapReady }: AustriaMap3DProps) {
     });
 
     try {
-      const deckOverlay = new MapboxOverlay({
+      const deckOverlay = new MapLibreOverlay({
         interleaved: false,
         layers: [],
       });
       map.addControl(deckOverlay);
       deckOverlayRef.current = deckOverlay;
     } catch (err) {
-      console.error("Failed to initialize deck.gl MapboxOverlay:", err);
+      console.error("Failed to initialize deck.gl MapLibreOverlay:", err);
     }
 
     map.addControl(new NavigationControl({ visualizePitch: true }), "bottom-right");
@@ -164,10 +164,21 @@ export function AustriaMap3D({ onMapReady }: AustriaMap3DProps) {
       groundwaterBodies,
       glaciers,
       stations,
+      terrainExaggeration: terrain3D ? exaggeration : 0,
       onHover: setHoverTooltip,
     });
     overlay.setProps({ layers: deckLayers });
-  }, [layers, climateSurface, groundwaterBodies, glaciers, stations, setHoverTooltip, mapLoaded]);
+  }, [
+    layers,
+    climateSurface,
+    groundwaterBodies,
+    glaciers,
+    stations,
+    terrain3D,
+    exaggeration,
+    setHoverTooltip,
+    mapLoaded,
+  ]);
 
   // Reactive basemap + overlay label visibility
   useEffect(() => {

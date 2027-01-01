@@ -27,17 +27,23 @@ export interface DeckLayerBuildInput {
   groundwaterBodies: GroundwaterBodyFeatureCollection | null;
   glaciers: GlacierCollectionResponse | null;
   stations: StationFeatureCollection | null;
+  terrainExaggeration?: number;
   onHover: (tooltip: MapHoverTooltipData | null) => void;
 }
 
-function cellPolygon(cell: ClimateGridCell, sizeDeg: number): [number, number][] {
+function cellPolygon(
+  cell: ClimateGridCell,
+  sizeDeg: number,
+  elevationScale: number
+): [number, number, number][] {
   const half = sizeDeg * 0.52;
+  const z = Math.round(cell.elevation_m * elevationScale);
   return [
-    [cell.lon - half, cell.lat - half],
-    [cell.lon + half, cell.lat - half],
-    [cell.lon + half, cell.lat + half],
-    [cell.lon - half, cell.lat + half],
-    [cell.lon - half, cell.lat - half],
+    [cell.lon - half, cell.lat - half, z],
+    [cell.lon + half, cell.lat - half, z],
+    [cell.lon + half, cell.lat + half, z],
+    [cell.lon - half, cell.lat + half, z],
+    [cell.lon - half, cell.lat - half, z],
   ];
 }
 
@@ -46,7 +52,15 @@ function statusLabel(status: string): string {
 }
 
 export function buildClimateDeckLayers(input: DeckLayerBuildInput): Layer[] {
-  const { layers, climateSurface, groundwaterBodies, glaciers, stations, onHover } = input;
+  const {
+    layers,
+    climateSurface,
+    groundwaterBodies,
+    glaciers,
+    stations,
+    terrainExaggeration = 0,
+    onHover,
+  } = input;
   const output: Layer[] = [];
   const cells = climateSurface?.cells ?? [];
   const cellSize = climateSurface?.cell_size_deg ?? 0.14;
@@ -61,9 +75,12 @@ export function buildClimateDeckLayers(input: DeckLayerBuildInput): Layer[] {
         pickable: true,
         stroked: false,
         filled: true,
-        getPolygon: (d) => cellPolygon(d, cellSize),
+        getPolygon: (d) => cellPolygon(d, cellSize, terrainExaggeration),
         getFillColor: (d) => temperatureColor(d.temp_air_c, tempLayer.opacity * 0.72),
-        updateTriggers: { getFillColor: [tempLayer.opacity] },
+        updateTriggers: {
+          getFillColor: [tempLayer.opacity],
+          getPolygon: [terrainExaggeration],
+        },
         onHover: (info: PickingInfo<ClimateGridCell>) => {
           if (!info.object) return onHover(null);
           onHover({
@@ -95,9 +112,12 @@ export function buildClimateDeckLayers(input: DeckLayerBuildInput): Layer[] {
         pickable: true,
         stroked: false,
         filled: true,
-        getPolygon: (d) => cellPolygon(d, cellSize),
+        getPolygon: (d) => cellPolygon(d, cellSize, terrainExaggeration),
         getFillColor: (d) => precipitationColor(d.precip_mm, precipLayer.opacity * 0.8),
-        updateTriggers: { getFillColor: [precipLayer.opacity] },
+        updateTriggers: {
+          getFillColor: [precipLayer.opacity],
+          getPolygon: [terrainExaggeration],
+        },
         onHover: (info: PickingInfo<ClimateGridCell>) => {
           if (!info.object) return onHover(null);
           onHover({
@@ -126,9 +146,12 @@ export function buildClimateDeckLayers(input: DeckLayerBuildInput): Layer[] {
         pickable: true,
         stroked: false,
         filled: true,
-        getPolygon: (d) => cellPolygon(d, cellSize),
+        getPolygon: (d) => cellPolygon(d, cellSize, terrainExaggeration),
         getFillColor: (d) => speiAridityColor(d.spei_3m, speiLayer.opacity * 0.78),
-        updateTriggers: { getFillColor: [speiLayer.opacity] },
+        updateTriggers: {
+          getFillColor: [speiLayer.opacity],
+          getPolygon: [terrainExaggeration],
+        },
         onHover: (info: PickingInfo<ClimateGridCell>) => {
           if (!info.object) return onHover(null);
           const spei = info.object.spei_3m;
@@ -166,9 +189,12 @@ export function buildClimateDeckLayers(input: DeckLayerBuildInput): Layer[] {
         pickable: true,
         stroked: false,
         filled: true,
-        getPolygon: (d) => cellPolygon(d, cellSize),
+        getPolygon: (d) => cellPolygon(d, cellSize, terrainExaggeration),
         getFillColor: (d) => snowDepthColor(d.snow_depth_cm, snowLayer.opacity * 0.85),
-        updateTriggers: { getFillColor: [snowLayer.opacity] },
+        updateTriggers: {
+          getFillColor: [snowLayer.opacity],
+          getPolygon: [terrainExaggeration],
+        },
         onHover: (info: PickingInfo<ClimateGridCell>) => {
           if (!info.object) return onHover(null);
           onHover({
@@ -283,7 +309,7 @@ export function buildClimateDeckLayers(input: DeckLayerBuildInput): Layer[] {
     }
   }
 
-  // 6. Austrian Glaciers (GI1–GI5 multi-epoch)
+  // 6. Austrian Glaciers (GI1–GI5 multi-epoch, elevated to match 3D Alpine terrain relief)
   const glacierLayer = layers.glaciers_gi5;
   if (glacierLayer.visible && glaciers?.features.length) {
     output.push(
@@ -294,10 +320,17 @@ export function buildClimateDeckLayers(input: DeckLayerBuildInput): Layer[] {
         stroked: true,
         filled: true,
         lineWidthMinPixels: 2,
-        getPolygon: (f) => f.geometry.coordinates[0],
+        getPolygon: (f) => {
+          const midElev = (f.properties.min_elevation_m + f.properties.max_elevation_m) * 0.5;
+          const z = Math.round(midElev * terrainExaggeration);
+          return f.geometry.coordinates[0].map(([lon, lat]) => [lon, lat, z]);
+        },
         getFillColor: () => [186, 230, 253, Math.round(glacierLayer.opacity * 215)],
         getLineColor: () => [56, 189, 248, 255],
-        updateTriggers: { getFillColor: [glacierLayer.opacity] },
+        updateTriggers: {
+          getFillColor: [glacierLayer.opacity],
+          getPolygon: [terrainExaggeration],
+        },
         onHover: (info: PickingInfo<GlacierFeature>) => {
           if (!info.object) return onHover(null);
           const p = info.object.properties;
@@ -318,9 +351,10 @@ export function buildClimateDeckLayers(input: DeckLayerBuildInput): Layer[] {
     );
   }
 
-  // 7. Live TAWES Weather Station Markers (shown when Temperature or Precipitation is active)
+  // 7. Live TAWES Weather Station Markers (colored by active meteorological layer)
   if ((tempLayer.visible || precipLayer.visible) && stations?.features.length) {
     const tawesStations = stations.features.filter((f) => f.properties.provider === "geosphere_tawes");
+    const colorByPrecipOnly = precipLayer.visible && !tempLayer.visible;
     if (tawesStations.length > 0) {
       output.push(
         new ScatterplotLayer<StationFeature>({
@@ -328,15 +362,34 @@ export function buildClimateDeckLayers(input: DeckLayerBuildInput): Layer[] {
           data: tawesStations,
           pickable: true,
           radiusUnits: "pixels",
-          getRadius: 5,
+          getRadius: (f) => {
+            if (colorByPrecipOnly) {
+              const p = f.properties.latest.precip_mm?.value ?? 0;
+              return p >= 0.2 ? 6 : 3;
+            }
+            return 5;
+          },
           stroked: true,
           lineWidthMinPixels: 1.5,
-          getPosition: (f) => f.geometry.coordinates,
+          getPosition: (f) => [
+            f.geometry.coordinates[0],
+            f.geometry.coordinates[1],
+            Math.round((f.properties.elevation_m ?? 400) * terrainExaggeration),
+          ],
           getFillColor: (f) => {
+            if (colorByPrecipOnly) {
+              const p = f.properties.latest.precip_mm?.value ?? 0;
+              return p >= 0.2 ? precipitationColor(p, 0.95) : [148, 163, 184, 90];
+            }
             const temp = f.properties.latest.temp_air_c?.value;
             return temp !== undefined ? temperatureColor(temp, 0.95) : [226, 232, 240, 220];
           },
           getLineColor: () => [15, 23, 42, 230],
+          updateTriggers: {
+            getFillColor: [colorByPrecipOnly],
+            getRadius: [colorByPrecipOnly],
+            getPosition: [terrainExaggeration],
+          },
           onHover: (info: PickingInfo<StationFeature>) => {
             if (!info.object) return onHover(null);
             const p = info.object.properties;
