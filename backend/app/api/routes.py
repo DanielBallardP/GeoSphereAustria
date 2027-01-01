@@ -4,6 +4,7 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException, Query
 
 from app.config import get_settings
+from app.models.map_config import MapConfigResponse
 from app.models.sources import (
     DataSource,
     DataSourceCategory,
@@ -13,6 +14,7 @@ from app.models.sources import (
     ServiceComponentHealth,
     SourceRegistryResponse,
 )
+from app.services.map_config import get_map_config
 from app.services.registry import (
     filter_data_sources,
     get_data_source_by_id,
@@ -68,3 +70,8 @@ def get_source(source_id: str) -> DataSource:
     if source is None:
         raise HTTPException(status_code=404, detail=f"Data source '{source_id}' not found")
     return source
+
+
+@api_v1_router.get("/map/config", response_model=MapConfigResponse)
+def read_map_config() -> MapConfigResponse:
+    return get_map_config()

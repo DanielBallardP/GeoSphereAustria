@@ -204,8 +204,25 @@ sources:
     coverage: "Austria nationwide"
     update_cadence: "Annual"
     target_pr: "PR #2"
-    status: planned
+    status: active
     description: "Official WMTS & Vector basemap layers including bmaporthofoto30cm, bmapgelaende (1 m LiDAR hillshade), and bmapgrau."
+
+  - id: aws_mapzen_terrarium
+    name: AWS Open Data Terrarium Elevation Tiles (Phase 1 DEM)
+    provider: AWS Open Data / Mapzen / EU-DEM
+    category: topography
+    provenance_tier: reference_geodata
+    license: CC BY 4.0 / Open Data
+    attribution: "Elevation: AWS Open Data / Mapzen Terrarium (SRTM, EU-DEM)"
+    url: https://registry.opendata.aws/terrain-tiles/
+    api_endpoint: https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png
+    spatial_resolution: "~10–30 m (zoom 0–15 Terrain-RGB)"
+    temporal_resolution: "Static interim DEM (replaced by BEV ALS-DGM in PR #9)"
+    coverage: "Global / Greater Alpine Region"
+    update_cadence: "Static"
+    target_pr: "PR #2"
+    status: active
+    description: "Zero-infrastructure global Terrarium elevation tiles powering the initial 3D Alpine terrain prior to the BEV 1m/10m ALS-DGM upgrade."
 
   - id: bev_als_dgm
     name: BEV Digitales Geländemodell (ALS-DGM) & Verwaltungsgrenzen

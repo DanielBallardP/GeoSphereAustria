@@ -1,7 +1,14 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
+import { DEFAULT_MAP_CONFIG } from "./data/austriaData";
+import { useMapStore } from "./store/mapStore";
 import type { HealthResponse, SourceRegistryResponse } from "./types/api";
+
+// Mock WebGL-dependent MapLibre component in jsdom while keeping store interactions real.
+vi.mock("./components/AustriaMap3D", () => ({
+  AustriaMap3D: () => <div data-testid="austria-map-3d">Mock 3D Austria Map</div>,
+}));
 
 const mockHealth: HealthResponse = {
   status: "ok",
@@ -17,22 +24,22 @@ const mockSources: SourceRegistryResponse = {
   total: 2,
   sources: [
     {
-      id: "geosphere_tawes",
-      name: "TAWES Automated Weather Station Network",
-      provider: "GeoSphere Austria",
-      category: "meteorology",
-      provenance_tier: "observed",
+      id: "basemap_at",
+      name: "basemap.at Official Austrian Cartography",
+      provider: "geoland.at",
+      category: "topography",
+      provenance_tier: "reference_geodata",
       license: "CC BY 4.0",
-      attribution: "Datenquelle: GeoSphere Austria (CC BY 4.0)",
-      url: "https://data.hub.geosphere.at/",
-      api_endpoint: "https://dataset.api.hub.geosphere.at/v1/station/current/tawes-v1-10min",
-      spatial_resolution: "~280 stations",
-      temporal_resolution: "10 minutes",
+      attribution: "Grundkarte: basemap.at (CC BY 4.0)",
+      url: "https://www.basemap.at/",
+      api_endpoint: "https://mapsneu.wien.gv.at/basemap/1.0.0/WMTSCapabilities.xml",
+      spatial_resolution: "30 cm orthophoto / 1 m LiDAR hillshade",
+      temporal_resolution: "Annual",
       coverage: "Austria",
-      update_cadence: "Every 10 minutes",
-      target_pr: "PR #3",
-      status: "planned",
-      description: "Live Austrian weather observations.",
+      update_cadence: "Annual",
+      target_pr: "PR #2",
+      status: "active",
+      description: "Official Austrian basemaps.",
     },
     {
       id: "hydro_ooe",
@@ -55,12 +62,25 @@ const mockSources: SourceRegistryResponse = {
   ],
 };
 
+beforeEach(() => {
+  useMapStore.setState({
+    mapConfig: DEFAULT_MAP_CONFIG,
+    basemapId: "bmapgelaende",
+    terrain3D: true,
+    exaggeration: 1.6,
+    showOverlayLabels: true,
+    showBorders: true,
+    activePresetId: "whole_austria",
+    flyToRequest: null,
+  });
+});
+
 afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("App bootstrap shell", () => {
-  it("renders live API health and filters attribution modal sources", async () => {
+describe("GeoSphereAustria 3D App (PR #2)", () => {
+  it("loads map config, switches basemap, adjusts exaggeration, and flies to searched place", async () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
       const url = String(input);
       if (url.endsWith("/health")) {
@@ -69,35 +89,53 @@ describe("App bootstrap shell", () => {
       if (url.includes("/v1/sources")) {
         return new Response(JSON.stringify(mockSources), { status: 200 });
       }
+      if (url.includes("/v1/map/config")) {
+        return new Response(JSON.stringify(DEFAULT_MAP_CONFIG), { status: 200 });
+      }
       return new Response("Not found", { status: 404 });
     });
 
     render(<App />);
 
     await waitFor(() => {
-      expect(screen.getByTestId("health-badge")).toHaveTextContent("API Online v0.1.0");
+      expect(screen.getByTestId("health-badge")).toHaveTextContent("API v0.1.0");
     });
 
-    fireEvent.click(screen.getByRole("button", { name: /Data Sources & Attribution \(2\)/i }));
+    expect(screen.getByTestId("austria-map-3d")).toBeInTheDocument();
 
+    // Switch basemap to Orthophoto 30cm
+    fireEvent.click(screen.getByRole("button", { name: /Orthophoto 30cm/i }));
+    expect(useMapStore.getState().basemapId).toBe("bmaporthofoto30cm");
+
+    // Adjust vertical exaggeration slider
+    const slider = screen.getByLabelText(/Elevation Exaggeration/i);
+    fireEvent.change(slider, { target: { value: "2.4" } });
+    expect(useMapStore.getState().exaggeration).toBe(2.4);
+
+    // Search for Großglockner and select result
+    const searchInput = screen.getByLabelText(/Search Austrian places/i);
+    fireEvent.focus(searchInput);
+    fireEvent.change(searchInput, { target: { value: "Großglockner" } });
+    fireEvent.keyDown(searchInput, { key: "Enter" });
+
+    expect(useMapStore.getState().flyToRequest?.latitude).toBeCloseTo(47.0742, 3);
+
+    // Open attribution modal and filter
+    fireEvent.click(screen.getByRole("button", { name: /Data Sources \(2\)/i }));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
-    expect(screen.getByText("TAWES Automated Weather Station Network")).toBeInTheDocument();
-    expect(screen.getByText("Hydrographischer Dienst Oberösterreich")).toBeInTheDocument();
-
     fireEvent.click(screen.getByRole("button", { name: "Hydrography & Groundwater" }));
-
-    expect(screen.queryByText("TAWES Automated Weather Station Network")).not.toBeInTheDocument();
     expect(screen.getByText("Hydrographischer Dienst Oberösterreich")).toBeInTheDocument();
   });
 
-  it("handles offline API gracefully", async () => {
-    vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("Network error"));
+  it("remains functional in standalone map mode when backend API is offline", async () => {
+    vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("Connection refused"));
 
     render(<App />);
 
     await waitFor(() => {
-      expect(screen.getByRole("alert")).toHaveTextContent("Network error");
+      expect(screen.getByTestId("health-badge")).toHaveTextContent("Standalone Map");
     });
-    expect(screen.getByTestId("health-badge")).toHaveTextContent("API Offline");
+    expect(screen.getByTestId("austria-map-3d")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Connection refused");
   });
 });

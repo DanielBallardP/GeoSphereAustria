@@ -62,3 +62,19 @@ def test_get_single_source_and_not_found() -> None:
 
     missing_resp = client.get("/api/v1/sources/does_not_exist")
     assert missing_resp.status_code == 404
+
+
+def test_map_config_endpoint() -> None:
+    resp = client.get("/api/v1/map/config")
+    assert resp.status_code == 200
+    body = resp.json()
+    assert len(body["country_bbox"]) == 4
+    assert body["default_camera"]["exaggeration"] >= 1.0
+    assert any(t["is_default"] for t in body["terrain_providers"])
+    basemap_ids = {b["id"] for b in body["basemaps"]}
+    assert {"bmapgelaende", "bmaporthofoto30cm", "bmapgrau_dark", "geolandbasemap"}.issubset(
+        basemap_ids
+    )
+    for bm in body["basemaps"]:
+        assert "{z}/{y}/{x}" in bm["tiles"][0]
+
