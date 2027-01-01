@@ -15,6 +15,7 @@ build/
 node_modules/
 frontend/dist/
 frontend/.vite/
+*.tsbuildinfo
 *.local
 npm-debug.log*
 
@@ -24,7 +25,7 @@ npm-debug.log*
 !.env.example
 
 # Data & Local Storage
-data/
+/data/
 .minio/
 *.zarr/
 *.tif
