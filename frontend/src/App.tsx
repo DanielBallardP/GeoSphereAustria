@@ -1,7 +1,9 @@
+import { Columns2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import {
   fetchAlpineHazards,
   fetchClimateSurface,
+  fetchCompareSummary,
   fetchGlaciers,
   fetchGroundwaterBodies,
   fetchHealth,
@@ -17,6 +19,7 @@ import {
 import { AttributionModal } from "./components/AttributionModal";
 import { AustriaMap3D } from "./components/AustriaMap3D";
 import { ClimateLegend } from "./components/ClimateLegend";
+import { CompareControlOverlay } from "./components/CompareControlOverlay";
 import { InspectorPanel } from "./components/InspectorPanel";
 import { MapControlsPanel } from "./components/MapControlsPanel";
 import { MapHoverTooltip } from "./components/MapHoverTooltip";
@@ -25,6 +28,7 @@ import { PlaceSearchBar } from "./components/PlaceSearchBar";
 import { SystemStatusModal } from "./components/SystemStatusModal";
 import { TelemetryBar } from "./components/TelemetryBar";
 import { TimeSliderBar } from "./components/TimeSliderBar";
+import { useCompareStore } from "./store/compareStore";
 import { useInspectStore } from "./store/inspectStore";
 import { useLayerStore } from "./store/layerStore";
 import { useMapStore } from "./store/mapStore";
@@ -66,6 +70,15 @@ export default function App() {
   const setInspectLoading = useInspectStore((s) => s.setLoading);
   const setInspectError = useInspectStore((s) => s.setError);
 
+  const compareEnabled = useCompareStore((s) => s.enabled);
+  const splitPercent = useCompareStore((s) => s.splitPercent);
+  const rightYear = useCompareStore((s) => s.rightYear);
+  const rightScenario = useCompareStore((s) => s.rightScenario);
+  const rightSeason = useCompareStore((s) => s.rightSeason);
+  const rightQuantile = useCompareStore((s) => s.rightQuantile);
+  const toggleCompare = useCompareStore((s) => s.toggleEnabled);
+  const setRightLayerData = useCompareStore((s) => s.setRightLayerData);
+
   // Restore shareable permalink query params once on mount
   useEffect(() => {
     if (!window.location.search) return;
@@ -77,6 +90,16 @@ export default function App() {
     if (parsed.deltaMode !== undefined) useTimeStore.setState({ deltaMode: parsed.deltaMode });
     if (parsed.basemapId) useMapStore.getState().setBasemapId(parsed.basemapId);
     if (parsed.inspectTarget) useInspectStore.getState().setTarget(parsed.inspectTarget);
+    if (parsed.compareEnabled) {
+      useCompareStore.setState({
+        enabled: true,
+        ...(parsed.rightYear !== undefined ? { rightYear: parsed.rightYear } : {}),
+        ...(parsed.rightScenario ? { rightScenario: parsed.rightScenario } : {}),
+        ...(parsed.rightSeason ? { rightSeason: parsed.rightSeason } : {}),
+        ...(parsed.rightQuantile ? { rightQuantile: parsed.rightQuantile } : {}),
+        ...(parsed.splitPercent !== undefined ? { splitPercent: parsed.splitPercent } : {}),
+      });
+    }
   }, []);
 
   const refreshTemporalLayers = useCallback(
@@ -173,6 +196,75 @@ export default function App() {
     };
   }, [year, scenario, season, quantile, health, refreshTemporalLayers]);
 
+  // Reactive Right-Pane & Austria Delta Summary fetch while 3D Split Compare Mode is active
+  useEffect(() => {
+    if (!compareEnabled || !health) return;
+    const controller = new AbortController();
+    const rightParams: TemporalQueryParams = {
+      year: rightYear,
+      scenario: rightScenario,
+      season: rightSeason,
+      quantile: rightQuantile,
+    };
+    const leftParams: TemporalQueryParams = { year, scenario, season, quantile };
+
+    const timeoutId = window.setTimeout(() => {
+      Promise.all([
+        fetchClimateSurface(rightParams, controller.signal),
+        fetchGroundwaterBodies(rightParams, controller.signal),
+        fetchGlaciers(
+          { year: rightYear, scenario: rightScenario, quantile: rightQuantile },
+          controller.signal
+        ),
+        fetchSoilRetention(rightParams, controller.signal),
+        fetchHoraFloodZones(rightParams, controller.signal),
+        fetchAlpineHazards(rightParams, controller.signal),
+        fetchCompareSummary(leftParams, rightParams, controller.signal),
+      ])
+        .then(
+          ([
+            climateSurface,
+            groundwaterBodies,
+            glaciers,
+            soilRetention,
+            horaFloodZones,
+            alpineHazards,
+            compareSummary,
+          ]) => {
+            setRightLayerData({
+              climateSurface,
+              groundwaterBodies,
+              glaciers,
+              soilRetention,
+              horaFloodZones,
+              alpineHazards,
+              compareSummary,
+            });
+          }
+        )
+        .catch(() => {
+          // Non-fatal during rapid slider scrubbing
+        });
+    }, 90);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+      controller.abort();
+    };
+  }, [
+    compareEnabled,
+    health,
+    year,
+    scenario,
+    season,
+    quantile,
+    rightYear,
+    rightScenario,
+    rightSeason,
+    rightQuantile,
+    setRightLayerData,
+  ]);
+
   // Reactive point/regional climate inspection whenever target or timeline state changes
   useEffect(() => {
     if (!inspectTarget || !health) return;
@@ -263,7 +355,19 @@ export default function App() {
     <div className="relative flex h-screen w-screen flex-col overflow-hidden bg-slate-950 text-slate-100">
       {/* Full-bleed 3D Austrian Terrain + deck.gl GPU Climate Viewport */}
       <div className="relative flex-1 overflow-hidden">
-        <AustriaMap3D />
+        <AustriaMap3D side="left" />
+
+        {/* Optional Synchronized Right-Pane 3D Comparison Canvas (clipped by curtain) */}
+        {compareEnabled && (
+          <div
+            className="absolute inset-0 z-[1]"
+            style={{ clipPath: `inset(0 0 0 ${splitPercent}%)` }}
+          >
+            <AustriaMap3D side="right" />
+          </div>
+        )}
+
+        <CompareControlOverlay />
 
         {/* Top Floating Scientific HUD Bar */}
         <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-wrap items-center justify-between gap-3 p-3">
@@ -311,6 +415,22 @@ export default function App() {
                 : health?.status === "ok"
                   ? `API v${health.version}`
                   : "Standalone Map"}
+            </button>
+
+            <button
+              type="button"
+              data-testid="compare-toggle"
+              onClick={toggleCompare}
+              aria-pressed={compareEnabled}
+              title="Toggle 3D split-screen climate scenario comparison"
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition ${
+                compareEnabled
+                  ? "border-amber-400/60 bg-amber-500/20 text-amber-200 shadow-sm"
+                  : "border-slate-700 bg-slate-800/90 text-slate-200 hover:border-slate-500 hover:text-white"
+              }`}
+            >
+              <Columns2 className="h-3.5 w-3.5" />
+              Compare
             </button>
 
             <button

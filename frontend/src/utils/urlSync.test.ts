@@ -12,6 +12,12 @@ describe("urlSync", () => {
       deltaMode: true,
       basemapId: "bmaporthofoto30cm",
       inspectTarget: { latitude: 48.2347, longitude: 13.8317, elevationM: 335 },
+      compareEnabled: true,
+      rightYear: 2090,
+      rightScenario: "gwl_4_0",
+      rightSeason: "winter",
+      rightQuantile: "p90",
+      splitPercent: 62,
     });
 
     const parsed = parseStateFromQuery(query);
@@ -23,6 +29,11 @@ describe("urlSync", () => {
     expect(parsed.basemapId).toBe("bmaporthofoto30cm");
     expect(parsed.inspectTarget?.latitude).toBeCloseTo(48.2347, 4);
     expect(parsed.inspectTarget?.elevationM).toBe(335);
+    expect(parsed.compareEnabled).toBe(true);
+    expect(parsed.rightYear).toBe(2090);
+    expect(parsed.rightScenario).toBe("gwl_4_0");
+    expect(parsed.rightSeason).toBe("winter");
+    expect(parsed.splitPercent).toBe(62);
   });
 
   it("generates CC BY 4.0 attributed CSV trajectory export", () => {

@@ -9,6 +9,12 @@ export interface ShareableAppState {
   deltaMode: boolean;
   basemapId: string;
   inspectTarget: InspectTarget | null;
+  compareEnabled?: boolean;
+  rightYear?: number;
+  rightScenario?: ClimateScenarioId;
+  rightSeason?: SeasonId;
+  rightQuantile?: EnsembleQuantile;
+  splitPercent?: number;
 }
 
 const VALID_SCENARIOS = new Set<ClimateScenarioId>(["gwl_1_5", "gwl_2_0", "gwl_3_0", "gwl_4_0"]);
@@ -29,6 +35,14 @@ export function serializeStateToQuery(state: ShareableAppState): string {
     if (state.inspectTarget.elevationM !== null) {
       params.set("ielev", String(Math.round(state.inspectTarget.elevationM)));
     }
+  }
+  if (state.compareEnabled) {
+    params.set("cmp", "1");
+    if (state.rightYear !== undefined) params.set("yb", String(state.rightYear));
+    if (state.rightScenario) params.set("scb", state.rightScenario);
+    if (state.rightSeason) params.set("sb", state.rightSeason);
+    if (state.rightQuantile) params.set("qb", state.rightQuantile);
+    if (state.splitPercent !== undefined) params.set("sp", String(Math.round(state.splitPercent)));
   }
   return `?${params.toString()}`;
 }
@@ -70,6 +84,20 @@ export function parseStateFromQuery(search: string): Partial<ShareableAppState> 
     const ielevRaw = params.get("ielev");
     const ielev = ielevRaw !== null && Number.isFinite(Number(ielevRaw)) ? Number(ielevRaw) : null;
     parsed.inspectTarget = { latitude: ilat, longitude: ilon, elevationM: ielev };
+  }
+
+  if (params.get("cmp") === "1") {
+    parsed.compareEnabled = true;
+    const yb = Number(params.get("yb"));
+    if (Number.isFinite(yb) && yb >= 1961 && yb <= 2100) parsed.rightYear = Math.round(yb);
+    const scb = params.get("scb") as ClimateScenarioId | null;
+    if (scb && VALID_SCENARIOS.has(scb)) parsed.rightScenario = scb;
+    const sb = params.get("sb") as SeasonId | null;
+    if (sb && VALID_SEASONS.has(sb)) parsed.rightSeason = sb;
+    const qb = params.get("qb") as EnsembleQuantile | null;
+    if (qb && VALID_QUANTILES.has(qb)) parsed.rightQuantile = qb;
+    const sp = Number(params.get("sp"));
+    if (Number.isFinite(sp) && sp >= 10 && sp <= 90) parsed.splitPercent = sp;
   }
 
   return parsed;

@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, Query
 
 from app.db.repository import TelemetryRepository
 from app.modeling.scenarios import get_scenarios_catalog
+from app.models.compare import CompareSummaryResponse
 from app.models.hazards import (
     AlpineHazardCollectionResponse,
     HoraFloodCollectionResponse,
@@ -20,6 +21,7 @@ from app.models.scenarios import (
     SeasonId,
 )
 from app.services.climate_surface import build_climate_surface
+from app.services.compare import build_compare_summary
 from app.services.environmental_layers import (
     build_alpine_hazards_layer,
     build_hora_flood_layer,
@@ -110,4 +112,29 @@ def read_alpine_hazards(
 ) -> AlpineHazardCollectionResponse:
     return build_alpine_hazards_layer(
         year=year, scenario=scenario, season=season, quantile=quantile
+    )
+
+
+@layer_router.get("/layers/compare-summary", response_model=CompareSummaryResponse)
+def read_compare_summary(
+    repo: Annotated[TelemetryRepository, Depends(get_telemetry_repository)],
+    year_a: Annotated[int, Query(ge=1961, le=2100)] = 1991,
+    scenario_a: Annotated[ClimateScenarioId, Query()] = ClimateScenarioId.GWL_3_0,
+    season_a: Annotated[SeasonId, Query()] = SeasonId.ANNUAL,
+    quantile_a: Annotated[EnsembleQuantile, Query()] = EnsembleQuantile.P50,
+    year_b: Annotated[int, Query(ge=1961, le=2100)] = 2085,
+    scenario_b: Annotated[ClimateScenarioId, Query()] = ClimateScenarioId.GWL_4_0,
+    season_b: Annotated[SeasonId, Query()] = SeasonId.SUMMER,
+    quantile_b: Annotated[EnsembleQuantile, Query()] = EnsembleQuantile.P50,
+) -> CompareSummaryResponse:
+    return build_compare_summary(
+        repo=repo,
+        year_a=year_a,
+        scenario_a=scenario_a,
+        season_a=season_a,
+        quantile_a=quantile_a,
+        year_b=year_b,
+        scenario_b=scenario_b,
+        season_b=season_b,
+        quantile_b=quantile_b,
     )
