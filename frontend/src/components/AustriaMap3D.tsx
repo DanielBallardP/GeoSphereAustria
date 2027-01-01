@@ -22,6 +22,7 @@ import {
   OVERLAY_LABELS_LAYER_ID,
   TERRAIN_SOURCE_ID,
 } from "../map/styleBuilder";
+import { useInspectStore } from "../store/inspectStore";
 import { useLayerStore } from "../store/layerStore";
 import { useMapStore } from "../store/mapStore";
 import { getTimeMode, useTimeStore } from "../store/timeStore";
@@ -56,6 +57,9 @@ export function AustriaMap3D({ onMapReady }: AustriaMap3DProps) {
   const year = useTimeStore((s) => s.year);
   const deltaMode = useTimeStore((s) => s.deltaMode);
   const isLiveMode = getTimeMode(year) === "live";
+
+  const inspectTarget = useInspectStore((s) => s.target);
+  const setInspectTarget = useInspectStore((s) => s.setTarget);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -144,6 +148,15 @@ export function AustriaMap3D({ onMapReady }: AustriaMap3DProps) {
       });
     });
 
+    map.on("click", (event: MapMouseEvent) => {
+      const { lng, lat } = event.lngLat;
+      if (lat < 45.4 || lat > 49.9 || lng < 8.2 || lng > 18.4) return;
+      const elevRaw = map.queryTerrainElevation(event.lngLat);
+      const elevationM =
+        typeof elevRaw === "number" && Number.isFinite(elevRaw) ? Math.round(elevRaw) : null;
+      setInspectTarget({ latitude: lat, longitude: lng, elevationM });
+    });
+
     mapRef.current = map;
 
     return () => {
@@ -156,7 +169,7 @@ export function AustriaMap3D({ onMapReady }: AustriaMap3DProps) {
       mapRef.current = null;
       setMapLoaded(false);
     };
-  }, [onMapReady, updateTelemetry]);
+  }, [onMapReady, setInspectTarget, updateTelemetry]);
 
   // Synchronize deck.gl WebGL2 climate & hydrography layers
   useEffect(() => {
@@ -172,6 +185,7 @@ export function AustriaMap3D({ onMapReady }: AustriaMap3DProps) {
       terrainExaggeration: terrain3D ? exaggeration : 0,
       deltaMode,
       isLiveMode,
+      inspectTarget,
       onHover: setHoverTooltip,
     });
     overlay.setProps({ layers: deckLayers });
@@ -185,6 +199,7 @@ export function AustriaMap3D({ onMapReady }: AustriaMap3DProps) {
     exaggeration,
     deltaMode,
     isLiveMode,
+    inspectTarget,
     setHoverTooltip,
     mapLoaded,
   ]);

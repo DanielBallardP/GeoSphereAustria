@@ -1,6 +1,7 @@
 import { Droplets, MapPin, Mountain, Search, Snowflake, Waves, X } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { searchPlaces } from "../data/austriaData";
+import { useInspectStore } from "../store/inspectStore";
 import { useMapStore } from "../store/mapStore";
 import type { AustrianPlace, PlaceCategory } from "../types/api";
 
@@ -25,6 +26,7 @@ export function PlaceSearchBar() {
   const [highlightedIdx, setHighlightedIdx] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const flyTo = useMapStore((s) => s.flyTo);
+  const setInspectTarget = useInspectStore((s) => s.setTarget);
 
   const results = useMemo(() => searchPlaces(query, 8), [query]);
 
@@ -39,6 +41,11 @@ export function PlaceSearchBar() {
       },
       null
     );
+    setInspectTarget({
+      latitude: place.latitude,
+      longitude: place.longitude,
+      elevationM: place.elevationM,
+    });
     setQuery(place.name);
     setOpen(false);
   }

@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, Query
 
 from app.db.repository import TelemetryRepository
 from app.modeling.scenarios import get_scenarios_catalog
+from app.models.inspect import InspectRequest, InspectResponse
 from app.models.layers import ClimateSurfaceResponse, GlacierCollectionResponse
 from app.models.scenarios import (
     ClimateScenarioId,
@@ -15,6 +16,7 @@ from app.models.scenarios import (
 )
 from app.services.climate_surface import build_climate_surface
 from app.services.glaciers import get_glaciers_for_epoch
+from app.services.inspector import inspect_austria_location
 from app.services.runtime import get_telemetry_repository
 
 layer_router = APIRouter(prefix="/api/v1", tags=["layers"])
@@ -57,3 +59,11 @@ def read_glaciers(
         scenario=scenario,
         quantile=quantile,
     )
+
+
+@layer_router.post("/inspect", response_model=InspectResponse)
+def inspect_location(
+    payload: InspectRequest,
+    repo: Annotated[TelemetryRepository, Depends(get_telemetry_repository)],
+) -> InspectResponse:
+    return inspect_austria_location(request=payload, repo=repo)

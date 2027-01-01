@@ -8,22 +8,26 @@ import {
   fetchScenariosCatalog,
   fetchSources,
   fetchStations,
+  inspectLocation,
   syncAllLiveProviders,
 } from "./api/client";
 import { AttributionModal } from "./components/AttributionModal";
 import { AustriaMap3D } from "./components/AustriaMap3D";
 import { ClimateLegend } from "./components/ClimateLegend";
+import { InspectorPanel } from "./components/InspectorPanel";
 import { MapControlsPanel } from "./components/MapControlsPanel";
 import { MapHoverTooltip } from "./components/MapHoverTooltip";
 import { MethodologyModal } from "./components/MethodologyModal";
 import { PlaceSearchBar } from "./components/PlaceSearchBar";
 import { TelemetryBar } from "./components/TelemetryBar";
 import { TimeSliderBar } from "./components/TimeSliderBar";
+import { useInspectStore } from "./store/inspectStore";
 import { useLayerStore } from "./store/layerStore";
 import { useMapStore } from "./store/mapStore";
 import { useTimeStore } from "./store/timeStore";
 import type { DataSource, HealthResponse } from "./types/api";
 import type { TemporalQueryParams } from "./types/layers";
+import { parseStateFromQuery } from "./utils/urlSync";
 
 export default function App() {
   const [health, setHealth] = useState<HealthResponse | null>(null);
@@ -47,6 +51,24 @@ export default function App() {
   const season = useTimeStore((s) => s.season);
   const quantile = useTimeStore((s) => s.quantile);
   const setCatalog = useTimeStore((s) => s.setCatalog);
+
+  const inspectTarget = useInspectStore((s) => s.target);
+  const setInspectData = useInspectStore((s) => s.setData);
+  const setInspectLoading = useInspectStore((s) => s.setLoading);
+  const setInspectError = useInspectStore((s) => s.setError);
+
+  // Restore shareable permalink query params once on mount
+  useEffect(() => {
+    if (!window.location.search) return;
+    const parsed = parseStateFromQuery(window.location.search);
+    if (parsed.scenario) useTimeStore.setState({ scenario: parsed.scenario });
+    if (parsed.year) useTimeStore.setState({ year: parsed.year });
+    if (parsed.season) useTimeStore.setState({ season: parsed.season });
+    if (parsed.quantile) useTimeStore.setState({ quantile: parsed.quantile });
+    if (parsed.deltaMode !== undefined) useTimeStore.setState({ deltaMode: parsed.deltaMode });
+    if (parsed.basemapId) useMapStore.getState().setBasemapId(parsed.basemapId);
+    if (parsed.inspectTarget) useInspectStore.getState().setTarget(parsed.inspectTarget);
+  }, []);
 
   const refreshTemporalLayers = useCallback(
     async (params: TemporalQueryParams, signal?: AbortSignal) => {
@@ -128,6 +150,57 @@ export default function App() {
       controller.abort();
     };
   }, [year, scenario, season, quantile, health, refreshTemporalLayers]);
+
+  // Reactive point/regional climate inspection whenever target or timeline state changes
+  useEffect(() => {
+    if (!inspectTarget || !health) return;
+    const controller = new AbortController();
+    setInspectLoading(true);
+
+    const timeoutId = window.setTimeout(() => {
+      inspectLocation(
+        {
+          latitude: inspectTarget.latitude,
+          longitude: inspectTarget.longitude,
+          elevation_m: inspectTarget.elevationM,
+          year,
+          scenario,
+          season,
+          quantile,
+        },
+        controller.signal
+      )
+        .then((result) => {
+          setInspectData(result);
+          setInspectError(null);
+        })
+        .catch((err) => {
+          if (!controller.signal.aborted) {
+            setInspectError(err instanceof Error ? err.message : "Failed to inspect location");
+          }
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) {
+            setInspectLoading(false);
+          }
+        });
+    }, 80);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+      controller.abort();
+    };
+  }, [
+    inspectTarget,
+    year,
+    scenario,
+    season,
+    quantile,
+    health,
+    setInspectData,
+    setInspectLoading,
+    setInspectError,
+  ]);
 
   const handleSyncLive = useCallback(async () => {
     setSyncingLive(true);
@@ -218,7 +291,7 @@ export default function App() {
           <MapControlsPanel onSyncLive={() => void handleSyncLive()} />
         </div>
 
-        {/* Top-Right Floating Color Ramp Legends (clears bottom Time Slider & MapLibre nav controls) */}
+        {/* Top-Right Inspector Drawer OR Floating Color Ramp Legends (zero overlap) */}
         <div className="pointer-events-none absolute right-3 top-20 z-10 flex flex-col items-end gap-2">
           {error && (
             <div
@@ -228,7 +301,16 @@ export default function App() {
               Backend API notice ({error}). Start FastAPI to stream live Austrian climate layers.
             </div>
           )}
-          <ClimateLegend />
+          {inspectTarget ? (
+            <InspectorPanel />
+          ) : (
+            <>
+              <ClimateLegend />
+              <div className="rounded-full border border-slate-700/70 bg-slate-900/80 px-3 py-1 text-[10px] text-slate-400 backdrop-blur">
+                Click anywhere in Austria to inspect 1961–2100 trends
+              </div>
+            </>
+          )}
         </div>
 
         {/* Bottom Unified Time Slider & Scenario Picker (clears left drawer & right nav controls) */}

@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
 import { DEFAULT_MAP_CONFIG } from "./data/austriaData";
+import { useInspectStore } from "./store/inspectStore";
 import { INITIAL_CLIMATE_LAYERS, useLayerStore } from "./store/layerStore";
 import { useMapStore } from "./store/mapStore";
 import { LIVE_YEAR, useTimeStore } from "./store/timeStore";
@@ -9,6 +10,10 @@ import type { HealthResponse, SourceRegistryResponse } from "./types/api";
 
 vi.mock("./components/AustriaMap3D", () => ({
   AustriaMap3D: () => <div data-testid="austria-map-3d">Mock 3D Austria Map</div>,
+}));
+
+vi.mock("./components/ClimateTrajectoryChart", () => ({
+  ClimateTrajectoryChart: () => <div data-testid="climate-trajectory-chart">Mock ECharts</div>,
 }));
 
 const mockHealth: HealthResponse = {
@@ -108,6 +113,13 @@ beforeEach(() => {
     playSpeed: 1,
     catalog: null,
   });
+  useInspectStore.setState({
+    target: null,
+    data: null,
+    loading: false,
+    error: null,
+    activeMetric: "temperature_c",
+  });
 });
 
 afterEach(() => {
@@ -175,6 +187,41 @@ describe("GeoSphereAustria Unified Timeline & Scenario Engine (Steps 6 & 7)", ()
       if (url.includes("/v1/stations")) {
         return new Response(JSON.stringify(mockStations), { status: 200 });
       }
+      if (url.includes("/v1/inspect")) {
+        return new Response(
+          JSON.stringify({
+            latitude: 48.2347,
+            longitude: 13.8317,
+            elevation_m: 335,
+            location_label: "Grieskirchen",
+            bundesland: "Oberösterreich",
+            nearest_landmark_km: 0.0,
+            year: 2075,
+            time_mode: "projection",
+            scenario: "gwl_4_0",
+            season: "annual",
+            quantile: "p50",
+            snowline_0c_elevation_m: 2350,
+            kpis: [
+              {
+                id: "hot_days",
+                label: "Hot Days (>= 30 °C)",
+                baseline_1991_2020: 9.2,
+                selected_value: 34.5,
+                delta: 25.3,
+                unit: "days/yr",
+                interpretation: "Heat-stress escalation",
+              },
+            ],
+            enclosing_aquifer: null,
+            nearest_weather_station: null,
+            nearest_hydro_station: null,
+            trajectories: { temperature_c: [], spei_3m: [], precip_anomaly_pct: [] },
+            attribution: "Data: GeoSphere Austria (CC BY 4.0)",
+          }),
+          { status: 200 }
+        );
+      }
       return new Response("Not found", { status: 404 });
     });
 
@@ -201,10 +248,23 @@ describe("GeoSphereAustria Unified Timeline & Scenario Engine (Steps 6 & 7)", ()
     fireEvent.click(screen.getByRole("button", { name: /Δ Baseline/i }));
     expect(screen.getByText("Temp Δ vs 1991–2020")).toBeInTheDocument();
 
-    // Open Methodology modal
+    // Open Methodology modal and close it
     fireEvent.click(screen.getByLabelText("Scientific Methodology"));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
-    expect(screen.getByText(/Scientific Methodology & Climate Modeling/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+
+    // Search Grieskirchen -> opens Drill-Down Inspector with KPIs & ECharts fan chart
+    const searchInput = screen.getByLabelText(/Search Austrian places/i);
+    fireEvent.focus(searchInput);
+    fireEvent.change(searchInput, { target: { value: "Grieskirchen" } });
+    fireEvent.keyDown(searchInput, { key: "Enter" });
+
+    await waitFor(() => {
+      expect(screen.getByTestId("inspector-panel")).toBeInTheDocument();
+      expect(screen.getByText("Grieskirchen")).toBeInTheDocument();
+      expect(screen.getByText("Hot Days (>= 30 °C)")).toBeInTheDocument();
+    });
+    expect(screen.getByTestId("climate-trajectory-chart")).toBeInTheDocument();
   });
 
   it("stays usable in standalone map mode when backend API is offline", async () => {
