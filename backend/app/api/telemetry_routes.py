@@ -6,7 +6,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.db.repository import TelemetryRepository
-from app.ingestion.base import ConnectorRegistry, run_station_sync
+from app.ingestion.base import ConnectorRegistry
 from app.ingestion.geosphere.grids import GEOSPHERE_GRID_CATALOG
 from app.models.telemetry import (
     AggregationInterval,
@@ -19,7 +19,12 @@ from app.models.telemetry import (
     StationFeatureProperties,
     StationSeriesResponse,
 )
-from app.services.runtime import get_connector_registry, get_telemetry_repository
+from app.services.runtime import (
+    get_connector_registry,
+    get_ingestion_scheduler,
+    get_telemetry_repository,
+)
+from app.services.scheduler import IngestionScheduler
 
 telemetry_router = APIRouter(prefix="/api/v1", tags=["telemetry"])
 
@@ -135,6 +140,7 @@ def trigger_provider_sync(
     provider: str,
     repo: Annotated[TelemetryRepository, Depends(get_telemetry_repository)],
     registry: Annotated[ConnectorRegistry, Depends(get_connector_registry)],
+    scheduler: Annotated[IngestionScheduler, Depends(get_ingestion_scheduler)],
 ) -> IngestionRunStatus:
     connector = registry.get(provider)
     if connector is None:
@@ -143,17 +149,26 @@ def trigger_provider_sync(
             status_code=404,
             detail=f"Unknown ingestion provider '{provider}'. Registered: {available}",
         )
-    return run_station_sync(connector=connector, repository=repo)
+    # Use scheduler directly when default runtime matches, else wrap cleanly for overridden tests
+    if scheduler._registry is registry and scheduler._repository is repo:
+        result = scheduler.sync_provider_now(provider, force=True)
+        assert result is not None
+        return result
+    temp_scheduler = IngestionScheduler(repository=repo, registry=registry)
+    result = temp_scheduler.sync_provider_now(provider, force=True)
+    assert result is not None
+    return result
 
 
 @telemetry_router.post("/ingestion/sync-all", response_model=IngestionStatusResponse)
 def trigger_all_providers_sync(
     repo: Annotated[TelemetryRepository, Depends(get_telemetry_repository)],
     registry: Annotated[ConnectorRegistry, Depends(get_connector_registry)],
+    scheduler: Annotated[IngestionScheduler, Depends(get_ingestion_scheduler)],
 ) -> IngestionStatusResponse:
-    runs: list[IngestionRunStatus] = []
-    for provider_id in registry.list_provider_ids():
-        connector = registry.get(provider_id)
-        if connector is not None:
-            runs.append(run_station_sync(connector=connector, repository=repo))
+    if scheduler._registry is registry and scheduler._repository is repo:
+        runs = scheduler.run_cycle(force=True)
+    else:
+        temp_scheduler = IngestionScheduler(repository=repo, registry=registry)
+        runs = temp_scheduler.run_cycle(force=True)
     return IngestionStatusResponse(storage_backend=repo.backend_name, providers=runs)

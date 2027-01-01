@@ -1,0 +1,92 @@
+# Production Docker Compose Blueprint (Hetzner CPX31 / Linux VPS + Caddy Automatic TLS)
+# Launch from repository root:
+#   docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env.prod up -d --build
+
+services:
+  caddy:
+    image: caddy:2.9-alpine
+    container_name: gsa-caddy
+    restart: unless-stopped
+    depends_on:
+      - api
+      - frontend
+      - titiler
+    environment:
+      DOMAIN: ${DOMAIN:-:80}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+  postgres:
+    image: timescale/timescaledb-ha:pg16
+    container_name: gsa-postgres-prod
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-geosphere}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in deploy/.env.prod}
+      POSTGRES_DB: ${POSTGRES_DB:-geosphere_austria}
+    volumes:
+      - postgres_prod_data:/home/postgres/pgdata/data
+      - ../backend/db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-geosphere} -d ${POSTGRES_DB:-geosphere_austria}"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  titiler:
+    image: ghcr.io/developmentseed/titiler:0.21.0
+    container_name: gsa-titiler-prod
+    restart: unless-stopped
+    environment:
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
+      AWS_S3_ENDPOINT: ${S3_ENDPOINT_HOST:-}
+      AWS_HTTPS: ${S3_HTTPS:-YES}
+      AWS_VIRTUAL_HOSTING: "FALSE"
+      CPL_VSIL_CURL_ALLOWED_EXTENSIONS: ".tif,.TIF,.tiff,.vrt,.zarr"
+      GDAL_DISABLE_READDIR_ON_OPEN: "EMPTY_DIR"
+      TITILER_API_CORS_ORIGINS: ${CORS_ORIGINS:-https://localhost}
+
+  api:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    container_name: gsa-api-prod
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ENVIRONMENT: production
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-geosphere}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-geosphere_austria}
+      CORS_ORIGINS: ${CORS_ORIGINS:-https://localhost}
+      S3_ENDPOINT_URL: ${S3_ENDPOINT_URL:-}
+      S3_BUCKET: ${S3_BUCKET:-geosphere-austria}
+      BEV_TERRAIN_TILES_URL: ${BEV_TERRAIN_TILES_URL:-}
+      AUTO_SYNC_ENABLED: "true"
+      AUTO_SYNC_INTERVAL_SECONDS: ${AUTO_SYNC_INTERVAL_SECONDS:-900}
+      AUTO_SYNC_INITIAL_DELAY_SECONDS: 10
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/health')\""]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+
+  frontend:
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile.prod
+    container_name: gsa-frontend-prod
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:
+  postgres_prod_data:

@@ -14,13 +14,18 @@ from app.models.sources import (
     ServiceComponentHealth,
     SourceRegistryResponse,
 )
+from app.models.system import SystemStatusResponse
 from app.services.map_config import get_map_config
 from app.services.registry import (
     filter_data_sources,
     get_data_source_by_id,
     load_data_sources,
 )
-from app.services.runtime import get_connector_registry, get_telemetry_repository
+from app.services.runtime import (
+    get_connector_registry,
+    get_ingestion_scheduler,
+    get_telemetry_repository,
+)
 
 health_router = APIRouter(tags=["system"])
 api_v1_router = APIRouter(prefix="/api/v1", tags=["v1"])
@@ -81,3 +86,13 @@ def get_source(source_id: str) -> DataSource:
 @api_v1_router.get("/map/config", response_model=MapConfigResponse)
 def read_map_config() -> MapConfigResponse:
     return get_map_config()
+
+
+@api_v1_router.get("/system/status", response_model=SystemStatusResponse)
+def read_system_status() -> SystemStatusResponse:
+    settings = get_settings()
+    scheduler = get_ingestion_scheduler()
+    return scheduler.build_status_snapshot(
+        app_version=settings.app_version,
+        environment=settings.environment,
+    )

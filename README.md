@@ -1,47 +1,129 @@
-# GeoSphereAustria — Digital Climate Twin of Austria
+# GeoSphereAustria — 3D Digital Climate Twin of Austria
 
-An open-source, browser-based **3D Digital Climate Twin of Austria** modeling historical, live, and projected meteorological, hydrological, groundwater (*Grundwasserspiegel*), aridity (SPEI), snowline, and Alpine glacier dynamics draped over Austria's 3D topography.
+An open-source, browser-based **3D Digital Climate Twin of Austria** modeling historical (`1961–present`), live near-real-time Austrian Open Government Data, and calibrated future (`2026–2100`) meteorological, hydrological, groundwater (*Grundwasserspiegel*), aridity (SPEI), snowline, Alpine glacier, soil water retention, flood, and natural hazard dynamics draped over Austria's 3D topography.
+
+---
+
+## Core Capabilities
+
+- **3D Topographic Map of Austria** — Interactive MapLibre GL JS v6 + WebGL2 `deck.gl` 3D Alpine relief (AWS Terrarium DEM out of the box, upgradeable to BEV 10m/5m ALS-DGM via `pipelines/build_bev_terrain.py`), `basemap.at` official Austrian WMTS switcher (LiDAR Geländekarte, 30 cm Orthophoto, Dark Scientific Gray, Standard, Road/Place Overlay), vertical exaggeration control, fuzzy Austrian place search, and curated 3D Alpine viewpoints.
+- **Live Austrian Open Data Ingestion Mesh (5 Live Connectors, 19 Active CC BY 4.0 Sources)**
+  - **GeoSphere Austria Data Hub v1**: Live 10-minute TAWES weather stations (`temp_air_c`, `precip_mm`, `snow_depth_cm`, `wind_speed_ms`, `rel_humidity_pct`, `solar_radiation_wm2`) + INCA / SPARTACUS / WINFORE / SNOWGRID grid pipeline.
+  - **Federal & State Hydrography**: eHYD / BMLUK National WFS (all 9 Bundesländer), Land Oberösterreich (`hydro.ooe.gv.at` KISTERS WISKI ZRXP), Land Tirol (`hydro.tirol.gv.at` CSV with pure-Python MGI GK `EPSG:31257` → WGS84 transform), and Land Kärnten (GeoJSON), aggregated onto 14 WISA groundwater bodies (strictly blocking 2D interpolation over Alpine karst aquifers).
+- **9 GPU-Accelerated 3D Climate & Hazard Overlays**
+  1. Groundwater & WISA Aquifers + 3D Well Columns
+  2. Austrian Glaciers (GI1–GI5 historical footprints + future ELA retreat)
+  3. Air Temperature (elevation-aware Alpine lapse-rate field + Δ Baseline mode)
+  4. Precipitation (INCA/TAWES intensity + % anomaly mode)
+  5. Aridity & Drought (`SPEI-3`)
+  6. Snowpack & dynamic `0 °C` Snowline altitude
+  7. BFW eBOD Soil Water Retention (`nFK` mm) & CORINE agricultural drought vulnerability
+  8. BMLUK HORA Riverine Flood Risk Corridors (Clausius-Clapeyron heavy-precip shifts & HQ100 return-period compression)
+  9. European EAWS Winter Avalanche Danger (1–5) dynamically switching to Summer Alpine Permafrost Thaw & Rockfall stress
+- **Unified Timeline & ÖKS15 / EURO-CORDEX / APCC AAR2 Scenario Engine (`1961–2100`)** — Scrub seamlessly across Historical Archives, Live Today, and `+1.5 °C / +2.0 °C / +3.0 °C / +4.0 °C` Global Warming Level pathways across Annual/DJF/MAM/JJA/SON seasons and `P10 / P50 / P90` ensemble quantiles, with Play/Pause animation and a Scientific Methodology modal.
+- **Click-to-Inspect Regional & Point Drill-Down** — Click anywhere in Austria (or search a place) to view localized KPIs (Hot Days `≥ 30 °C`, Frost Days, Annual Precip, SPEI-3, Snowpack), nearest weather & hydro stations, enclosing WISA aquifer, an interactive Apache ECharts `1961–2100` multi-scenario fan chart (`P10–P90` uncertainty band), shareable URL permalinks, and CC BY 4.0 CSV/JSON export.
+- **Operations & Observability** — Configurable FastAPI background auto-sync scheduler with per-provider exponential circuit-breaker backoff, differentiated HTTP `Cache-Control` + `X-Response-Time-Ms` middleware, and an in-app **System Health & Live Data Freshness** modal (click the top-right `API` status badge).
+
+---
 
 ## Architecture & Specifications
-- [High-Level Specification & Data Catalog](docs/specs/high-level-spec.md)
-- [Detailed Sub-Task Specifications & 10-PR Roadmap](docs/specs/subtask-specs.md)
 
-## Tech Stack
-- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4, MapLibre GL JS v5 + deck.gl *(PR #2+)*, Apache ECharts *(PR #8)*
-- **Backend:** Python 3.12+, FastAPI, Pydantic v2, TiTiler (COG/Zarr raster tiling)
-- **Storage:** PostgreSQL 16 + PostGIS + TimescaleDB (stations & time series), MinIO / S3 (Zarr climate cubes, COGs, PMTiles, Terrain-RGB)
-
-## Quickstart (Local Development)
-
-### Option 1: Docker Compose (Full Stack)
-```bash
-cp .env.example .env
-docker compose up --build
 ```
-- **Frontend:** http://localhost:5173
-- **API & OpenAPI Docs:** http://localhost:8000/docs
-- **TiTiler:** http://localhost:8081/docs
-- **MinIO Console:** http://localhost:9001
+┌─────────────────────────────────────────────────────────────────────────┐
+│ Browser (React 19 + TypeScript + Tailwind v4 + Zustand + Apache ECharts)│
+│  MapLibre GL JS v6 (3D Terrain + basemap.at) + @deck.gl/maplibre WebGL2 │
+└───────────────────────────────┬─────────────────────────────────────────┘
+                                │ REST JSON + Cache-Control
+┌───────────────────────────────▼─────────────────────────────────────────┐
+│ FastAPI Backend (Python 3.12+ / Pydantic v2 / Async Lifespan Scheduler) │
+│  • Live Ingestion Connectors (GeoSphere, eHYD, OÖ, Tirol, Kärnten)      │
+│  • ÖKS15 / APCC AAR2 Scenario Engine, Lapse-Rate Surface, Hydro & EAWS  │
+│  • Automatic Fallback: PostgreSQL/PostGIS/TimescaleDB -> In-Memory Store│
+└──────────────┬─────────────────────────────────────────┬────────────────┘
+               │                                         │
+┌──────────────▼──────────────────┐      ┌───────────────▼────────────────┐
+│ PostgreSQL 16 + PostGIS +       │      │ MinIO / Cloudflare R2 + TiTiler│
+│ TimescaleDB (Stations & Series) │      │ (Terrain-RGB, Zarr, COG, PMTile)│
+└─────────────────────────────────┘      └────────────────────────────────┘
+```
 
-### Option 2: Run Services Directly
-**Backend:**
+- [High-Level Specification & Data Catalog](docs/specs/high-level-spec.md)
+- [Detailed Sub-Task Specifications & 10-Step Roadmap](docs/specs/subtask-specs.md)
+- [Production Deployment Blueprint (Hetzner + Caddy + R2)](deploy/DEPLOYMENT.md)
+
+---
+
+## Quickstart
+
+### Option 1: Direct Local Run (Zero-Docker, Instant Startup)
+The backend automatically falls back to an in-memory telemetry store if PostgreSQL is not running locally, so you can start exploring immediately:
+
+**Backend (Python 3.12+):**
 ```bash
 cd backend
 python -m venv .venv
-# Activate venv, then:
+# Windows PowerShell: .\.venv\Scripts\Activate.ps1  |  macOS/Linux: source .venv/bin/activate
 pip install -e ".[dev]"
 uvicorn app.main:app --reload --port 8000
 ```
 
-**Frontend:**
+**Frontend (Node 22+):**
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
 
-## Open Data Attribution
-All integrated environmental, hydrological, topographic, and climatological datasets are Austrian Open Government Data (OGD, predominantly **CC BY 4.0**) or open scientific archives. See `backend/app/data/sources.yaml` and the in-app **Data Sources & Attribution** panel for full provenance and license notices.
+Open **http://localhost:5173** and click **Sync Live** (or click the **API v0.1.0** badge → **Sync All Providers**) to pull live Austrian weather and groundwater measurements.
 
-## License
+### Option 2: Full Stack with Docker Compose (TimescaleDB + MinIO + TiTiler)
+```bash
+cp .env.example .env
+docker compose up --build
+```
+- **Frontend:** http://localhost:5173
+- **Backend API & Swagger Docs:** http://localhost:8000/docs
+- **TiTiler Raster Tiler:** http://localhost:8081/docs
+- **MinIO Console:** http://localhost:9001
+
+---
+
+## Offline Data Pipelines (`pipelines/`)
+
+| Script | Purpose |
+| :--- | :--- |
+| `pipelines/build_admin_pmtiles.py` | Build Austrian administrative boundary PMTiles (BEV VGD) |
+| `pipelines/build_hydro_pmtiles.py` | Build Austrian river network & WISA aquifer vector tiles |
+| `pipelines/ingest_geosphere_grids.py` | Pull GeoSphere INCA / SPARTACUS / WINFORE / SNOWGRID grids to Zarr/COG |
+| `pipelines/ingest_climate_scenarios.py` | Ingest CCCA ÖKS15 / EURO-CORDEX climate scenario ensembles |
+| `pipelines/build_bev_terrain.py` | Blend BEV 10m/5m ALS-DGM + Copernicus GLO-30 into Terrarium RGB tiles |
+
+---
+
+## Development, Testing & Extensibility
+
+```bash
+# Backend lint & unit tests
+cd backend
+ruff check app tests ../pipelines
+pytest -v
+
+# Frontend typecheck, lint, unit tests, and chunked production build
+cd frontend
+npm run typecheck
+npm run lint
+npm test
+npm run build
+```
+
+**Adding Future Datasets & Models:**
+1. Register provenance metadata (license, attribution, tier, resolution) in `backend/app/data/sources.yaml`.
+2. Add a `StationConnector` subclass under `backend/app/ingestion/` and register it in `backend/app/services/runtime.py`, or add a spatial/scenario layer endpoint in `backend/app/api/layer_routes.py`.
+3. Add the corresponding layer definition and `deck.gl` builder in `frontend/src/store/layerStore.ts` and `frontend/src/layers/deckLayerFactory.ts`.
+
+---
+
+## Open Data Attribution & License
+All integrated meteorological, hydrological, topographic, cryosphere, soil, and hazard datasets are Austrian Open Government Data (**CC BY 4.0**) or open scientific archives. Full attributions and links are available in `backend/app/data/sources.yaml` and the in-app **Data Sources (19)** modal.
+
 Source code is licensed under the [MIT License](LICENSE).

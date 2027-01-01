@@ -1,4 +1,9 @@
-import type { HealthResponse, MapConfigResponse, SourceRegistryResponse } from "../types/api";
+import type {
+  HealthResponse,
+  MapConfigResponse,
+  SourceRegistryResponse,
+  SystemStatusResponse,
+} from "../types/api";
 import type { InspectRequestPayload, InspectResponse } from "../types/inspect";
 import type {
   AlpineHazardCollectionResponse,
@@ -6,6 +11,7 @@ import type {
   GlacierCollectionResponse,
   GroundwaterBodyFeatureCollection,
   HoraFloodCollectionResponse,
+  IngestionRunStatus,
   IngestionStatusResponse,
   ScenariosCatalogResponse,
   SoilRetentionCollectionResponse,
@@ -39,6 +45,10 @@ function temporalSearchParams(params?: TemporalQueryParams): string {
 
 export function fetchHealth(signal?: AbortSignal): Promise<HealthResponse> {
   return fetchJson<HealthResponse>("/health", { signal });
+}
+
+export function fetchSystemStatus(signal?: AbortSignal): Promise<SystemStatusResponse> {
+  return fetchJson<SystemStatusResponse>(`${API_BASE}/v1/system/status`, { signal });
 }
 
 export function fetchSources(signal?: AbortSignal): Promise<SourceRegistryResponse> {
@@ -125,6 +135,13 @@ export function syncAllLiveProviders(): Promise<IngestionStatusResponse> {
   return fetchJson<IngestionStatusResponse>(`${API_BASE}/v1/ingestion/sync-all`, {
     method: "POST",
   });
+}
+
+export function syncSingleProvider(providerId: string): Promise<IngestionRunStatus> {
+  return fetchJson<IngestionRunStatus>(
+    `${API_BASE}/v1/ingestion/sync/${encodeURIComponent(providerId)}`,
+    { method: "POST" }
+  );
 }
 
 export function inspectLocation(
