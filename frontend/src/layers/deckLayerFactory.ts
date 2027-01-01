@@ -1,5 +1,6 @@
 import type { Layer, PickingInfo } from "@deck.gl/core";
 import { ColumnLayer, PolygonLayer, ScatterplotLayer } from "@deck.gl/layers";
+import type { InspectTarget } from "../types/inspect";
 import type {
   ClimateGridCell,
   ClimateLayerId,
@@ -32,6 +33,7 @@ export interface DeckLayerBuildInput {
   terrainExaggeration?: number;
   deltaMode?: boolean;
   isLiveMode?: boolean;
+  inspectTarget?: InspectTarget | null;
   onHover: (tooltip: MapHoverTooltipData | null) => void;
 }
 
@@ -72,6 +74,7 @@ export function buildClimateDeckLayers(input: DeckLayerBuildInput): Layer[] {
     terrainExaggeration = 0,
     deltaMode = false,
     isLiveMode = true,
+    inspectTarget = null,
     onHover,
   } = input;
   const output: Layer[] = [];
@@ -469,6 +472,28 @@ export function buildClimateDeckLayers(input: DeckLayerBuildInput): Layer[] {
         })
       );
     }
+  }
+
+  // 8. Inspected Location Glowing Pin Marker
+  if (inspectTarget) {
+    const z = Math.round((inspectTarget.elevationM ?? 400) * terrainExaggeration);
+    output.push(
+      new ScatterplotLayer<InspectTarget>({
+        id: "inspect-target-pin",
+        data: [inspectTarget],
+        pickable: false,
+        radiusUnits: "pixels",
+        getRadius: 9,
+        stroked: true,
+        lineWidthMinPixels: 3,
+        getPosition: (d) => [d.longitude, d.latitude, z],
+        getFillColor: () => [56, 189, 248, 220],
+        getLineColor: () => [255, 255, 255, 255],
+        updateTriggers: {
+          getPosition: [inspectTarget.latitude, inspectTarget.longitude, terrainExaggeration],
+        },
+      })
+    );
   }
 
   return output;

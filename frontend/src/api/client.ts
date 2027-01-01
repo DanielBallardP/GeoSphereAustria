@@ -1,4 +1,5 @@
 import type { HealthResponse, MapConfigResponse, SourceRegistryResponse } from "../types/api";
+import type { InspectRequestPayload, InspectResponse } from "../types/inspect";
 import type {
   ClimateSurfaceResponse,
   GlacierCollectionResponse,
@@ -90,5 +91,17 @@ export function fetchStations(signal?: AbortSignal): Promise<StationFeatureColle
 export function syncAllLiveProviders(): Promise<IngestionStatusResponse> {
   return fetchJson<IngestionStatusResponse>(`${API_BASE}/v1/ingestion/sync-all`, {
     method: "POST",
+  });
+}
+
+export function inspectLocation(
+  payload: InspectRequestPayload,
+  signal?: AbortSignal
+): Promise<InspectResponse> {
+  return fetchJson<InspectResponse>(`${API_BASE}/v1/inspect`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+    signal,
   });
 }
