@@ -17,50 +17,50 @@ sources:
     coverage: "Austria (live + historical archive)"
     update_cadence: "Every 10 minutes"
     target_pr: "PR #3"
-    status: planned
+    status: active
     description: "Real-time surface meteorological measurements (air temperature, precipitation, wind, humidity, snow depth, radiation)."
 
   - id: geosphere_inca
-    name: INCA Hourly Analysis & Nowcasting Grid
+    name: INCA v2 Hourly Analysis & Nowcasting Grid
     provider: GeoSphere Austria
     category: meteorology
     provenance_tier: reanalysis
     license: CC BY 4.0
     attribution: "Datenquelle: GeoSphere Austria — INCA (CC BY 4.0)"
     url: https://data.hub.geosphere.at/
-    api_endpoint: https://dataset.api.hub.geosphere.at/v1/grid/historical/inca-v1-1h-1km
+    api_endpoint: https://dataset.api.hub.geosphere.at/v1/grid/historical/inca-v2-1h-1km
     spatial_resolution: "1 km x 1 km grid"
     temporal_resolution: "1 hour"
-    coverage: "Austria (2003–live)"
+    coverage: "Austria (live + historical archive)"
     update_cadence: "Hourly"
     target_pr: "PR #3"
-    status: planned
+    status: active
     description: "High-resolution hourly meteorological spatial analysis combining TAWES stations, radar, satellite, and NWP models."
 
   - id: geosphere_spartacus
-    name: SPARTACUS Spatial Reanalysis of Climate Data
+    name: SPARTACUS v3 Spatial Reanalysis of Climate Data
     provider: GeoSphere Austria
     category: meteorology
     provenance_tier: reanalysis
     license: CC BY 4.0
-    attribution: "Datenquelle: GeoSphere Austria — SPARTACUS (CC BY 4.0)"
+    attribution: "Datenquelle: GeoSphere Austria — SPARTACUS v3 (CC BY 4.0)"
     url: https://data.hub.geosphere.at/
-    api_endpoint: https://dataset.api.hub.geosphere.at/v1/grid/historical/spartacus-v2-1d-1km
+    api_endpoint: https://dataset.api.hub.geosphere.at/v1/grid/historical/spartacus-v3-1m-1km
     spatial_resolution: "1 km x 1 km grid"
     temporal_resolution: "Daily / Monthly / Annual"
     coverage: "Austria (1961–present)"
     update_cadence: "Daily / Monthly"
     target_pr: "PR #3"
-    status: planned
-    description: "Reference historical climate reanalysis grid for temperature (Tmin, Tmax, Tmean), precipitation, and sunshine duration."
+    status: active
+    description: "Reference historical climate reanalysis grid for temperature (Tmin, Tmax, Tmean + 1991–2020 anomalies), precipitation, and sunshine duration."
 
   - id: geosphere_winfore
-    name: WINFORE Evapotranspiration & SPEI Drought Grid
+    name: WINFORE v2 Evapotranspiration & SPEI Drought Grid
     provider: GeoSphere Austria
     category: meteorology
     provenance_tier: reanalysis
     license: CC BY 4.0
-    attribution: "Datenquelle: GeoSphere Austria — WINFORE (CC BY 4.0)"
+    attribution: "Datenquelle: GeoSphere Austria — WINFORE v2 (CC BY 4.0)"
     url: https://data.hub.geosphere.at/
     api_endpoint: https://dataset.api.hub.geosphere.at/v1/grid/historical/winfore-v2-1d-1km
     spatial_resolution: "1 km x 1 km grid"
@@ -68,8 +68,8 @@ sources:
     coverage: "Austria (1961–present)"
     update_cadence: "Daily"
     target_pr: "PR #3"
-    status: planned
-    description: "Potential evapotranspiration (ET0), climatic water balance, and Standardized Precipitation Evapotranspiration Index (SPEI) powering the Aridity layer."
+    status: active
+    description: "Potential evapotranspiration (ET0), climatic water balance, and Standardized Precipitation Evapotranspiration Index (SPEI30/90/365) powering the Aridity layer."
 
   - id: geosphere_snowgrid
     name: SNOWGRID-CL v2 Snowpack & SWE
@@ -77,7 +77,7 @@ sources:
     category: cryosphere
     provenance_tier: reanalysis
     license: CC BY 4.0
-    attribution: "Datenquelle: GeoSphere Austria — SNOWGRID-CL (CC BY 4.0)"
+    attribution: "Datenquelle: GeoSphere Austria — SNOWGRID-CL v2 (CC BY 4.0)"
     url: https://data.hub.geosphere.at/
     api_endpoint: https://dataset.api.hub.geosphere.at/v1/grid/historical/snowgrid_cl-v2-1d-1km
     spatial_resolution: "1 km x 1 km grid"
@@ -85,7 +85,7 @@ sources:
     coverage: "Austria (1961–present)"
     update_cadence: "Daily"
     target_pr: "PR #3"
-    status: planned
+    status: active
     description: "Spatial snow depth and Snow Water Equivalent (SWE) across Austria for snowline and hydrological meltwater modeling."
 
   - id: geosphere_histalp

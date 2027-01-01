@@ -20,6 +20,7 @@ from app.services.registry import (
     get_data_source_by_id,
     load_data_sources,
 )
+from app.services.runtime import get_connector_registry, get_telemetry_repository
 
 health_router = APIRouter(tags=["system"])
 api_v1_router = APIRouter(prefix="/api/v1", tags=["v1"])
@@ -29,6 +30,8 @@ api_v1_router = APIRouter(prefix="/api/v1", tags=["v1"])
 def get_health() -> HealthResponse:
     settings = get_settings()
     registry_count = len(load_data_sources())
+    repo = get_telemetry_repository()
+    connectors = get_connector_registry().list_provider_ids()
     return HealthResponse(
         status="ok",
         version=settings.app_version,
@@ -41,14 +44,17 @@ def get_health() -> HealthResponse:
                 detail=f"{registry_count} Austrian open data sources loaded",
             ),
             ServiceComponentHealth(
-                name="database",
-                status="configured",
-                detail="PostgreSQL + PostGIS + TimescaleDB (migrations start in PR #3)",
+                name="telemetry_storage",
+                status="ok",
+                detail=(
+                    f"Active backend: {repo.backend_name} "
+                    f"(connectors: {', '.join(connectors)})"
+                ),
             ),
             ServiceComponentHealth(
                 name="object_storage",
                 status="configured",
-                detail=f"S3/MinIO bucket '{settings.s3_bucket}' (Zarr/COG/PMTiles start in PR #2)",
+                detail=f"S3/MinIO bucket '{settings.s3_bucket}' (Zarr/COG/PMTiles)",
             ),
         ],
     )
