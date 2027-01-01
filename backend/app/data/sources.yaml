@@ -1,0 +1,310 @@
+# Authoritative Open Data Source & Attribution Registry for GeoSphereAustria
+# Every dataset displayed in the Digital Climate Twin must be registered here so
+# license compliance (primarily CC BY 4.0 / OGD Austria) and provenance are automatic.
+
+sources:
+  - id: geosphere_tawes
+    name: TAWES Automated Weather Station Network
+    provider: GeoSphere Austria
+    category: meteorology
+    provenance_tier: observed
+    license: CC BY 4.0
+    attribution: "Datenquelle: GeoSphere Austria — data.hub.geosphere.at (CC BY 4.0)"
+    url: https://data.hub.geosphere.at/
+    api_endpoint: https://dataset.api.hub.geosphere.at/v1/station/current/tawes-v1-10min
+    spatial_resolution: "~280 stations nationwide"
+    temporal_resolution: "10 minutes"
+    coverage: "Austria (live + historical archive)"
+    update_cadence: "Every 10 minutes"
+    target_pr: "PR #3"
+    status: planned
+    description: "Real-time surface meteorological measurements (air temperature, precipitation, wind, humidity, snow depth, radiation)."
+
+  - id: geosphere_inca
+    name: INCA Hourly Analysis & Nowcasting Grid
+    provider: GeoSphere Austria
+    category: meteorology
+    provenance_tier: reanalysis
+    license: CC BY 4.0
+    attribution: "Datenquelle: GeoSphere Austria — INCA (CC BY 4.0)"
+    url: https://data.hub.geosphere.at/
+    api_endpoint: https://dataset.api.hub.geosphere.at/v1/grid/historical/inca-v1-1h-1km
+    spatial_resolution: "1 km x 1 km grid"
+    temporal_resolution: "1 hour"
+    coverage: "Austria (2003–live)"
+    update_cadence: "Hourly"
+    target_pr: "PR #3"
+    status: planned
+    description: "High-resolution hourly meteorological spatial analysis combining TAWES stations, radar, satellite, and NWP models."
+
+  - id: geosphere_spartacus
+    name: SPARTACUS Spatial Reanalysis of Climate Data
+    provider: GeoSphere Austria
+    category: meteorology
+    provenance_tier: reanalysis
+    license: CC BY 4.0
+    attribution: "Datenquelle: GeoSphere Austria — SPARTACUS (CC BY 4.0)"
+    url: https://data.hub.geosphere.at/
+    api_endpoint: https://dataset.api.hub.geosphere.at/v1/grid/historical/spartacus-v2-1d-1km
+    spatial_resolution: "1 km x 1 km grid"
+    temporal_resolution: "Daily / Monthly / Annual"
+    coverage: "Austria (1961–present)"
+    update_cadence: "Daily / Monthly"
+    target_pr: "PR #3"
+    status: planned
+    description: "Reference historical climate reanalysis grid for temperature (Tmin, Tmax, Tmean), precipitation, and sunshine duration."
+
+  - id: geosphere_winfore
+    name: WINFORE Evapotranspiration & SPEI Drought Grid
+    provider: GeoSphere Austria
+    category: meteorology
+    provenance_tier: reanalysis
+    license: CC BY 4.0
+    attribution: "Datenquelle: GeoSphere Austria — WINFORE (CC BY 4.0)"
+    url: https://data.hub.geosphere.at/
+    api_endpoint: https://dataset.api.hub.geosphere.at/v1/grid/historical/winfore-v2-1d-1km
+    spatial_resolution: "1 km x 1 km grid"
+    temporal_resolution: "Daily / Monthly"
+    coverage: "Austria (1961–present)"
+    update_cadence: "Daily"
+    target_pr: "PR #3"
+    status: planned
+    description: "Potential evapotranspiration (ET0), climatic water balance, and Standardized Precipitation Evapotranspiration Index (SPEI) powering the Aridity layer."
+
+  - id: geosphere_snowgrid
+    name: SNOWGRID-CL v2 Snowpack & SWE
+    provider: GeoSphere Austria
+    category: cryosphere
+    provenance_tier: reanalysis
+    license: CC BY 4.0
+    attribution: "Datenquelle: GeoSphere Austria — SNOWGRID-CL (CC BY 4.0)"
+    url: https://data.hub.geosphere.at/
+    api_endpoint: https://dataset.api.hub.geosphere.at/v1/grid/historical/snowgrid_cl-v2-1d-1km
+    spatial_resolution: "1 km x 1 km grid"
+    temporal_resolution: "Daily"
+    coverage: "Austria (1961–present)"
+    update_cadence: "Daily"
+    target_pr: "PR #3"
+    status: planned
+    description: "Spatial snow depth and Snow Water Equivalent (SWE) across Austria for snowline and hydrological meltwater modeling."
+
+  - id: geosphere_histalp
+    name: HISTALP Greater Alpine Historical Time Series
+    provider: GeoSphere Austria
+    category: meteorology
+    provenance_tier: observed
+    license: CC BY 4.0
+    attribution: "Datenquelle: GeoSphere Austria — HISTALP (CC BY 4.0)"
+    url: https://www.zamg.ac.at/histalp/
+    api_endpoint: https://dataset.api.hub.geosphere.at/v1/datasets
+    spatial_resolution: "Alpine subregions & homogenized stations"
+    temporal_resolution: "Monthly / Annual"
+    coverage: "Greater Alpine Region (1760–present)"
+    update_cadence: "Monthly"
+    target_pr: "PR #6"
+    status: planned
+    description: "Centennial homogenized Alpine climate records providing deep historical context for warming and precipitation trends."
+
+  - id: ehyd_national
+    name: eHYD Hydrographic Monitoring Network & Archives
+    provider: BMLUK & Hydrographischer Dienst Österreich
+    category: hydrography
+    provenance_tier: observed
+    license: CC BY 4.0
+    attribution: "Datenquelle: BMLUK / Hydrographischer Dienst Österreich — ehyd.gv.at (CC BY 4.0)"
+    url: https://ehyd.gv.at/
+    api_endpoint: https://www.data.gv.at/
+    spatial_resolution: "~3,500+ groundwater, gauge & precipitation stations"
+    temporal_resolution: "Hourly / Daily / Monthly archives"
+    coverage: "Austria nationwide"
+    update_cadence: "Hourly (live) / Annual (validated yearbooks)"
+    target_pr: "PR #4"
+    status: planned
+    description: "Canonical national HZB station registry, historical groundwater baselines, and national live gauge & groundwater feeds."
+
+  - id: wisa_groundwater_bodies
+    name: WISA Groundwater Bodies & River Catchments
+    provider: Umweltbundesamt / BMLUK
+    category: hydrography
+    provenance_tier: reference_geodata
+    license: CC BY 4.0
+    attribution: "Datenquelle: Umweltbundesamt / WISA — wisa.umweltbundesamt.at (CC BY 4.0)"
+    url: https://wisa.umweltbundesamt.at/
+    api_endpoint: https://www.data.gv.at/
+    spatial_resolution: "Official polygon geometries (1:50,000)"
+    temporal_resolution: "Static / periodic NGP updates"
+    coverage: "Austria nationwide"
+    update_cadence: "Periodic"
+    target_pr: "PR #4"
+    status: planned
+    description: "Delineates porous valley aquifers (Porengrundwasserkörper) vs. karst/fractured Alpine systems and river catchment basins."
+
+  - id: hydro_ooe
+    name: Hydrographischer Dienst Oberösterreich (Live OGD)
+    provider: Land Oberösterreich
+    category: hydrography
+    provenance_tier: observed
+    license: CC BY 4.0
+    attribution: "Datenquelle: Land Oberösterreich — hydro.ooe.gv.at (CC BY 4.0)"
+    url: https://hydro.ooe.gv.at/
+    api_endpoint: https://www.data.gv.at/
+    spatial_resolution: "Upper Austria station network"
+    temporal_resolution: "15 minutes / 1 hour"
+    coverage: "Oberösterreich (live telemetry)"
+    update_cadence: "Every 15–60 minutes"
+    target_pr: "PR #4"
+    status: planned
+    description: "Tier-1 provincial live adapter for groundwater levels (Welser Heide, Eferdinger Becken, Machland), rivers, and precipitation."
+
+  - id: hydro_tirol
+    name: Hydrographischer Dienst Tirol (Live OGD)
+    provider: Land Tirol
+    category: hydrography
+    provenance_tier: observed
+    license: CC BY 4.0
+    attribution: "Datenquelle: Land Tirol — hydro.tirol.gv.at (CC BY 4.0)"
+    url: https://hydro.tirol.gv.at/
+    api_endpoint: https://www.data.gv.at/
+    spatial_resolution: "Tyrol Alpine station network"
+    temporal_resolution: "15 minutes (gauges) / 1 hour (groundwater)"
+    coverage: "Tirol (live telemetry)"
+    update_cadence: "Every 15–60 minutes"
+    target_pr: "PR #4"
+    status: planned
+    description: "Real-time Alpine stream discharge, meltwater hydrology, and valley groundwater wells."
+
+  - id: hydro_kaernten
+    name: Hydrographischer Dienst Kärnten (Live OGD)
+    provider: Land Kärnten
+    category: hydrography
+    provenance_tier: observed
+    license: CC BY 4.0
+    attribution: "Datenquelle: Land Kärnten — data.gv.at (CC BY 4.0)"
+    url: https://www.data.gv.at/
+    api_endpoint: https://www.data.gv.at/
+    spatial_resolution: "Carinthia station network"
+    temporal_resolution: "Rolling 24h JSON/GeoJSON"
+    coverage: "Kärnten (live telemetry)"
+    update_cadence: "Hourly"
+    target_pr: "PR #4"
+    status: planned
+    description: "Southern Alpine rivers, lakes, springs, precipitation, and groundwater monitoring feeds."
+
+  - id: basemap_at
+    name: basemap.at Official Austrian Cartography & LiDAR Relief
+    provider: geoland.at (9 Bundesländer & BEV)
+    category: topography
+    provenance_tier: reference_geodata
+    license: CC BY 4.0
+    attribution: "Grundkarte: basemap.at (CC BY 4.0)"
+    url: https://www.basemap.at/
+    api_endpoint: https://mapsneu.wien.gv.at/basemap/1.0.0/WMTSCapabilities.xml
+    spatial_resolution: "30 cm orthophoto / 1 m LiDAR hillshade"
+    temporal_resolution: "Annual updates"
+    coverage: "Austria nationwide"
+    update_cadence: "Annual"
+    target_pr: "PR #2"
+    status: planned
+    description: "Official WMTS & Vector basemap layers including bmaporthofoto30cm, bmapgelaende (1 m LiDAR hillshade), and bmapgrau."
+
+  - id: bev_als_dgm
+    name: BEV Digitales Geländemodell (ALS-DGM) & Verwaltungsgrenzen
+    provider: Bundesamt für Eich- und Vermessungswesen (BEV)
+    category: topography
+    provenance_tier: reference_geodata
+    license: CC BY 4.0
+    attribution: "Datenquelle: BEV — data.bev.gv.at (CC BY 4.0)"
+    url: https://data.bev.gv.at/
+    api_endpoint: https://data.bev.gv.at/
+    spatial_resolution: "1 m / 5 m / 10 m DGM & VGD boundaries"
+    temporal_resolution: "Periodic updates"
+    coverage: "Austria nationwide"
+    update_cadence: "Periodic"
+    target_pr: "PR #2 / PR #9"
+    status: planned
+    description: "Authoritative Austrian Airborne Laser Scanning elevation model and administrative boundaries (Bundesländer, Bezirke, Gemeinden)."
+
+  - id: austrian_glacier_inventory_gi5
+    name: Austrian Glacier Inventory (GI1–GI5)
+    provider: ÖAW / University of Innsbruck (PANGAEA)
+    category: cryosphere
+    provenance_tier: observed
+    license: CC BY 4.0
+    attribution: "Datenquelle: Austrian Glacier Inventory GI1–GI5 (ÖAW / Univ. Innsbruck, PANGAEA, CC BY 4.0)"
+    url: https://www.pangaea.de/
+    api_endpoint: null
+    spatial_resolution: "High-res vector polygons across 20 Alpine subregions"
+    temporal_resolution: "Multi-temporal epochs (1969, 1998, 2006, 2015, 2021–2023)"
+    coverage: "Austrian Alps"
+    update_cadence: "Multi-year epochs"
+    target_pr: "PR #5"
+    status: planned
+    description: "Empirical multi-decade glacier outlines tracking recession, fragmentation, and baseline geometry for Alpine melt modeling."
+
+  - id: bfw_ebod
+    name: eBOD Digital Soil Map & Water Retention
+    provider: BFW (Bundesforschungszentrum für Wald)
+    category: soil_landcover
+    provenance_tier: reference_geodata
+    license: CC BY 4.0
+    attribution: "Datenquelle: BFW — bodenkarte.at / data.gv.at (CC BY 4.0)"
+    url: https://bodenkarte.at/
+    api_endpoint: https://www.data.gv.at/
+    spatial_resolution: "Agricultural & forest soil mapping polygons"
+    temporal_resolution: "Static reference"
+    coverage: "Austria nationwide"
+    update_cadence: "Periodic"
+    target_pr: "PR #9"
+    status: planned
+    description: "Soil permeability and usable field capacity (nutzbare Feldkapazität) used to refine agricultural aridity and drought vulnerability."
+
+  - id: bev_corine_landcover
+    name: BEV 20 cm Land Cover & CORINE Land Cover
+    provider: BEV & Umweltbundesamt
+    category: soil_landcover
+    provenance_tier: reference_geodata
+    license: CC BY 4.0
+    attribution: "Datenquelle: BEV / Umweltbundesamt — CORINE & Landbedeckung (CC BY 4.0)"
+    url: https://www.data.gv.at/
+    api_endpoint: https://www.data.gv.at/
+    spatial_resolution: "20 cm COG (BEV) / Level-3 vector (CLC)"
+    temporal_resolution: "Periodic updates"
+    coverage: "Austria nationwide"
+    update_cadence: "Multi-year"
+    target_pr: "PR #9"
+    status: planned
+    description: "Surface land cover classes (vegetation, forest, impervious urban surfaces, bare Alpine rock, water bodies)."
+
+  - id: ccca_oeks15_aar2
+    name: ÖKS15 / EURO-CORDEX Climate Scenarios & APCC AAR2 Calibration
+    provider: CCCA Data Centre, GeoSphere Austria & APCC
+    category: climate_scenarios
+    provenance_tier: projection_ensemble
+    license: CC BY 4.0
+    attribution: "Datenquelle: CCCA Data Centre / GeoSphere Austria — ÖKS15 & APCC AAR2 (CC BY 4.0)"
+    url: https://data.ccca.ac.at/
+    api_endpoint: https://www.klimaszenarien.at/
+    spatial_resolution: "1 km x 1 km bias-corrected Austria grid"
+    temporal_resolution: "Seasonal / Annual / 20-year GWL windows (1971–2100)"
+    coverage: "Austria nationwide"
+    update_cadence: "Static scientific ensemble"
+    target_pr: "PR #7"
+    status: planned
+    description: "13-model bias-corrected EURO-CORDEX ensemble calibrated to Global Warming Levels (+1.5°C to +4.0°C) with P10–P50–P90 spread."
+
+  - id: hora_eaws_hazards
+    name: HORA Flood/Climate Hazards & EAWS Avalanche Bulletins
+    provider: BMLUK / GeoSphere Austria / EAWS Regional Services
+    category: hazards
+    provenance_tier: modeled_impact
+    license: CC BY 4.0
+    attribution: "Datenquelle: HORA (hora.gv.at) & EAWS Lawinenwarndienste (CC BY 4.0)"
+    url: https://www.hora.gv.at/
+    api_endpoint: https://www.hora.gv.at/
+    spatial_resolution: "Hazard polygons & Alpine warning regions"
+    temporal_resolution: "Static HQ zones / Daily winter avalanche bulletins"
+    coverage: "Austria nationwide"
+    update_cadence: "Daily (EAWS) / Periodic (HORA)"
+    target_pr: "PR #9"
+    status: planned
+    description: "Fluvial flood risk zones (HQ30/100/300), heat hazard indices, and seasonal Alpine avalanche warning overlays."
