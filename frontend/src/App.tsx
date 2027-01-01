@@ -22,6 +22,7 @@ import { MapControlsPanel } from "./components/MapControlsPanel";
 import { MapHoverTooltip } from "./components/MapHoverTooltip";
 import { MethodologyModal } from "./components/MethodologyModal";
 import { PlaceSearchBar } from "./components/PlaceSearchBar";
+import { SystemStatusModal } from "./components/SystemStatusModal";
 import { TelemetryBar } from "./components/TelemetryBar";
 import { TimeSliderBar } from "./components/TimeSliderBar";
 import { useInspectStore } from "./store/inspectStore";
@@ -39,6 +40,7 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [methodologyOpen, setMethodologyOpen] = useState(false);
+  const [statusModalOpen, setStatusModalOpen] = useState(false);
 
   const setMapConfig = useMapStore((s) => s.setMapConfig);
 
@@ -51,6 +53,7 @@ export default function App() {
   const setStations = useLayerStore((s) => s.setStations);
   const setIngestionStatus = useLayerStore((s) => s.setIngestionStatus);
   const setSyncingLive = useLayerStore((s) => s.setSyncingLive);
+  const syncingLive = useLayerStore((s) => s.syncingLive);
 
   const year = useTimeStore((s) => s.year);
   const scenario = useTimeStore((s) => s.scenario);
@@ -244,6 +247,18 @@ export default function App() {
     }
   }, [refreshTemporalLayers, setIngestionStatus, setStations, setSyncingLive]);
 
+  const handleProviderSynced = useCallback(async () => {
+    const stationData = await fetchStations();
+    setStations(stationData);
+    const ts = useTimeStore.getState();
+    await refreshTemporalLayers({
+      year: ts.year,
+      scenario: ts.scenario,
+      season: ts.season,
+      quantile: ts.quantile,
+    });
+  }, [refreshTemporalLayers, setStations]);
+
   return (
     <div className="relative flex h-screen w-screen flex-col overflow-hidden bg-slate-950 text-slate-100">
       {/* Full-bleed 3D Austrian Terrain + deck.gl GPU Climate Viewport */}
@@ -269,9 +284,12 @@ export default function App() {
           </div>
 
           <div className="pointer-events-auto flex items-center gap-2 rounded-2xl border border-slate-700/80 bg-slate-900/90 px-3 py-1.5 shadow-xl backdrop-blur-md">
-            <span
+            <button
+              type="button"
               data-testid="health-badge"
-              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
+              onClick={() => setStatusModalOpen(true)}
+              title="Inspect system health & live ingestion freshness"
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition hover:brightness-110 ${
                 health?.status === "ok"
                   ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-300"
                   : error
@@ -293,7 +311,7 @@ export default function App() {
                 : health?.status === "ok"
                   ? `API v${health.version}`
                   : "Standalone Map"}
-            </span>
+            </button>
 
             <button
               type="button"
@@ -343,6 +361,13 @@ export default function App() {
 
       <MapHoverTooltip />
       <MethodologyModal open={methodologyOpen} onClose={() => setMethodologyOpen(false)} />
+      <SystemStatusModal
+        open={statusModalOpen}
+        onClose={() => setStatusModalOpen(false)}
+        onSyncAll={handleSyncLive}
+        onProviderSynced={handleProviderSynced}
+        syncingAll={syncingLive}
+      />
       <AttributionModal open={modalOpen} onClose={() => setModalOpen(false)} sources={sources} />
     </div>
   );

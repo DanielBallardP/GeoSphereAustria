@@ -13,6 +13,30 @@ export default defineConfig({
   worker: {
     format: "es",
   },
+  build: {
+    chunkSizeWarningLimit: 1100,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes("node_modules")) return undefined;
+          if (id.includes("maplibre-gl")) return "vendor-maplibre";
+          if (
+            id.includes("@deck.gl") ||
+            id.includes("@luma.gl") ||
+            id.includes("@loaders.gl") ||
+            id.includes("@math.gl") ||
+            id.includes("apache-arrow")
+          ) {
+            return "vendor-deckgl";
+          }
+          if (id.includes("echarts") || id.includes("zrender")) return "vendor-echarts";
+          if (id.includes("lucide-react")) return "vendor-ui";
+          if (id.includes("react") || id.includes("zustand")) return "vendor-react";
+          return undefined;
+        },
+      },
+    },
+  },
   server: {
     port: 5173,
     proxy: {

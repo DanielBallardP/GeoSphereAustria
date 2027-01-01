@@ -1,3 +1,6 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -6,6 +9,18 @@ from app.api.layer_routes import layer_router
 from app.api.routes import api_v1_router, health_router
 from app.api.telemetry_routes import telemetry_router
 from app.config import get_settings
+from app.middleware.caching import HttpCacheAndTimingMiddleware
+from app.services.runtime import get_ingestion_scheduler
+
+
+@asynccontextmanager
+async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    scheduler = get_ingestion_scheduler()
+    await scheduler.start()
+    try:
+        yield
+    finally:
+        await scheduler.stop()
 
 
 def create_app() -> FastAPI:
@@ -17,8 +32,10 @@ def create_app() -> FastAPI:
             "Backend API for the GeoSphereAustria 3D Digital Climate Twin of Austria. "
             "Exposes open data provenance, telemetry, and climate extrapolation services."
         ),
+        lifespan=_lifespan,
     )
 
+    app.add_middleware(HttpCacheAndTimingMiddleware)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,

@@ -233,6 +233,38 @@ describe("GeoSphereAustria Unified Timeline & Scenario Engine (Steps 6 & 7)", ()
       if (url.includes("/v1/stations")) {
         return new Response(JSON.stringify(mockStations), { status: 200 });
       }
+      if (url.includes("/v1/system/status")) {
+        return new Response(
+          JSON.stringify({
+            status: "ok",
+            app_version: "0.1.0",
+            environment: "test",
+            uptime_seconds: 42.5,
+            storage_backend: "in_memory",
+            auto_sync_enabled: false,
+            auto_sync_interval_seconds: 900,
+            next_scheduled_sync_at: null,
+            total_stations: 12,
+            total_active_sources: 19,
+            providers: [
+              {
+                provider_id: "geosphere_tawes",
+                display_name: "GeoSphere Austria TAWES",
+                cadence: "Every 10 min",
+                status: "healthy",
+                stations_upserted: 288,
+                observations_upserted: 1961,
+                last_sync_at: "2027-01-01T21:00:00Z",
+                latest_observation_at: "2027-01-01T21:00:00Z",
+                consecutive_failures: 0,
+                circuit_open_until: null,
+                error_message: null,
+              },
+            ],
+          }),
+          { status: 200 }
+        );
+      }
       if (url.includes("/v1/inspect")) {
         return new Response(
           JSON.stringify({
@@ -297,6 +329,14 @@ describe("GeoSphereAustria Unified Timeline & Scenario Engine (Steps 6 & 7)", ()
     // Open Methodology modal and close it
     fireEvent.click(screen.getByLabelText("Scientific Methodology"));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+
+    // Open System Health & Data Freshness modal via API badge
+    fireEvent.click(screen.getByTestId("health-badge"));
+    await waitFor(() => {
+      expect(screen.getByText("GeoSphere Austria TAWES")).toBeInTheDocument();
+      expect(screen.getByText("19/19")).toBeInTheDocument();
+    });
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
 
     // Search Grieskirchen -> opens Drill-Down Inspector with KPIs & ECharts fan chart

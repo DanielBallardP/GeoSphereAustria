@@ -15,6 +15,7 @@ from app.ingestion.hydro.ehyd import EhydNationalConnector
 from app.ingestion.hydro.kaernten import HydroKaerntenConnector
 from app.ingestion.hydro.ooe import HydroOoeConnector
 from app.ingestion.hydro.tirol import HydroTirolConnector
+from app.services.scheduler import IngestionScheduler
 
 logger = logging.getLogger(__name__)
 
@@ -44,3 +45,16 @@ def get_connector_registry() -> ConnectorRegistry:
     registry.register(HydroTirolConnector())
     registry.register(HydroKaerntenConnector())
     return registry
+
+
+@lru_cache
+def get_ingestion_scheduler() -> IngestionScheduler:
+    settings = get_settings()
+    return IngestionScheduler(
+        repository=get_telemetry_repository(),
+        registry=get_connector_registry(),
+        enabled=settings.auto_sync_enabled,
+        interval_seconds=settings.auto_sync_interval_seconds,
+        initial_delay_seconds=settings.auto_sync_initial_delay_seconds,
+        failure_threshold=settings.scheduler_circuit_breaker_threshold,
+    )

@@ -14,6 +14,10 @@ class Settings(BaseSettings):
     s3_endpoint_url: str = "http://localhost:9000"
     s3_bucket: str = "geosphere-austria"
     bev_terrain_tiles_url: str | None = None
+    auto_sync_enabled: bool = False
+    auto_sync_interval_seconds: int = 900
+    auto_sync_initial_delay_seconds: int = 5
+    scheduler_circuit_breaker_threshold: int = 3
 
     @property
     def cors_origin_list(self) -> list[str]:

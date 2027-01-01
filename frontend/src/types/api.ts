@@ -54,6 +54,36 @@ export interface HealthResponse {
   components: ServiceComponentHealth[];
 }
 
+export type ProviderHealthState = "idle" | "healthy" | "degraded" | "circuit_open";
+
+export interface ProviderOperationalStatus {
+  provider_id: string;
+  display_name: string;
+  cadence: string;
+  status: ProviderHealthState;
+  stations_upserted: number;
+  observations_upserted: number;
+  last_sync_at: string | null;
+  latest_observation_at: string | null;
+  consecutive_failures: number;
+  circuit_open_until: string | null;
+  error_message: string | null;
+}
+
+export interface SystemStatusResponse {
+  status: string;
+  app_version: string;
+  environment: string;
+  uptime_seconds: number;
+  storage_backend: string;
+  auto_sync_enabled: boolean;
+  auto_sync_interval_seconds: number;
+  next_scheduled_sync_at: string | null;
+  total_stations: number;
+  total_active_sources: number;
+  providers: ProviderOperationalStatus[];
+}
+
 export interface CameraConfig {
   longitude: number;
   latitude: number;
