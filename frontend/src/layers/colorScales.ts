@@ -42,6 +42,49 @@ export function temperatureColor(tempC: number, alpha = 0.65): RgbaColor {
   return [...stops[stops.length - 1][1], Math.round(alpha * 255)];
 }
 
+/** Diverging temperature anomaly ramp (°C vs 1991–2020): -3°C (blue) -> 0°C (neutral) -> +6°C (crimson). */
+export function temperatureAnomalyColor(deltaC: number, alpha = 0.72): RgbaColor {
+  const stops: Array<[number, [number, number, number]]> = [
+    [-3.0, [30, 64, 175]],
+    [-1.0, [56, 189, 248]],
+    [0.0, [226, 232, 240]],
+    [1.5, [251, 191, 36]],
+    [3.5, [249, 115, 22]],
+    [6.0, [190, 18, 60]],
+  ];
+  const scaledAlpha = Math.abs(deltaC) < 0.25 ? alpha * 0.35 : alpha;
+  if (deltaC <= stops[0][0]) return [...stops[0][1], Math.round(scaledAlpha * 255)];
+  for (let i = 0; i < stops.length - 1; i++) {
+    const [t0, c0] = stops[i];
+    const [t1, c1] = stops[i + 1];
+    if (deltaC <= t1) {
+      return lerpColor(c0, c1, (deltaC - t0) / (t1 - t0), scaledAlpha);
+    }
+  }
+  return [...stops[stops.length - 1][1], Math.round(scaledAlpha * 255)];
+}
+
+/** Diverging precipitation anomaly ramp (% vs 1991–2020): -40% (dry brown) -> 0% -> +40% (wet cobalt). */
+export function precipAnomalyColor(deltaPct: number, alpha = 0.74): RgbaColor {
+  const stops: Array<[number, [number, number, number]]> = [
+    [-40, [154, 52, 18]],
+    [-15, [217, 119, 6]],
+    [0, [226, 232, 240]],
+    [15, [20, 184, 166]],
+    [40, [37, 99, 235]],
+  ];
+  const scaledAlpha = Math.abs(deltaPct) < 3 ? alpha * 0.3 : alpha;
+  if (deltaPct <= stops[0][0]) return [...stops[0][1], Math.round(scaledAlpha * 255)];
+  for (let i = 0; i < stops.length - 1; i++) {
+    const [v0, c0] = stops[i];
+    const [v1, c1] = stops[i + 1];
+    if (deltaPct <= v1) {
+      return lerpColor(c0, c1, (deltaPct - v0) / (v1 - v0), scaledAlpha);
+    }
+  }
+  return [...stops[stops.length - 1][1], Math.round(scaledAlpha * 255)];
+}
+
 /** Precipitation intensity ramp (mm): dry transparent -> cyan -> cobalt -> deep violet. */
 export function precipitationColor(mm: number, alpha = 0.72): RgbaColor {
   if (mm < 0.2) return [15, 23, 42, 0];

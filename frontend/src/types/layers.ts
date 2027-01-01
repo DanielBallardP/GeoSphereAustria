@@ -16,6 +16,49 @@ export type GroundwaterStatusClass =
   | "very_high"
   | "unknown";
 
+export type TimeMode = "historical" | "live" | "projection";
+export type ClimateScenarioId = "gwl_1_5" | "gwl_2_0" | "gwl_3_0" | "gwl_4_0";
+export type SeasonId = "annual" | "winter" | "spring" | "summer" | "autumn";
+export type EnsembleQuantile = "p10" | "p50" | "p90";
+
+export interface TemporalQueryParams {
+  year: number;
+  scenario: ClimateScenarioId;
+  season: SeasonId;
+  quantile: EnsembleQuantile;
+}
+
+export interface ClimateScenarioDefinition {
+  id: ClimateScenarioId;
+  name: string;
+  short_label: string;
+  global_warming_2100_c: number;
+  austria_warming_2100_vs_preindustrial_c: number;
+  austria_delta_2100_vs_1991_2020_c: number;
+  pathway_reference: string;
+  color_hex: string;
+  description: string;
+}
+
+export interface MethodologySection {
+  topic: string;
+  summary: string;
+  sources: string[];
+  caveat: string;
+}
+
+export interface ScenariosCatalogResponse {
+  reference_period: string;
+  historical_min_year: number;
+  live_year: number;
+  projection_max_year: number;
+  austria_amplification_factor: number;
+  scenarios: ClimateScenarioDefinition[];
+  seasons: SeasonId[];
+  quantiles: EnsembleQuantile[];
+  methodology: MethodologySection[];
+}
+
 export interface ClimateGridCell {
   lon: number;
   lat: number;
@@ -23,12 +66,19 @@ export interface ClimateGridCell {
   temp_air_c: number;
   temp_anomaly_c: number;
   precip_mm: number;
+  precip_anomaly_pct: number;
   spei_3m: number;
   snow_depth_cm: number;
 }
 
 export interface ClimateSurfaceResponse {
   generated_at: string;
+  year: number;
+  time_mode: TimeMode;
+  scenario: ClimateScenarioId;
+  season: SeasonId;
+  quantile: EnsembleQuantile;
+  austria_mean_anomaly_c: number;
   provenance_tier: ProvenanceTier;
   station_sample_count: number;
   cell_size_deg: number;
@@ -104,6 +154,8 @@ export interface GroundwaterBodyFeature {
     mean_gw_level_m_asl: number | null;
     mean_anomaly_cm: number | null;
     latest_observation_at: string | null;
+    provenance_tier: string;
+    model_r2: number | null;
     stations: GroundwaterStationSummary[];
   };
 }
@@ -128,6 +180,7 @@ export interface GlacierFeature {
     bundesland: string;
     epoch_year: number;
     inventory_code: string;
+    provenance_tier: ProvenanceTier;
     area_km2: number;
     area_1969_km2: number;
     area_loss_pct: number;
@@ -140,9 +193,14 @@ export interface GlacierFeature {
 export interface GlacierCollectionResponse {
   type: "FeatureCollection";
   epoch_year: number;
+  time_mode: TimeMode;
+  scenario: ClimateScenarioId;
+  quantile: EnsembleQuantile;
   available_epochs: number[];
   total_glaciers: number;
+  vanished_count: number;
   total_area_km2: number;
+  total_area_1969_km2: number;
   features: GlacierFeature[];
 }
 

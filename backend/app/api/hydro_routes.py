@@ -17,6 +17,7 @@ from app.models.hydro import (
     HydroProviderInfo,
     HydroProvidersResponse,
 )
+from app.models.scenarios import ClimateScenarioId, EnsembleQuantile, SeasonId
 from app.services.hydro_analytics import build_groundwater_body_features
 from app.services.runtime import get_connector_registry, get_telemetry_repository
 
@@ -28,11 +29,19 @@ def list_groundwater_bodies(
     repo: Annotated[TelemetryRepository, Depends(get_telemetry_repository)],
     aquifer_type: Annotated[AquiferType | None, Query()] = None,
     bundesland: Annotated[str | None, Query()] = None,
+    year: Annotated[int | None, Query(ge=1961, le=2100)] = None,
+    scenario: Annotated[ClimateScenarioId, Query()] = ClimateScenarioId.GWL_3_0,
+    season: Annotated[SeasonId, Query()] = SeasonId.ANNUAL,
+    quantile: Annotated[EnsembleQuantile, Query()] = EnsembleQuantile.P50,
 ) -> GroundwaterBodyFeatureCollection:
     features = build_groundwater_body_features(
         repo=repo,
         aquifer_type=aquifer_type,
         bundesland=bundesland,
+        year=year,
+        scenario=scenario,
+        season=season,
+        quantile=quantile,
     )
     return GroundwaterBodyFeatureCollection(total=len(features), features=features)
 

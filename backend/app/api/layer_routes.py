@@ -5,7 +5,14 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query
 
 from app.db.repository import TelemetryRepository
+from app.modeling.scenarios import get_scenarios_catalog
 from app.models.layers import ClimateSurfaceResponse, GlacierCollectionResponse
+from app.models.scenarios import (
+    ClimateScenarioId,
+    EnsembleQuantile,
+    ScenariosCatalogResponse,
+    SeasonId,
+)
 from app.services.climate_surface import build_climate_surface
 from app.services.glaciers import get_glaciers_for_epoch
 from app.services.runtime import get_telemetry_repository
@@ -13,18 +20,40 @@ from app.services.runtime import get_telemetry_repository
 layer_router = APIRouter(prefix="/api/v1", tags=["layers"])
 
 
+@layer_router.get("/scenarios", response_model=ScenariosCatalogResponse)
+def read_scenarios_catalog() -> ScenariosCatalogResponse:
+    return get_scenarios_catalog()
+
+
 @layer_router.get("/layers/climate-surface", response_model=ClimateSurfaceResponse)
 def read_climate_surface(
     repo: Annotated[TelemetryRepository, Depends(get_telemetry_repository)],
     cell_size_deg: Annotated[float, Query(ge=0.08, le=0.35)] = 0.14,
+    year: Annotated[int | None, Query(ge=1961, le=2100)] = None,
+    scenario: Annotated[ClimateScenarioId, Query()] = ClimateScenarioId.GWL_3_0,
+    season: Annotated[SeasonId, Query()] = SeasonId.ANNUAL,
+    quantile: Annotated[EnsembleQuantile, Query()] = EnsembleQuantile.P50,
 ) -> ClimateSurfaceResponse:
-    return build_climate_surface(repo=repo, cell_size_deg=cell_size_deg)
+    return build_climate_surface(
+        repo=repo,
+        cell_size_deg=cell_size_deg,
+        year=year,
+        scenario=scenario,
+        season=season,
+        quantile=quantile,
+    )
 
 
 @layer_router.get("/cryosphere/glaciers", response_model=GlacierCollectionResponse)
 def read_glaciers(
     epoch: Annotated[
-        int, Query(description="Glacier inventory epoch (1969, 1998, 2006, 2015, 2023)")
+        int, Query(ge=1961, le=2100, description="Target year (1961–2100; GI1–GI5 & ELA future)")
     ] = 2023,
+    scenario: Annotated[ClimateScenarioId, Query()] = ClimateScenarioId.GWL_3_0,
+    quantile: Annotated[EnsembleQuantile, Query()] = EnsembleQuantile.P50,
 ) -> GlacierCollectionResponse:
-    return get_glaciers_for_epoch(epoch_year=epoch)
+    return get_glaciers_for_epoch(
+        epoch_year=epoch,
+        scenario=scenario,
+        quantile=quantile,
+    )

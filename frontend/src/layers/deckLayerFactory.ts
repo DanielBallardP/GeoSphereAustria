@@ -15,9 +15,11 @@ import type {
 } from "../types/layers";
 import {
   groundwaterStatusColor,
+  precipAnomalyColor,
   precipitationColor,
   snowDepthColor,
   speiAridityColor,
+  temperatureAnomalyColor,
   temperatureColor,
 } from "./colorScales";
 
@@ -28,6 +30,8 @@ export interface DeckLayerBuildInput {
   glaciers: GlacierCollectionResponse | null;
   stations: StationFeatureCollection | null;
   terrainExaggeration?: number;
+  deltaMode?: boolean;
+  isLiveMode?: boolean;
   onHover: (tooltip: MapHoverTooltipData | null) => void;
 }
 
@@ -51,6 +55,13 @@ function statusLabel(status: string): string {
   return status.replace("_", " ").toUpperCase();
 }
 
+function tempLayerBadge(tier: string | undefined): string {
+  if (tier === "projection_ensemble") return "ÖKS15 / AAR2";
+  if (tier === "reanalysis") return "Reanalysis";
+  if (tier === "observed") return "Observed";
+  return "Derived";
+}
+
 export function buildClimateDeckLayers(input: DeckLayerBuildInput): Layer[] {
   const {
     layers,
@@ -59,13 +70,22 @@ export function buildClimateDeckLayers(input: DeckLayerBuildInput): Layer[] {
     glaciers,
     stations,
     terrainExaggeration = 0,
+    deltaMode = false,
+    isLiveMode = true,
     onHover,
   } = input;
   const output: Layer[] = [];
   const cells = climateSurface?.cells ?? [];
   const cellSize = climateSurface?.cell_size_deg ?? 0.14;
+  const surfaceYear = climateSurface?.year ?? 2027;
+  const surfaceModeLabel =
+    climateSurface?.time_mode === "projection"
+      ? `Projected ${surfaceYear}`
+      : climateSurface?.time_mode === "historical"
+        ? `Archive ${surfaceYear}`
+        : tempLayerBadge(climateSurface?.provenance_tier);
 
-  // 1. Air Temperature & Alpine Lapse-Rate Grid + Live TAWES stations
+  // 1. Air Temperature & Alpine Lapse-Rate Grid (Absolute or Delta vs. 1991–2020)
   const tempLayer = layers.temperature;
   if (tempLayer.visible && cells.length > 0) {
     output.push(
@@ -76,9 +96,12 @@ export function buildClimateDeckLayers(input: DeckLayerBuildInput): Layer[] {
         stroked: false,
         filled: true,
         getPolygon: (d) => cellPolygon(d, cellSize, terrainExaggeration),
-        getFillColor: (d) => temperatureColor(d.temp_air_c, tempLayer.opacity * 0.72),
+        getFillColor: (d) =>
+          deltaMode
+            ? temperatureAnomalyColor(d.temp_anomaly_c, tempLayer.opacity * 0.78)
+            : temperatureColor(d.temp_air_c, tempLayer.opacity * 0.72),
         updateTriggers: {
-          getFillColor: [tempLayer.opacity],
+          getFillColor: [tempLayer.opacity, deltaMode],
           getPolygon: [terrainExaggeration],
         },
         onHover: (info: PickingInfo<ClimateGridCell>) => {
@@ -86,13 +109,13 @@ export function buildClimateDeckLayers(input: DeckLayerBuildInput): Layer[] {
           onHover({
             x: info.x,
             y: info.y,
-            title: `Alpine Temperature Field`,
+            title: deltaMode ? `Temperature Anomaly (${surfaceYear})` : `Alpine Temperature (${surfaceYear})`,
             subtitle: `${info.object.lat.toFixed(2)}°N, ${info.object.lon.toFixed(2)}°E · ~${Math.round(info.object.elevation_m)} m`,
-            badge: tempLayer.provenanceLabel,
+            badge: surfaceModeLabel,
             metrics: [
               { label: "Air Temp", value: `${info.object.temp_air_c.toFixed(1)} °C` },
               {
-                label: "vs. 1991–2020",
+                label: "Δ vs 1991–2020",
                 value: `${info.object.temp_anomaly_c >= 0 ? "+" : ""}${info.object.temp_anomaly_c.toFixed(1)} °C`,
               },
             ],
@@ -102,7 +125,7 @@ export function buildClimateDeckLayers(input: DeckLayerBuildInput): Layer[] {
     );
   }
 
-  // 2. Precipitation Grid
+  // 2. Precipitation Grid (Absolute or % Anomaly vs. 1991–2020)
   const precipLayer = layers.precipitation;
   if (precipLayer.visible && cells.length > 0) {
     output.push(
@@ -113,9 +136,12 @@ export function buildClimateDeckLayers(input: DeckLayerBuildInput): Layer[] {
         stroked: false,
         filled: true,
         getPolygon: (d) => cellPolygon(d, cellSize, terrainExaggeration),
-        getFillColor: (d) => precipitationColor(d.precip_mm, precipLayer.opacity * 0.8),
+        getFillColor: (d) =>
+          deltaMode
+            ? precipAnomalyColor(d.precip_anomaly_pct, precipLayer.opacity * 0.8)
+            : precipitationColor(d.precip_mm, precipLayer.opacity * 0.8),
         updateTriggers: {
-          getFillColor: [precipLayer.opacity],
+          getFillColor: [precipLayer.opacity, deltaMode],
           getPolygon: [terrainExaggeration],
         },
         onHover: (info: PickingInfo<ClimateGridCell>) => {
@@ -123,12 +149,17 @@ export function buildClimateDeckLayers(input: DeckLayerBuildInput): Layer[] {
           onHover({
             x: info.x,
             y: info.y,
-            title: `Precipitation Field`,
+            title: deltaMode
+              ? `Precipitation Anomaly (${surfaceYear})`
+              : `Precipitation Field (${surfaceYear})`,
             subtitle: `${info.object.lat.toFixed(2)}°N, ${info.object.lon.toFixed(2)}°E`,
-            badge: precipLayer.provenanceLabel,
+            badge: surfaceModeLabel,
             metrics: [
               { label: "Precipitation", value: `${info.object.precip_mm.toFixed(2)} mm` },
-              { label: "Elevation", value: `${Math.round(info.object.elevation_m)} m` },
+              {
+                label: "Δ vs 1991–2020",
+                value: `${info.object.precip_anomaly_pct >= 0 ? "+" : ""}${info.object.precip_anomaly_pct.toFixed(1)}%`,
+              },
             ],
           });
         },
@@ -243,28 +274,48 @@ export function buildClimateDeckLayers(input: DeckLayerBuildInput): Layer[] {
         onHover: (info: PickingInfo<GroundwaterBodyFeature>) => {
           if (!info.object) return onHover(null);
           const p = info.object.properties;
+          const badge = !p.interpolation_allowed
+            ? "Karst (No 2D Interp.)"
+            : p.provenance_tier === "modeled_impact"
+              ? `Modeled (R²=${p.model_r2 ?? "—"})`
+              : "Porous Aquifer";
           onHover({
             x: info.x,
             y: info.y,
             title: p.name,
             subtitle: `${p.bundesland} · ${p.aquifer_type.toUpperCase()} (${p.area_km2} km²)`,
-            badge: p.interpolation_allowed ? "Porous Aquifer" : "Karst (No 2D Interp.)",
+            badge,
             metrics: [
               { label: "Status", value: statusLabel(p.status_class) },
-              { label: "Live Wells", value: String(p.station_count) },
-              {
-                label: "Mean Level",
-                value: p.mean_gw_level_m_asl !== null ? `${p.mean_gw_level_m_asl} m ü. A.` : "—",
-              },
+              ...(p.mean_anomaly_cm !== null
+                ? [
+                    {
+                      label: "Level Anomaly",
+                      value: `${p.mean_anomaly_cm >= 0 ? "+" : ""}${p.mean_anomaly_cm.toFixed(0)} cm`,
+                    },
+                  ]
+                : []),
+              ...(isLiveMode
+                ? [
+                    { label: "Live Wells", value: String(p.station_count) },
+                    {
+                      label: "Mean Level",
+                      value:
+                        p.mean_gw_level_m_asl !== null ? `${p.mean_gw_level_m_asl} m ü. A.` : "—",
+                    },
+                  ]
+                : []),
             ],
           });
         },
       })
     );
 
-    const gwStations = (stations?.features ?? []).filter((f) =>
-      f.properties.parameters.includes("gw_level_m_asl")
-    );
+    const gwStations = isLiveMode
+      ? (stations?.features ?? []).filter((f) =>
+          f.properties.parameters.includes("gw_level_m_asl")
+        )
+      : [];
     if (gwStations.length > 0) {
       output.push(
         new ColumnLayer<StationFeature>({
@@ -351,8 +402,8 @@ export function buildClimateDeckLayers(input: DeckLayerBuildInput): Layer[] {
     );
   }
 
-  // 7. Live TAWES Weather Station Markers (colored by active meteorological layer)
-  if ((tempLayer.visible || precipLayer.visible) && stations?.features.length) {
+  // 7. Live TAWES Weather Station Markers (shown only in LIVE mode when Temp or Precip is active)
+  if (isLiveMode && (tempLayer.visible || precipLayer.visible) && stations?.features.length) {
     const tawesStations = stations.features.filter((f) => f.properties.provider === "geosphere_tawes");
     const colorByPrecipOnly = precipLayer.visible && !tempLayer.visible;
     if (tawesStations.length > 0) {

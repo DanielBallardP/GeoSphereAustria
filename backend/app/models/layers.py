@@ -5,6 +5,12 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
+from app.models.scenarios import (
+    ClimateScenarioId,
+    EnsembleQuantile,
+    SeasonId,
+    TimeMode,
+)
 from app.models.sources import ProvenanceTier
 
 
@@ -15,12 +21,19 @@ class ClimateGridCell(BaseModel):
     temp_air_c: float
     temp_anomaly_c: float
     precip_mm: float
+    precip_anomaly_pct: float = 0.0
     spei_3m: float
     snow_depth_cm: float
 
 
 class ClimateSurfaceResponse(BaseModel):
     generated_at: datetime
+    year: int = 2027
+    time_mode: TimeMode = TimeMode.LIVE
+    scenario: ClimateScenarioId = ClimateScenarioId.GWL_3_0
+    season: SeasonId = SeasonId.ANNUAL
+    quantile: EnsembleQuantile = EnsembleQuantile.P50
+    austria_mean_anomaly_c: float = 0.0
     provenance_tier: ProvenanceTier
     station_sample_count: int
     cell_size_deg: float
@@ -37,6 +50,7 @@ class GlacierProperties(BaseModel):
     bundesland: str
     epoch_year: int
     inventory_code: str
+    provenance_tier: ProvenanceTier = ProvenanceTier.OBSERVED
     area_km2: float
     area_1969_km2: float
     area_loss_pct: float
@@ -60,7 +74,12 @@ class GlacierFeature(BaseModel):
 class GlacierCollectionResponse(BaseModel):
     type: str = "FeatureCollection"
     epoch_year: int
+    time_mode: TimeMode = TimeMode.LIVE
+    scenario: ClimateScenarioId = ClimateScenarioId.GWL_3_0
+    quantile: EnsembleQuantile = EnsembleQuantile.P50
     available_epochs: list[int]
     total_glaciers: int
+    vanished_count: int = 0
     total_area_km2: float
+    total_area_1969_km2: float = 87.5
     features: list[GlacierFeature]
