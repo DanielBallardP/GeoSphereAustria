@@ -144,3 +144,16 @@ def trigger_provider_sync(
             detail=f"Unknown ingestion provider '{provider}'. Registered: {available}",
         )
     return run_station_sync(connector=connector, repository=repo)
+
+
+@telemetry_router.post("/ingestion/sync-all", response_model=IngestionStatusResponse)
+def trigger_all_providers_sync(
+    repo: Annotated[TelemetryRepository, Depends(get_telemetry_repository)],
+    registry: Annotated[ConnectorRegistry, Depends(get_connector_registry)],
+) -> IngestionStatusResponse:
+    runs: list[IngestionRunStatus] = []
+    for provider_id in registry.list_provider_ids():
+        connector = registry.get(provider_id)
+        if connector is not None:
+            runs.append(run_station_sync(connector=connector, repository=repo))
+    return IngestionStatusResponse(storage_backend=repo.backend_name, providers=runs)

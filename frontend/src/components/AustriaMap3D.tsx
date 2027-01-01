@@ -1,3 +1,4 @@
+import { MapboxOverlay } from "@deck.gl/mapbox";
 import {
   Map as MapLibreMap,
   NavigationControl,
@@ -7,6 +8,7 @@ import {
 } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useRef, useState } from "react";
+import { buildClimateDeckLayers } from "../layers/deckLayerFactory";
 import {
   basemapLayerId,
   BORDER_LINE_LAYER_ID,
@@ -15,16 +17,18 @@ import {
   OVERLAY_LABELS_LAYER_ID,
   TERRAIN_SOURCE_ID,
 } from "../map/styleBuilder";
+import { useLayerStore } from "../store/layerStore";
 import { useMapStore } from "../store/mapStore";
 
 interface AustriaMap3DProps {
-  /** Extension hook for PR #5+ (deck.gl MapboxOverlay & future custom layer plugins). */
+  /** Extension hook for future PRs (time-slider shaders, click-to-inspect). */
   onMapReady?: (map: MapLibreMap) => void;
 }
 
 export function AustriaMap3D({ onMapReady }: AustriaMap3DProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
+  const deckOverlayRef = useRef<MapboxOverlay | null>(null);
   const [mapLoaded, setMapLoaded] = useState(false);
 
   const mapConfig = useMapStore((s) => s.mapConfig);
@@ -35,6 +39,13 @@ export function AustriaMap3D({ onMapReady }: AustriaMap3DProps) {
   const showBorders = useMapStore((s) => s.showBorders);
   const flyToRequest = useMapStore((s) => s.flyToRequest);
   const updateTelemetry = useMapStore((s) => s.updateTelemetry);
+
+  const layers = useLayerStore((s) => s.layers);
+  const climateSurface = useLayerStore((s) => s.climateSurface);
+  const groundwaterBodies = useLayerStore((s) => s.groundwaterBodies);
+  const glaciers = useLayerStore((s) => s.glaciers);
+  const stations = useLayerStore((s) => s.stations);
+  const setHoverTooltip = useLayerStore((s) => s.setHoverTooltip);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -64,6 +75,13 @@ export function AustriaMap3D({ onMapReady }: AustriaMap3DProps) {
       ],
       attributionControl: false,
     });
+
+    const deckOverlay = new MapboxOverlay({
+      interleaved: false,
+      layers: [],
+    });
+    map.addControl(deckOverlay);
+    deckOverlayRef.current = deckOverlay;
 
     map.addControl(new NavigationControl({ visualizePitch: true }), "bottom-right");
     map.addControl(new ScaleControl({ maxWidth: 120, unit: "metric" }), "bottom-right");
@@ -116,11 +134,31 @@ export function AustriaMap3D({ onMapReady }: AustriaMap3DProps) {
 
     return () => {
       if (rafId !== null) window.cancelAnimationFrame(rafId);
+      if (deckOverlayRef.current) {
+        map.removeControl(deckOverlayRef.current);
+        deckOverlayRef.current = null;
+      }
       map.remove();
       mapRef.current = null;
       setMapLoaded(false);
     };
   }, [onMapReady, updateTelemetry]);
+
+  // Synchronize deck.gl WebGL2 climate & hydrography layers
+  useEffect(() => {
+    const overlay = deckOverlayRef.current;
+    if (!overlay || !mapLoaded) return;
+
+    const deckLayers = buildClimateDeckLayers({
+      layers,
+      climateSurface,
+      groundwaterBodies,
+      glaciers,
+      stations,
+      onHover: setHoverTooltip,
+    });
+    overlay.setProps({ layers: deckLayers });
+  }, [layers, climateSurface, groundwaterBodies, glaciers, stations, setHoverTooltip, mapLoaded]);
 
   // Reactive basemap + overlay label visibility
   useEffect(() => {
