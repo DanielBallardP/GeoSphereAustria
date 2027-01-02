@@ -27,6 +27,7 @@ from app.models.scenarios import (
 )
 from app.models.telemetry import CanonicalParameter
 from app.services.climate_surface import ALPINE_LAPSE_RATE, _idw, _idw_elev_snow
+from app.services.dem import sample_austria_elevation_m
 from app.services.regions import point_in_austria_official
 
 # Austria geographic raster envelope (WGS84): [west, south, east, north]
@@ -64,39 +65,8 @@ _PNG_CACHE_MAX = 64
 
 
 def _detailed_alpine_elevation_m(lon: float, lat: float) -> float:
-    """High-detail analytical Austrian Alpine + valley topography for 1 km raster draping."""
-    # Major Alpine massifs
-    oetztal = 2650.0 * math.exp(-(((lat - 46.88) / 0.28) ** 2 + ((lon - 10.95) / 0.72) ** 2))
-    hohe_tauern = 2850.0 * math.exp(-(((lat - 47.08) / 0.26) ** 2 + ((lon - 12.70) / 0.95) ** 2))
-    niedere_tauern = 1950.0 * math.exp(-(((lat - 47.28) / 0.26) ** 2 + ((lon - 14.15) / 0.85) ** 2))
-    dachstein = 1850.0 * math.exp(-(((lat - 47.50) / 0.20) ** 2 + ((lon - 13.65) / 0.65) ** 2))
-    karwendel = 1750.0 * math.exp(-(((lat - 47.42) / 0.18) ** 2 + ((lon - 11.45) / 0.65) ** 2))
-    silvretta = 2250.0 * math.exp(-(((lat - 46.92) / 0.22) ** 2 + ((lon - 10.05) / 0.45) ** 2))
-    hochschwab = 1550.0 * math.exp(-(((lat - 47.62) / 0.22) ** 2 + ((lon - 15.18) / 0.62) ** 2))
-    karnische = 1750.0 * math.exp(-(((lat - 46.62) / 0.16) ** 2 + ((lon - 13.10) / 0.85) ** 2))
-    muehlviertel = 580.0 * math.exp(-(((lat - 48.58) / 0.24) ** 2 + ((lon - 14.65) / 1.05) ** 2))
-
-    # Major valley incisions (Danube, Inn, Drau, Mur, Pannonian basin)
-    inn_valley = -780.0 * math.exp(
-        -(((lat - (47.22 + 0.16 * (lon - 11.0))) / 0.09) ** 2 + ((lon - 11.45) / 0.85) ** 2)
-    )
-    drau_valley = -720.0 * math.exp(-(((lat - 46.68) / 0.12) ** 2 + ((lon - 13.90) / 0.95) ** 2))
-    danube_corridor = -260.0 * math.exp(
-        -(((lat - 48.28) / 0.18) ** 2 + ((lon - 14.80) / 1.80) ** 2)
-    )
-    pannonian = -210.0 * math.exp(-(((lat - 47.92) / 0.55) ** 2 + ((lon - 16.65) / 0.85) ** 2))
-
-    raw = (
-        340.0
-        + max(oetztal, hohe_tauern, niedere_tauern, silvretta, karnische)
-        + 0.45 * max(dachstein, karwendel, hochschwab)
-        + muehlviertel
-        + inn_valley
-        + drau_valley
-        + danube_corridor
-        + pannonian
-    )
-    return max(115.0, min(3650.0, raw))
+    """Sample authentic ~1 km Austria DEM (Terrarium / SRTM / EU-DEM) for 1 km raster draping."""
+    return sample_austria_elevation_m(lon, lat)
 
 
 @lru_cache(maxsize=4)
