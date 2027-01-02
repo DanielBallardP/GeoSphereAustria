@@ -141,6 +141,26 @@ export interface AustrianPlace {
   recommendedPitch: number;
   recommendedBearing?: number;
   subtitle: string;
+  plz?: string;
+}
+
+export interface GemeindeSearchItem {
+  gkz: string;
+  name: string;
+  bundesland: string;
+  bezirk: string;
+  plz: string[];
+  primary_plz: string;
+  latitude: number;
+  longitude: number;
+  elevation_m: number;
+}
+
+export interface GemeindeSearchResponse {
+  query: string;
+  total_indexed: number;
+  total: number;
+  results: GemeindeSearchItem[];
 }
 
 export interface CameraPreset {

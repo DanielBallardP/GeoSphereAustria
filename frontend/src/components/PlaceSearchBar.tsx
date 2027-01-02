@@ -1,11 +1,12 @@
 import { Droplets, MapPin, Mountain, Search, Snowflake, Waves, X } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { searchGemeindenApi } from "../api/client";
 import { searchPlaces } from "../data/austriaData";
 import { UI_STRINGS } from "../i18n/translations";
 import { useInspectStore } from "../store/inspectStore";
 import { useMapStore } from "../store/mapStore";
 import { usePreferencesStore } from "../store/preferencesStore";
-import type { AustrianPlace, PlaceCategory } from "../types/api";
+import type { AustrianPlace, GemeindeSearchItem, PlaceCategory } from "../types/api";
 
 function CategoryIcon({ category }: { category: PlaceCategory }) {
   switch (category) {
@@ -22,17 +23,112 @@ function CategoryIcon({ category }: { category: PlaceCategory }) {
   }
 }
 
+function gemeindeToPlace(item: GemeindeSearchItem): AustrianPlace {
+  const plzDisplay =
+    item.plz.length > 2
+      ? `${item.plz[0]}–${item.plz[item.plz.length - 1]}`
+      : item.plz.join(", ");
+  return {
+    id: `gem:${item.gkz}`,
+    name: item.name,
+    bundesland: item.bundesland,
+    category: "city",
+    longitude: item.longitude,
+    latitude: item.latitude,
+    elevationM: item.elevation_m,
+    recommendedZoom: 11.4,
+    recommendedPitch: 52,
+    recommendedBearing: -6,
+    subtitle:
+      item.bezirk && item.bezirk !== item.name && item.bezirk !== item.bundesland
+        ? `Bezirk ${item.bezirk}${plzDisplay ? ` · PLZ ${plzDisplay}` : ""}`
+        : plzDisplay
+          ? `PLZ ${plzDisplay}`
+          : item.bundesland,
+    plz: item.primary_plz || undefined,
+  };
+}
+
 export function PlaceSearchBar() {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [highlightedIdx, setHighlightedIdx] = useState(0);
+  const [remoteResults, setRemoteResults] = useState<AustrianPlace[]>([]);
+  const [searchingRemote, setSearchingRemote] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const flyTo = useMapStore((s) => s.flyTo);
   const setInspectTarget = useInspectStore((s) => s.setTarget);
   const language = usePreferencesStore((s) => s.language);
   const t = UI_STRINGS[language];
 
-  const results = useMemo(() => searchPlaces(query, 8), [query]);
+  const localResults = useMemo(() => searchPlaces(query, 8), [query]);
+
+  // Query all ~2,118 Austrian Gemeinden & 4-digit PLZ codes from backend index
+  useEffect(() => {
+    const trimmed = query.trim();
+    if (trimmed.length < 2) {
+      setRemoteResults([]);
+      setSearchingRemote(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    setSearchingRemote(true);
+    const tid = window.setTimeout(() => {
+      searchGemeindenApi(trimmed, 10, controller.signal)
+        .then((res) => {
+          setRemoteResults(res.results.map(gemeindeToPlace));
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) {
+            setRemoteResults([]);
+          }
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) {
+            setSearchingRemote(false);
+          }
+        });
+    }, 90);
+
+    return () => {
+      window.clearTimeout(tid);
+      controller.abort();
+    };
+  }, [query]);
+
+  // Merge remote Gemeinde/PLZ matches with curated Alpine peaks/glaciers/aquifers cleanly
+  const results = useMemo(() => {
+    const trimmed = query.trim();
+    if (!trimmed) return localResults;
+
+    const merged: AustrianPlace[] = [];
+    const seen = new Set<string>();
+    const addUnique = (p: AustrianPlace) => {
+      const key = `${p.name.toLowerCase()}|${p.bundesland.toLowerCase()}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      merged.push(p);
+    };
+
+    if (/^\d+$/.test(trimmed)) {
+      // Pure numeric PLZ query: show official Austrian PLZ Gemeinden first
+      remoteResults.forEach(addUnique);
+      localResults.forEach(addUnique);
+    } else {
+      // Non-city curated landmarks (peaks/glaciers/aquifers) stay prominent alongside all Gemeinden
+      const nonCityLocal = localResults.filter((p) => p.category !== "city");
+      if (remoteResults.length > 0) {
+        remoteResults.slice(0, 6).forEach(addUnique);
+        nonCityLocal.slice(0, 3).forEach(addUnique);
+        remoteResults.slice(6).forEach(addUnique);
+        localResults.forEach(addUnique);
+      } else {
+        localResults.forEach(addUnique);
+      }
+    }
+    return merged.slice(0, 10);
+  }, [query, localResults, remoteResults]);
 
   function selectPlace(place: AustrianPlace) {
     flyTo(
@@ -50,7 +146,7 @@ export function PlaceSearchBar() {
       longitude: place.longitude,
       elevationM: place.elevationM,
     });
-    setQuery(place.name);
+    setQuery(place.plz ? `${place.plz} ${place.name}` : place.name);
     setOpen(false);
   }
 
@@ -63,7 +159,7 @@ export function PlaceSearchBar() {
           type="text"
           value={query}
           onFocus={() => setOpen(true)}
-          onBlur={() => setTimeout(() => setOpen(false), 150)}
+          onBlur={() => setTimeout(() => setOpen(false), 160)}
           onChange={(e) => {
             setQuery(e.target.value);
             setHighlightedIdx(0);
@@ -114,10 +210,16 @@ export function PlaceSearchBar() {
         <ul
           role="listbox"
           aria-label="Austrian place suggestions"
-          className="absolute left-0 right-0 top-full z-40 mt-1.5 max-h-72 overflow-y-auto rounded-xl border border-slate-700/80 bg-slate-900/95 p-1.5 shadow-2xl backdrop-blur"
+          className="absolute left-0 right-0 top-full z-40 mt-1.5 max-h-80 overflow-y-auto rounded-xl border border-slate-700/80 bg-slate-900/95 p-1.5 shadow-2xl backdrop-blur"
         >
           {results.length === 0 ? (
-            <li className="px-3 py-2 text-xs text-slate-400">{t.noPlacesFound}</li>
+            <li className="px-3 py-2 text-xs text-slate-400">
+              {searchingRemote
+                ? language === "de"
+                  ? "Durchsuche alle 2.118 Gemeinden & PLZ…"
+                  : "Searching all 2,118 Austrian municipalities & PLZ…"
+                : t.noPlacesFound}
+            </li>
           ) : (
             results.map((place, index) => (
               <li key={place.id} role="option" aria-selected={index === highlightedIdx}>
@@ -138,7 +240,14 @@ export function PlaceSearchBar() {
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center justify-between gap-2">
-                      <span className="truncate text-xs font-medium">{place.name}</span>
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        {place.plz && (
+                          <span className="shrink-0 rounded border border-sky-500/40 bg-sky-500/15 px-1.5 py-0.2 font-mono text-[9px] font-semibold text-sky-300">
+                            {place.plz}
+                          </span>
+                        )}
+                        <span className="truncate text-xs font-medium">{place.name}</span>
+                      </span>
                       <span className="shrink-0 font-mono text-[10px] text-slate-400">
                         {place.elevationM.toLocaleString("en-US")} m
                       </span>

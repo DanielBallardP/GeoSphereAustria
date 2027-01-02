@@ -27,6 +27,7 @@ from app.models.scenarios import (
 )
 from app.models.telemetry import CanonicalParameter
 from app.services.climate_surface import ALPINE_LAPSE_RATE, _estimate_austria_elevation_m
+from app.services.gemeinden import find_nearest_gemeinde
 from app.services.hydro_analytics import (
     AUSTRIA_GROUNDWATER_BODIES,
     build_groundwater_body_features,
@@ -117,13 +118,33 @@ def _haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
 
 
 def _reverse_geocode_austria(lat: float, lon: float) -> tuple[str, str, float]:
+    # Preserve iconic Alpine summit / glacier names when clicked directly
+    iconic_peaks = (
+        ("Großglockner / Pasterze", "Kärnten / Tirol", 47.0742, 12.6939),
+        ("Hoher Dachstein", "Oberösterreich / Steiermark", 47.4750, 13.6056),
+        ("Wildspitze / Ötztal", "Tirol", 46.8853, 10.8675),
+        ("Hoher Sonnblick", "Salzburg", 47.0542, 12.9575),
+    )
+    for name, state, p_lat, p_lon in iconic_peaks:
+        dist = _haversine_km(lat, lon, p_lat, p_lon)
+        if dist <= 3.0:
+            return name, state, round(dist, 1)
+
+    bezirk, official_state, _ = locate_admin_region(lon, lat)
+    nearest_gem = find_nearest_gemeinde(lat, lon)
+    if nearest_gem is not None:
+        rec, dist_km = nearest_gem
+        resolved_state = official_state or rec.bundesland
+        if dist_km <= 14.0:
+            label = f"{rec.name} ({rec.primary_plz})" if rec.primary_plz else rec.name
+            return label, resolved_state, dist_km
+
     best_name, best_state, best_dist = "Österreich", "Österreich", 9999.0
     for name, state, l_lat, l_lon in AUSTRIAN_LANDMARKS:
         dist = _haversine_km(lat, lon, l_lat, l_lon)
         if dist < best_dist:
             best_name, best_state, best_dist = name, state, dist
 
-    bezirk, official_state, _ = locate_admin_region(lon, lat)
     resolved_state = official_state or best_state
     if best_dist <= 6.0:
         label = best_name

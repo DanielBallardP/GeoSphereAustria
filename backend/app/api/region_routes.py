@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, Query
 
 from app.db.repository import TelemetryRepository
 from app.models.scenarios import ClimateScenarioId, EnsembleQuantile, SeasonId
+from app.services.gemeinden import load_austria_gemeinden, search_gemeinden
 from app.services.regions import (
     build_bundesland_climate_summary,
     load_bezirke_geojson,
@@ -26,6 +27,21 @@ def get_bundeslaender_boundaries() -> dict[str, Any]:
 def get_bezirke_boundaries() -> dict[str, Any]:
     """Return official simplified Austrian Politische Bezirke (117 districts, CC BY 4.0)."""
     return load_bezirke_geojson()
+
+
+@region_router.get("/gemeinden/search")
+def search_austria_gemeinden(
+    q: Annotated[str, Query(min_length=1, max_length=80)],
+    limit: Annotated[int, Query(ge=1, le=25)] = 10,
+) -> dict[str, Any]:
+    """Search all ~2,118 Austrian Gemeinden and 4-digit PLZ postal codes (CC BY 4.0)."""
+    matches = search_gemeinden(q, limit=limit)
+    return {
+        "query": q,
+        "total_indexed": len(load_austria_gemeinden()),
+        "total": len(matches),
+        "results": matches,
+    }
 
 
 @region_router.get("/summary")

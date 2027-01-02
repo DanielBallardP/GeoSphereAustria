@@ -342,6 +342,29 @@ describe("GeoSphereAustria Unified Timeline & Scenario Engine (Steps 6 & 7)", ()
           { status: 200 }
         );
       }
+      if (url.includes("/v1/regions/gemeinden/search")) {
+        return new Response(
+          JSON.stringify({
+            query: "4701",
+            total_indexed: 2118,
+            total: 1,
+            results: [
+              {
+                gkz: "40802",
+                name: "Bad Schallerbach",
+                bundesland: "Oberösterreich",
+                bezirk: "Grieskirchen",
+                plz: ["4701", "4702"],
+                primary_plz: "4701",
+                latitude: 48.2391,
+                longitude: 13.9067,
+                elevation_m: 308,
+              },
+            ],
+          }),
+          { status: 200 }
+        );
+      }
       if (url.includes("/v1/regions/summary")) {
         return new Response(
           JSON.stringify({
@@ -575,6 +598,13 @@ describe("GeoSphereAustria Unified Timeline & Scenario Engine (Steps 6 & 7)", ()
     fireEvent.click(screen.getByLabelText(/Hochwasserrisiko-Korridore/i));
     fireEvent.click(screen.getByLabelText("Close location inspector"));
     expect(screen.getByTestId("hazard-disclaimer-hora_flood")).toHaveTextContent("hora.gv.at");
+
+    // Search 4-digit Austrian PLZ ("4701") -> finds Bad Schallerbach from all-Austria Gemeinde index
+    fireEvent.focus(searchInput);
+    fireEvent.change(searchInput, { target: { value: "4701" } });
+    await waitFor(() => {
+      expect(screen.getByText("Bad Schallerbach")).toBeInTheDocument();
+    });
 
     // Open Austrian Legal / Impressum / DSGVO modal from footer
     fireEvent.click(screen.getByTestId("legal-footer-btn"));

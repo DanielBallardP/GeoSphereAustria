@@ -62,3 +62,41 @@ def test_region_boundaries_and_climate_summary_endpoints() -> None:
         > f_1991["Oberösterreich"]["temp_anomaly_c"] + 3.0
     )
     assert f_2085["Burgenland"]["risk_level"] == "severe"
+
+
+def test_all_austria_gemeinden_and_plz_search_and_reverse_geocoding() -> None:
+    client = TestClient(create_app())
+
+    # Exact 4-digit PLZ search -> Grieskirchen (4710) ranked first
+    plz_res = client.get("/api/v1/regions/gemeinden/search", params={"q": "4710"})
+    assert plz_res.status_code == 200
+    assert "max-age=3600" in plz_res.headers.get("cache-control", "")
+    plz_body = plz_res.json()
+    assert plz_body["total_indexed"] >= 2090
+    assert plz_body["results"][0]["name"] == "Grieskirchen"
+    assert "4710" in plz_body["results"][0]["plz"]
+
+    # Small municipality + umlaut folding ('Soelden' -> 'Sölden', 'Bad Schallerbach')
+    soelden_res = client.get("/api/v1/regions/gemeinden/search", params={"q": "Soelden"})
+    assert soelden_res.status_code == 200
+    assert soelden_res.json()["results"][0]["name"] == "Sölden"
+    assert "6450" in soelden_res.json()["results"][0]["plz"]
+
+    schaller_res = client.get("/api/v1/regions/gemeinden/search", params={"q": "4701"})
+    assert schaller_res.status_code == 200
+    names_4701 = [r["name"] for r in schaller_res.json()["results"]]
+    assert "Bad Schallerbach" in names_4701
+
+    # Vienna district PLZ (1010 -> Wien-Innere Stadt)
+    vienna_res = client.get("/api/v1/regions/gemeinden/search", params={"q": "1010"})
+    assert vienna_res.status_code == 200
+    assert any("Innere Stadt" in r["name"] for r in vienna_res.json()["results"])
+
+    # Reverse geocoding via /api/v1/inspect resolves small town Bad Schallerbach directly
+    insp = client.post(
+        "/api/v1/inspect",
+        json={"latitude": 48.2391, "longitude": 13.9067, "year": 2050, "scenario": "gwl_2_0"},
+    )
+    assert insp.status_code == 200
+    assert "Bad Schallerbach" in insp.json()["location_label"]
+    assert insp.json()["bundesland"] == "Oberösterreich"

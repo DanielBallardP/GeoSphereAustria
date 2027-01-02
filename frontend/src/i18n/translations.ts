@@ -347,7 +347,7 @@ export const UI_STRINGS: Record<AppLanguage, UiStrings> = {
   en: {
     brandTitle: "KlimaAtlas 3D",
     appSubtitle: "Austria · 3D Climate Twin",
-    searchPlaceholder: "Search Austria (e.g. Großglockner, Grieskirchen, Marchfeld)...",
+    searchPlaceholder: "Search PLZ or municipality (e.g. 4710, Grieskirchen, Sölden)...",
     noPlacesFound: "No matching Austrian places found.",
     syncing: "Syncing...",
     standaloneMap: "Standalone Map",
@@ -445,7 +445,7 @@ export const UI_STRINGS: Record<AppLanguage, UiStrings> = {
   de: {
     brandTitle: "KlimaAtlas 3D",
     appSubtitle: "Österreich · Klimazwilling",
-    searchPlaceholder: "Österreich durchsuchen (z. B. Großglockner, Grieskirchen, Marchfeld)...",
+    searchPlaceholder: "PLZ oder Gemeinde suchen (z. B. 4710, Grieskirchen, Sölden)...",
     noPlacesFound: "Keine passenden Orte in Österreich gefunden.",
     syncing: "Synchronisiere...",
     standaloneMap: "Kartenmodus",

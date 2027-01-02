@@ -1,6 +1,7 @@
 import type { FeatureCollection } from "geojson";
 import type { SectorAdaptationResponse } from "../types/adaptation";
 import type {
+  GemeindeSearchResponse,
   HealthResponse,
   MapConfigResponse,
   SourceRegistryResponse,
@@ -265,6 +266,18 @@ export function syncSingleProvider(providerId: string): Promise<IngestionRunStat
   return fetchJson<IngestionRunStatus>(
     `${API_BASE}/v1/ingestion/sync/${encodeURIComponent(providerId)}`,
     { method: "POST" }
+  );
+}
+
+export function searchGemeindenApi(
+  query: string,
+  limit = 10,
+  signal?: AbortSignal
+): Promise<GemeindeSearchResponse> {
+  const sp = new URLSearchParams({ q: query.trim(), limit: String(limit) });
+  return fetchJson<GemeindeSearchResponse>(
+    `${API_BASE}/v1/regions/gemeinden/search?${sp.toString()}`,
+    { signal }
   );
 }
 
