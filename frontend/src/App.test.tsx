@@ -293,6 +293,52 @@ describe("GeoSphereAustria Unified Timeline & Scenario Engine (Steps 6 & 7)", ()
           { status: 200 }
         );
       }
+      if (url.includes("/v1/adaptation/sectors")) {
+        return new Response(
+          JSON.stringify({
+            year: 2075,
+            time_mode: "projection",
+            scenario: "gwl_4_0",
+            quantile: "p50",
+            adaptation_level_pct: 0,
+            austria_temp_delta_c: 4.1,
+            summary: {
+              total_hydro_baseline_gwh: 23905,
+              total_hydro_projected_gwh: 21800,
+              hydro_annual_shift_pct: -8.8,
+              viable_ski_regions: 2,
+              total_ski_regions: 8,
+              mean_snowmaking_reliability_pct: 48,
+              mean_irrigation_deficit_mm: 245,
+              severe_agri_regions: 4,
+            },
+            hydropower: [
+              {
+                site_id: "kaprun",
+                name: "Kraftwerksgruppe Glockner-Kaprun",
+                operator: "Verbund",
+                bundesland: "Salzburg",
+                river_or_group: "Hohe Tauern",
+                latitude: 47.185,
+                longitude: 12.724,
+                plant_type: "glacier_storage",
+                glacier_dependency_pct: 65,
+                baseline_gwh_yr: 810,
+                projected_gwh_yr: 710,
+                winter_shift_pct: 18.2,
+                summer_shift_pct: -34.5,
+                annual_shift_pct: -12.3,
+                status_tier: "vulnerable",
+                adaptation_note: "Glacier-fed high storage.",
+              },
+            ],
+            snowmaking: [],
+            agriculture: [],
+            attribution: "APCC AAR2 (CC BY 4.0)",
+          }),
+          { status: 200 }
+        );
+      }
       if (url.includes("/v1/regions/summary")) {
         return new Response(
           JSON.stringify({
@@ -471,6 +517,14 @@ describe("GeoSphereAustria Unified Timeline & Scenario Engine (Steps 6 & 7)", ()
     });
     fireEvent.click(screen.getByLabelText("Exit compare mode"));
     expect(screen.queryByTestId("austria-map-3d-compare")).not.toBeInTheDocument();
+
+    // Open Sector Adaptation Lab -> verify Hydropower & portfolio summary render cleanly
+    fireEvent.click(screen.getByTestId("sector-lab-toggle"));
+    await waitFor(() => {
+      expect(screen.getByText("Kraftwerksgruppe Glockner-Kaprun")).toBeInTheDocument();
+      expect(screen.getByText("-8.8%")).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
 
     // Search Grieskirchen -> opens Drill-Down Inspector with KPIs & ECharts fan chart
     const searchInput = screen.getByLabelText(/Search Austrian places/i);

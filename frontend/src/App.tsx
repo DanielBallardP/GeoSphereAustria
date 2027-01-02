@@ -1,4 +1,4 @@
-import { Columns2 } from "lucide-react";
+import { Columns2, FlaskConical } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import {
   fetchAlpineHazards,
@@ -20,6 +20,7 @@ import {
   inspectLocation,
   syncAllLiveProviders,
 } from "./api/client";
+import { AdaptationLabModal } from "./components/AdaptationLabModal";
 import { AttributionModal } from "./components/AttributionModal";
 import { AustriaMap3D } from "./components/AustriaMap3D";
 import { ClimateLegend } from "./components/ClimateLegend";
@@ -49,6 +50,7 @@ export default function App() {
   const [modalOpen, setModalOpen] = useState(false);
   const [methodologyOpen, setMethodologyOpen] = useState(false);
   const [statusModalOpen, setStatusModalOpen] = useState(false);
+  const [adaptationLabOpen, setAdaptationLabOpen] = useState(false);
 
   const setMapConfig = useMapStore((s) => s.setMapConfig);
 
@@ -478,6 +480,17 @@ export default function App() {
 
             <button
               type="button"
+              data-testid="sector-lab-toggle"
+              onClick={() => setAdaptationLabOpen(true)}
+              title="Open Hydropower, Snowmaking & Agriculture Adaptation Lab"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-violet-500/40 bg-violet-500/15 px-2.5 py-1 text-[11px] font-medium text-violet-200 transition hover:bg-violet-500/25"
+            >
+              <FlaskConical className="h-3.5 w-3.5" />
+              Sector Lab
+            </button>
+
+            <button
+              type="button"
               onClick={() => setModalOpen(true)}
               className="rounded-lg border border-sky-500/40 bg-sky-500/15 px-3 py-1 text-[11px] font-medium text-sky-300 transition hover:bg-sky-500/25"
             >
@@ -524,6 +537,7 @@ export default function App() {
 
       <MapHoverTooltip />
       <MethodologyModal open={methodologyOpen} onClose={() => setMethodologyOpen(false)} />
+      <AdaptationLabModal open={adaptationLabOpen} onClose={() => setAdaptationLabOpen(false)} />
       <SystemStatusModal
         open={statusModalOpen}
         onClose={() => setStatusModalOpen(false)}

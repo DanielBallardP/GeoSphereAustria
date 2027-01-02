@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, Query, Response
 
 from app.db.repository import TelemetryRepository
 from app.modeling.scenarios import get_scenarios_catalog
+from app.models.adaptation import SectorAdaptationResponse
 from app.models.compare import CompareSummaryResponse
 from app.models.hazards import (
     AlpineHazardCollectionResponse,
@@ -24,6 +25,7 @@ from app.models.scenarios import (
     ScenariosCatalogResponse,
     SeasonId,
 )
+from app.services.adaptation import build_sector_adaptation_report
 from app.services.climate_surface import build_climate_surface
 from app.services.compare import build_compare_summary
 from app.services.environmental_layers import (
@@ -147,6 +149,21 @@ def read_urban_heat(
 ) -> UrbanHeatCollectionResponse:
     return build_urban_heat_layer(
         year=year, scenario=scenario, season=season, quantile=quantile
+    )
+
+
+@layer_router.get("/adaptation/sectors", response_model=SectorAdaptationResponse)
+def read_sector_adaptation(
+    year: Annotated[int | None, Query(ge=1961, le=2100)] = None,
+    scenario: Annotated[ClimateScenarioId, Query()] = ClimateScenarioId.GWL_3_0,
+    quantile: Annotated[EnsembleQuantile, Query()] = EnsembleQuantile.P50,
+    adaptation_level_pct: Annotated[int, Query(ge=0, le=100)] = 0,
+) -> SectorAdaptationResponse:
+    return build_sector_adaptation_report(
+        year=year,
+        scenario=scenario,
+        quantile=quantile,
+        adaptation_level_pct=adaptation_level_pct,
     )
 
 

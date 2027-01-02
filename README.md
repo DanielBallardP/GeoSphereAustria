@@ -7,19 +7,16 @@ An open-source, browser-based **3D Digital Climate Twin of Austria** modeling hi
 ## Core Capabilities
 
 - **3D Topographic Map of Austria** — Interactive MapLibre GL JS v6 + WebGL2 `deck.gl` 3D Alpine relief (AWS Terrarium DEM out of the box, upgradeable to BEV 10m/5m ALS-DGM via `pipelines/build_bev_terrain.py`), `basemap.at` official Austrian WMTS switcher (LiDAR Geländekarte, 30 cm Orthophoto, Dark Scientific Gray, Standard, Road/Place Overlay), vertical exaggeration control, fuzzy Austrian place search, and curated 3D Alpine viewpoints.
-- **Live Austrian Open Data Ingestion Mesh (5 Live Connectors, 19 Active CC BY 4.0 Sources)**
-  - **GeoSphere Austria Data Hub v1**: Live 10-minute TAWES weather stations (`temp_air_c`, `precip_mm`, `snow_depth_cm`, `wind_speed_ms`, `rel_humidity_pct`, `solar_radiation_wm2`) + INCA / SPARTACUS / WINFORE / SNOWGRID grid pipeline.
-  - **Federal & State Hydrography**: eHYD / BMLUK National WFS (all 9 Bundesländer), Land Oberösterreich (`hydro.ooe.gv.at` KISTERS WISKI ZRXP), Land Tirol (`hydro.tirol.gv.at` CSV with pure-Python MGI GK `EPSG:31257` → WGS84 transform), and Land Kärnten (GeoJSON), aggregated onto 14 WISA groundwater bodies (strictly blocking 2D interpolation over Alpine karst aquifers).
-- **9 GPU-Accelerated 3D Climate & Hazard Overlays**
-  1. Groundwater & WISA Aquifers + 3D Well Columns
-  2. Austrian Glaciers (GI1–GI5 historical footprints + future ELA retreat)
-  3. Air Temperature (elevation-aware Alpine lapse-rate field + Δ Baseline mode)
-  4. Precipitation (INCA/TAWES intensity + % anomaly mode)
-  5. Aridity & Drought (`SPEI-3`)
-  6. Snowpack & dynamic `0 °C` Snowline altitude
-  7. BFW eBOD Soil Water Retention (`nFK` mm) & CORINE agricultural drought vulnerability
-  8. BMLUK HORA Riverine Flood Risk Corridors (Clausius-Clapeyron heavy-precip shifts & HQ100 return-period compression)
-  9. European EAWS Winter Avalanche Danger (1–5) dynamically switching to Summer Alpine Permafrost Thaw & Rockfall stress
+- **Live Austrian Open Data Ingestion Mesh (7 Live Connectors, ~1,182 Live Stations, 19 Active CC BY 4.0 Sources)**
+  - **GeoSphere Austria Data Hub v1**: Live 10-minute TAWES weather stations (`temp_air_c`, `precip_mm`, `snow_depth_cm`, `wind_speed_ms`, `rel_humidity_pct`, `solar_radiation_wm2`) + INCA / SPARTACUS / WINFORE / SNOWGRID 1 km COG & Zarr pipelines.
+  - **Federal & State Hydrography**: eHYD / BMLUK National WFS (all 9 Bundesländer — groundwater + 300 river gauges with official `gesamtcode` HQ1–HQ30 flood tiers), Land Oberösterreich (`hydro.ooe.gv.at` ZRXP), Land Tirol (GW + 15-min river stage `OGD_W.csv` via `EPSG:31257 → WGS84`), and Land Kärnten (GW + 74 river discharge gauges with `HQ1–HQ100` `kennwerte`).
+- **13 Interactive 3D Climate, Hydrography & Socio-Economic Overlays**
+  - Smooth **1 km terrain-draped RGBA climate rasters** (Air Temperature + Δ Baseline, Precipitation + % Anomaly, Aridity SPEI-3, Snowpack + glowing cyan `0 °C` isotherm contour; auto-upgrades to TiTiler 1 km COGs when hosted).
+  - **Hydrology & Cryosphere**: WISA Porous/Karst Groundwater Aquifers + 3D Well Columns, 408+ Live Austrian River Discharge & Flood Warning Gauges, Multi-Epoch Austrian Glaciers (GI1–GI5 + future ELA retreat).
+  - **Soils, Hazards, Ecology & Regions**: BFW eBOD Soil Water Retention, BMLUK HORA Flood Risk Corridors, EAWS Winter Avalanche / Summer Permafrost Hazards, BFW PHENIPS Spruce Bark-Beetle Forest Vitality, 3D Extruded Urban Heat Island & Tropical Nights Columns, and Official BEV / Statistik Austria 9-Bundesländer Climate Scorecard + 117-Bezirke draped borders.
+- **3D Split-Screen Scenario Comparison & Sector Adaptation Lab**
+  - Synchronized dual-camera 3D swipe curtain (`Compare`) with 4 presets, independent Left/Right year/scenario/season controls, live Austria Delta Strip, and shareable URL permalinks.
+  - Interactive **Austria Sector Adaptation Lab** (`Sector Lab`) modeling Hydropower (8 Verbund/TIWAG/Illwerke systems), Alpine Snowmaking Reliability (8 ski areas, wet-bulb `≤ -2 °C`), and Agricultural Irrigation Deficits (7 basins) with a live `0–100%` “What-If” adaptation policy lever and 3D camera fly-to.
 - **Unified Timeline & ÖKS15 / EURO-CORDEX / APCC AAR2 Scenario Engine (`1961–2100`)** — Scrub seamlessly across Historical Archives, Live Today, and `+1.5 °C / +2.0 °C / +3.0 °C / +4.0 °C` Global Warming Level pathways across Annual/DJF/MAM/JJA/SON seasons and `P10 / P50 / P90` ensemble quantiles, with Play/Pause animation and a Scientific Methodology modal.
 - **Click-to-Inspect Regional & Point Drill-Down** — Click anywhere in Austria (or search a place) to view localized KPIs (Hot Days `≥ 30 °C`, Frost Days, Annual Precip, SPEI-3, Snowpack), nearest weather & hydro stations, enclosing WISA aquifer, an interactive Apache ECharts `1961–2100` multi-scenario fan chart (`P10–P90` uncertainty band), shareable URL permalinks, and CC BY 4.0 CSV/JSON export.
 - **Operations & Observability** — Configurable FastAPI background auto-sync scheduler with per-provider exponential circuit-breaker backoff, differentiated HTTP `Cache-Control` + `X-Response-Time-Ms` middleware, and an in-app **System Health & Live Data Freshness** modal (click the top-right `API` status badge).
