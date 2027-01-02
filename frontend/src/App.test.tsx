@@ -259,6 +259,22 @@ describe("GeoSphereAustria Unified Timeline & Scenario Engine (Steps 6 & 7)", ()
           { status: 200 }
         );
       }
+      if (url.includes("/v1/regions/summary")) {
+        return new Response(
+          JSON.stringify({
+            type: "FeatureCollection",
+            attribution: "BEV / Statistik Austria (CC BY 4.0)",
+            year: 2027,
+            time_mode: "live",
+            scenario: "gwl_3_0",
+            season: "annual",
+            quantile: "p50",
+            total: 0,
+            features: [],
+          }),
+          { status: 200 }
+        );
+      }
       if (url.includes("/v1/layers/compare-summary")) {
         return new Response(
           JSON.stringify({

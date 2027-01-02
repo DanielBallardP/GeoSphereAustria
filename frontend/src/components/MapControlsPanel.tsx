@@ -29,6 +29,7 @@ export function MapControlsPanel({ onSyncLive }: MapControlsPanelProps) {
   const exaggeration = useMapStore((s) => s.exaggeration);
   const showOverlayLabels = useMapStore((s) => s.showOverlayLabels);
   const showBorders = useMapStore((s) => s.showBorders);
+  const showAdminBorders = useMapStore((s) => s.showAdminBorders);
   const activePresetId = useMapStore((s) => s.activePresetId);
 
   const setBasemapId = useMapStore((s) => s.setBasemapId);
@@ -36,6 +37,7 @@ export function MapControlsPanel({ onSyncLive }: MapControlsPanelProps) {
   const setExaggeration = useMapStore((s) => s.setExaggeration);
   const setShowOverlayLabels = useMapStore((s) => s.setShowOverlayLabels);
   const setShowBorders = useMapStore((s) => s.setShowBorders);
+  const setShowAdminBorders = useMapStore((s) => s.setShowAdminBorders);
   const flyTo = useMapStore((s) => s.flyTo);
 
   const layers = useLayerStore((s) => s.layers);
@@ -266,6 +268,16 @@ export function MapControlsPanel({ onSyncLive }: MapControlsPanelProps) {
                 type="checkbox"
                 checked={showBorders}
                 onChange={(e) => setShowBorders(e.target.checked)}
+                className="h-3.5 w-3.5 accent-sky-400"
+              />
+            </label>
+
+            <label className="flex cursor-pointer items-center justify-between text-xs text-slate-300">
+              <span>Bundesländer &amp; Bezirke Borders</span>
+              <input
+                type="checkbox"
+                checked={showAdminBorders}
+                onChange={(e) => setShowAdminBorders(e.target.checked)}
                 className="h-3.5 w-3.5 accent-sky-400"
               />
             </label>

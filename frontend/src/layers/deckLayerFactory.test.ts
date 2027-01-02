@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { INITIAL_CLIMATE_LAYERS } from "../store/layerStore";
 import type {
   AlpineHazardCollectionResponse,
+  BundeslandSummaryCollection,
   ClimateSurfaceResponse,
   GlacierCollectionResponse,
   GroundwaterBodyFeatureCollection,
@@ -16,6 +17,7 @@ import {
   horaFloodColor,
   precipAnomalyColor,
   precipitationColor,
+  regionalRiskColor,
   riverFloodTierColor,
   snowDepthColor,
   soilVulnerabilityColor,
@@ -356,6 +358,41 @@ const SAMPLE_RIVER_GAUGES: RiverGaugeCollectionResponse = {
   ],
 };
 
+const SAMPLE_REGIONS: BundeslandSummaryCollection = {
+  type: "FeatureCollection",
+  attribution: "BEV / Statistik Austria (CC BY 4.0)",
+  year: 2085,
+  time_mode: "projection",
+  scenario: "gwl_4_0",
+  season: "summer",
+  quantile: "p50",
+  total: 1,
+  features: [
+    {
+      type: "Feature",
+      id: "bundesland_4",
+      geometry: {
+        type: "MultiPolygon",
+        coordinates: [[[[13.5, 48.0], [14.5, 48.0], [14.5, 48.5], [13.5, 48.0]]]],
+      },
+      properties: {
+        iso: "4",
+        name: "Oberösterreich",
+        mean_elevation_m: 560,
+        mean_temp_c: 22.8,
+        temp_anomaly_c: 4.9,
+        precip_anomaly_pct: -14.2,
+        mean_spei_3m: -1.65,
+        snowline_0c_elevation_m: 3450,
+        live_station_count: 95,
+        live_river_alerts: 0,
+        risk_level: "severe",
+        provenance_tier: "modeled_impact",
+      },
+    },
+  ],
+};
+
 describe("colorScales", () => {
   it("maps domain values into valid RGBA channels", () => {
     expect(temperatureColor(-12)[2]).toBeGreaterThan(temperatureColor(28)[2]);
@@ -374,6 +411,8 @@ describe("colorScales", () => {
     expect(eawsDangerColor(4)[0]).toBe(255);
     expect(riverFloodTierColor("hq10_warning")[0]).toBe(225);
     expect(riverFloodTierColor("mean_water")[1]).toBe(185);
+    expect(regionalRiskColor("severe")[0]).toBe(225);
+    expect(regionalRiskColor("low")[1]).toBe(185);
   });
 });
 
@@ -392,6 +431,7 @@ describe("buildClimateDeckLayers", () => {
       soilRetention: SAMPLE_SOILS,
       horaFloodZones: SAMPLE_FLOODS,
       alpineHazards: SAMPLE_HAZARDS,
+      regionalSummary: SAMPLE_REGIONS,
       stations: SAMPLE_STATIONS,
       onHover: vi.fn(),
     });
@@ -404,6 +444,7 @@ describe("buildClimateDeckLayers", () => {
     expect(ids).toContain("hydro-wisa-groundwater-bodies");
     expect(ids).toContain("hydro-groundwater-well-columns");
     expect(ids).toContain("hydro-river-gauges");
+    expect(ids).toContain("admin-bundeslaender-climate-scorecard");
     expect(ids).toContain("cryosphere-glaciers-2023");
     expect(ids).toContain("ebod-soil-retention-zones");
     expect(ids).toContain("hora-flood-corridors");

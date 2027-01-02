@@ -26,8 +26,8 @@ from app.models.scenarios import (
     TimeMode,
 )
 from app.models.telemetry import CanonicalParameter
-from app.services.climate_surface import ALPINE_LAPSE_RATE, AUSTRIA_RING, _idw, _idw_elev_snow
-from app.services.hydro_analytics import point_in_ring
+from app.services.climate_surface import ALPINE_LAPSE_RATE, _idw, _idw_elev_snow
+from app.services.regions import point_in_austria_official
 
 # Austria geographic raster envelope (WGS84): [west, south, east, north]
 RASTER_WEST = 9.50
@@ -117,7 +117,7 @@ def _precompute_austria_grid(
         lat = RASTER_NORTH - (row + 0.5) * lat_step
         for col in range(width):
             lon = RASTER_WEST + (col + 0.5) * lon_step
-            inside = point_in_ring(lon, lat, AUSTRIA_RING)
+            inside = point_in_austria_official(lon, lat)
             mask.append(inside)
             lons.append(lon)
             lats.append(lat)

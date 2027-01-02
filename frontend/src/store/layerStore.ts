@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import type {
   AlpineHazardCollectionResponse,
+  BundeslandSummaryCollection,
   ClimateLayerId,
   ClimateLayerState,
   ClimateSurfaceResponse,
@@ -147,6 +148,20 @@ export const INITIAL_CLIMATE_LAYERS: Record<ClimateLayerId, ClimateLayerState> =
     description:
       "Seasonal European EAWS winter avalanche danger (1–5) & summer Alpine permafrost rockfall stress.",
   },
+  regional_summary: {
+    id: "regional_summary",
+    title: "Bundesländer Climate Scorecard",
+    shortTitle: "9 States Summary",
+    unit: "Stress",
+    provenanceLabel: "Derived",
+    visible: false,
+    opacity: 0.65,
+    legendGradient:
+      "linear-gradient(90deg, #10b981 0%, #eab308 35%, #f97316 70%, #e11d48 100%)",
+    legendTicks: ["Low", "Moderate", "Elevated", "Severe"],
+    description:
+      "Official BEV / Statistik Austria 9-Bundesländer polygons with regional warming, SPEI & station metrics.",
+  },
 };
 
 export const LAYER_ORDER: ClimateLayerId[] = [
@@ -160,6 +175,7 @@ export const LAYER_ORDER: ClimateLayerId[] = [
   "soil_retention",
   "hora_flood",
   "alpine_hazards",
+  "regional_summary",
 ];
 
 interface LayerStoreState {
@@ -172,6 +188,7 @@ interface LayerStoreState {
   soilRetention: SoilRetentionCollectionResponse | null;
   horaFloodZones: HoraFloodCollectionResponse | null;
   alpineHazards: AlpineHazardCollectionResponse | null;
+  regionalSummary: BundeslandSummaryCollection | null;
   stations: StationFeatureCollection | null;
   ingestionStatus: IngestionStatusResponse | null;
   syncingLive: boolean;
@@ -187,6 +204,7 @@ interface LayerStoreState {
   setSoilRetention: (data: SoilRetentionCollectionResponse | null) => void;
   setHoraFloodZones: (data: HoraFloodCollectionResponse | null) => void;
   setAlpineHazards: (data: AlpineHazardCollectionResponse | null) => void;
+  setRegionalSummary: (data: BundeslandSummaryCollection | null) => void;
   setStations: (data: StationFeatureCollection | null) => void;
   setIngestionStatus: (data: IngestionStatusResponse | null) => void;
   setSyncingLive: (syncing: boolean) => void;
@@ -203,6 +221,7 @@ export const useLayerStore = create<LayerStoreState>((set) => ({
   soilRetention: null,
   horaFloodZones: null,
   alpineHazards: null,
+  regionalSummary: null,
   stations: null,
   ingestionStatus: null,
   syncingLive: false,
@@ -233,6 +252,7 @@ export const useLayerStore = create<LayerStoreState>((set) => ({
   setSoilRetention: (soilRetention) => set({ soilRetention }),
   setHoraFloodZones: (horaFloodZones) => set({ horaFloodZones }),
   setAlpineHazards: (alpineHazards) => set({ alpineHazards }),
+  setRegionalSummary: (regionalSummary) => set({ regionalSummary }),
   setStations: (stations) => set({ stations }),
   setIngestionStatus: (ingestionStatus) => set({ ingestionStatus }),
   setSyncingLive: (syncingLive) => set({ syncingLive }),

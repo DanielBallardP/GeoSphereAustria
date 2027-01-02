@@ -10,7 +10,8 @@ export type ClimateLayerId =
   | "glaciers_gi5"
   | "soil_retention"
   | "hora_flood"
-  | "alpine_hazards";
+  | "alpine_hazards"
+  | "regional_summary";
 
 export type GroundwaterStatusClass =
   | "very_low"
@@ -362,6 +363,45 @@ export interface RiverGaugeCollectionResponse {
   warning_count: number;
   by_tier: Record<string, number>;
   features: RiverGaugeFeature[];
+}
+
+export type RegionalRiskLevel = "low" | "moderate" | "elevated" | "severe";
+
+export interface BundeslandSummaryProperties {
+  iso: string;
+  name: string;
+  mean_elevation_m: number;
+  mean_temp_c: number;
+  temp_anomaly_c: number;
+  precip_anomaly_pct: number;
+  mean_spei_3m: number;
+  snowline_0c_elevation_m: number;
+  live_station_count: number;
+  live_river_alerts: number;
+  risk_level: RegionalRiskLevel;
+  provenance_tier: string;
+}
+
+export interface BundeslandSummaryFeature {
+  type: "Feature";
+  id: string;
+  geometry: {
+    type: "MultiPolygon" | "Polygon";
+    coordinates: unknown;
+  };
+  properties: BundeslandSummaryProperties;
+}
+
+export interface BundeslandSummaryCollection {
+  type: "FeatureCollection";
+  attribution: string;
+  year: number;
+  time_mode: TimeMode;
+  scenario: ClimateScenarioId;
+  season: SeasonId;
+  quantile: EnsembleQuantile;
+  total: number;
+  features: BundeslandSummaryFeature[];
 }
 
 export interface IngestionRunStatus {
