@@ -8,6 +8,7 @@ from app.api.hydro_routes import hydro_router
 from app.api.layer_routes import layer_router
 from app.api.region_routes import region_router
 from app.api.routes import api_v1_router, health_router
+from app.api.share_routes import share_router
 from app.api.telemetry_routes import telemetry_router
 from app.config import get_settings
 from app.middleware.caching import HttpCacheAndTimingMiddleware
@@ -58,6 +59,7 @@ def create_app() -> FastAPI:
     app.include_router(hydro_router)
     app.include_router(layer_router)
     app.include_router(region_router)
+    app.include_router(share_router)
     return app
 
 

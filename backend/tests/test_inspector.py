@@ -79,7 +79,37 @@ def test_inspect_location_across_lowland_aquifer_and_alpine_peak() -> None:
     assert welser["enclosing_aquifer"]["body_id"] == "welser_heide"
     assert welser["enclosing_aquifer"]["aquifer_type"] == "porous"
     assert welser["nearest_weather_station"]["name"] == "WELS-SCHLEISSHEIM"
+    assert welser["nearest_weather_station"]["daily_norm_c"] is not None
+    # Jan 1 reading of +7.4°C in Wels is strongly above 1991-2020 winter daily normal (~-0.7°C)
+    assert welser["nearest_weather_station"]["daily_anomaly_c"] > 5.0
     assert welser["nearest_hydro_station"]["name"] == "Marchtrenk Br. 21.9"
+
+    # Climate Analog City ("Klimazwilling-Stadt") maps hot 2085 +4°C Upper Austria far south
+    analog = welser["climate_analog"]
+    assert analog is not None
+    assert analog["distance_south_km"] > 150
+    assert analog["analog_annual_mean_c"] > 12.5
+    assert "entspricht heute" in analog["summary_de"]
+
+    # Dynamic Open Graph SVG card & /share HTML preview page
+    og_svg = client.get(
+        "/api/v1/share/og-card.svg",
+        params={"lat": 48.2356, "lon": 13.8231, "year": 2085, "scenario": "gwl_3_0"},
+    )
+    assert og_svg.status_code == 200
+    assert "image/svg+xml" in og_svg.headers["content-type"]
+    assert "KlimaAtlas 3D Österreich" in og_svg.text
+    assert "Grieskirchen" in og_svg.text
+    assert "Klimazwilling:" in og_svg.text
+
+    share_html = client.get(
+        "/share",
+        params={"lat": 48.2356, "lon": 13.8231, "year": 2085, "scenario": "gwl_3_0"},
+    )
+    assert share_html.status_code == 200
+    assert "og:title" in share_html.text
+    assert "og:image" in share_html.text
+    assert "Grieskirchen" in share_html.text
 
     kpis = {k["id"]: k for k in welser["kpis"]}
     assert kpis["hot_days"]["selected_value"] > kpis["hot_days"]["baseline_1991_2020"] + 15

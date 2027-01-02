@@ -221,10 +221,10 @@ export function CitizenModePanel({ isMobile }: CitizenModePanelProps) {
       basemapId,
       inspectTarget: target,
     });
-    const fullUrl = `${window.location.origin}${window.location.pathname}${query}`;
+    const shareUrl = `${window.location.origin}/share${query}`;
     window.history.replaceState(null, "", query);
     if (navigator.clipboard?.writeText) {
-      void navigator.clipboard.writeText(fullUrl);
+      void navigator.clipboard.writeText(shareUrl);
     }
     setCopiedLink(true);
     window.setTimeout(() => setCopiedLink(false), 1800);
@@ -427,6 +427,56 @@ export function CitizenModePanel({ isMobile }: CitizenModePanelProps) {
                       </div>
                     )}
                   </div>
+
+                  {/* Climate Analog City Storytelling Card ("Klimazwilling-Stadt") */}
+                  {data.climate_analog && (
+                    <div
+                      data-testid="citizen-climate-analog"
+                      className="rounded-xl border border-sky-500/40 bg-sky-500/10 p-3 text-xs"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[10px] font-semibold uppercase tracking-wider text-sky-300">
+                          {isDe ? "Klimazwilling-Stadt" : "Climate Analog City"}
+                        </span>
+                        <span className="rounded-full border border-sky-500/40 bg-sky-500/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-sky-200">
+                          ≈ {data.climate_analog.city_name}
+                        </span>
+                      </div>
+                      <p className="mt-1 leading-snug text-slate-200">
+                        {isDe ? data.climate_analog.summary_de : data.climate_analog.summary_en}
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Live Weather vs 1991–2020 Daily Norm Context */}
+                  {data.nearest_weather_station &&
+                    data.nearest_weather_station.primary_value !== null &&
+                    typeof data.nearest_weather_station.daily_anomaly_c === "number" && (
+                      <div
+                        data-testid="citizen-daily-anomaly"
+                        className="rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3 py-2 text-[11px] text-slate-200"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-medium">
+                            {isDe ? "Heute live" : "Live today"} ({data.nearest_weather_station.name}):{" "}
+                            <strong className="font-mono text-white">
+                              {data.nearest_weather_station.primary_value} °C
+                            </strong>
+                          </span>
+                          <span
+                            className={`font-mono text-[10px] font-semibold ${
+                              data.nearest_weather_station.daily_anomaly_c >= 0
+                                ? "text-amber-300"
+                                : "text-sky-300"
+                            }`}
+                          >
+                            {data.nearest_weather_station.daily_anomaly_c >= 0 ? "+" : ""}
+                            {data.nearest_weather_station.daily_anomaly_c.toFixed(1)} °C{" "}
+                            {isDe ? "vs. Mittel" : "vs norm"}
+                          </span>
+                        </div>
+                      </div>
+                    )}
 
                   {/* Honest Model Note */}
                   <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-[10px] text-amber-200">

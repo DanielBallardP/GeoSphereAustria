@@ -69,10 +69,10 @@ export function InspectorPanel() {
       basemapId,
       inspectTarget: target,
     });
-    const fullUrl = `${window.location.origin}${window.location.pathname}${query}`;
+    const shareUrl = `${window.location.origin}/share${query}`;
     window.history.replaceState(null, "", query);
     if (navigator.clipboard?.writeText) {
-      void navigator.clipboard.writeText(fullUrl);
+      void navigator.clipboard.writeText(shareUrl);
     }
     setCopiedLink(true);
     window.setTimeout(() => setCopiedLink(false), 1800);
@@ -251,6 +251,28 @@ export function InspectorPanel() {
               </div>
             </section>
 
+            {/* Climate Analog City Storytelling Card */}
+            {data.climate_analog && (
+              <section
+                data-testid="inspector-climate-analog"
+                className="rounded-xl border border-sky-500/35 bg-sky-500/10 p-3"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-sky-300">
+                    {language === "de" ? "Klimazwilling-Stadt" : "Climate Analog City"}
+                  </span>
+                  <span className="rounded-full border border-sky-500/40 bg-sky-500/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-sky-200">
+                    ≈ {data.climate_analog.city_name} ({data.climate_analog.similarity_score_pct}%)
+                  </span>
+                </div>
+                <p className="mt-1 text-[11px] leading-snug text-slate-200">
+                  {language === "de"
+                    ? data.climate_analog.summary_de
+                    : data.climate_analog.summary_en}
+                </p>
+              </section>
+            )}
+
             {/* Enclosing WISA Groundwater Body */}
             {data.enclosing_aquifer && (
               <section className="rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-3">
@@ -297,7 +319,20 @@ export function InspectorPanel() {
                         <span className="truncate">{data.nearest_weather_station.name}</span>
                       </div>
                       <div className="text-[10px] text-slate-400">
-                        GeoSphere TAWES · {data.nearest_weather_station.distance_km} km away
+                        GeoSphere TAWES · {data.nearest_weather_station.distance_km} km
+                        {typeof data.nearest_weather_station.daily_anomaly_c === "number" && (
+                          <span
+                            className={`ml-1.5 font-mono font-semibold ${
+                              data.nearest_weather_station.daily_anomaly_c >= 0
+                                ? "text-amber-300"
+                                : "text-sky-300"
+                            }`}
+                          >
+                            ({data.nearest_weather_station.daily_anomaly_c >= 0 ? "+" : ""}
+                            {data.nearest_weather_station.daily_anomaly_c.toFixed(1)} °C{" "}
+                            {language === "de" ? "vs. 1991–2020" : "vs norm"})
+                          </span>
+                        )}
                       </div>
                     </div>
                     <span className="shrink-0 font-mono text-xs font-semibold text-sky-300">
