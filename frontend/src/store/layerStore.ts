@@ -316,7 +316,18 @@ export const useLayerStore = create<LayerStoreState>((set) => ({
   setGlaciers: (glaciers) => set({ glaciers }),
   setSoilRetention: (soilRetention) => set({ soilRetention }),
   setHoraFloodZones: (horaFloodZones) => set({ horaFloodZones }),
-  setAlpineHazards: (alpineHazards) => set({ alpineHazards }),
+  setAlpineHazards: (alpineHazards) =>
+    set((state) => ({
+      alpineHazards,
+      layers: {
+        ...state.layers,
+        alpine_hazards: {
+          ...state.layers.alpine_hazards,
+          dataTier:
+            (alpineHazards?.total ?? 0) >= 50 ? "official_geodata" : "simplified_model",
+        },
+      },
+    })),
   setForestVitality: (forestVitality) => set({ forestVitality }),
   setUrbanHeat: (urbanHeat) => set({ urbanHeat }),
   setRegionalSummary: (regionalSummary) => set({ regionalSummary }),

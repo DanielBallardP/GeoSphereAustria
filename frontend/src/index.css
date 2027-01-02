@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /* ───────────────────────────────────────────────────────────────────────────
-   GeoSphereAustria Light Theme (Alpine Frosted Glass)
+   KlimaAtlas 3D Österreich Light Theme (Alpine Frosted Glass)
    Scoped cleanly to [data-theme="light"] while keeping Dark Mode untouched.
    ─────────────────────────────────────────────────────────────────────────── */
 
@@ -22,6 +22,7 @@
   color: #0f172a !important;
 }
 
+[data-theme="light"] .bg-slate-950\/95,
 [data-theme="light"] .bg-slate-950\/90,
 [data-theme="light"] .bg-slate-950\/85,
 [data-theme="light"] .bg-slate-950\/80,
@@ -29,7 +30,7 @@
 [data-theme="light"] .bg-slate-950\/65,
 [data-theme="light"] .bg-slate-950\/60,
 [data-theme="light"] .bg-slate-950\/50 {
-  background-color: rgba(241, 245, 249, 0.92) !important;
+  background-color: rgba(248, 250, 252, 0.96) !important;
   color: #0f172a !important;
 }
 
@@ -42,9 +43,24 @@
 [data-theme="light"] .bg-slate-800,
 [data-theme="light"] .bg-slate-800\/90,
 [data-theme="light"] .bg-slate-800\/80,
-[data-theme="light"] .bg-slate-800\/75 {
+[data-theme="light"] .bg-slate-800\/75,
+[data-theme="light"] .bg-slate-800\/60,
+[data-theme="light"] .bg-slate-800\/40 {
   background-color: #e2e8f0 !important;
   color: #1e293b !important;
+}
+
+[data-theme="light"] .bg-slate-700 {
+  background-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+[data-theme="light"] .bg-emerald-950\/20 {
+  background-color: rgba(236, 253, 245, 0.92) !important;
+}
+
+[data-theme="light"] .bg-rose-950\/40 {
+  background-color: rgba(255, 241, 242, 0.94) !important;
 }
 
 [data-theme="light"] .hover\:bg-slate-800:hover,

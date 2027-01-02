@@ -486,7 +486,17 @@ describe("GeoSphereAustria Unified Timeline & Scenario Engine (Steps 6 & 7)", ()
                 interpretation: "Heat-stress escalation",
               },
             ],
-            enclosing_aquifer: null,
+            enclosing_aquifer: {
+              body_id: "welser_heide",
+              name: "Welser Heide & Traun-Enns-Platte",
+              bundesland: "Oberösterreich",
+              aquifer_type: "porous",
+              interpolation_allowed: true,
+              status_class: "unknown",
+              mean_anomaly_cm: null,
+              provenance_tier: "observed",
+              model_r2: null,
+            },
             climate_analog: {
               city_name: "Innsbruck",
               country: "Österreich (Tirol)",
@@ -595,6 +605,25 @@ describe("GeoSphereAustria Unified Timeline & Scenario Engine (Steps 6 & 7)", ()
     expect(screen.getByText("Österreich · Klimazwilling")).toBeInTheDocument();
     expect(screen.getByText("Klima-Ebenen & Relief")).toBeInTheDocument();
     expect(screen.getByTestId("provenance-tier-legend")).toHaveTextContent("Live-Daten");
+    expect(screen.getByText("Ganz Österreich")).toBeInTheDocument();
+
+    // Verify proportional positioning of LIVE tick on TimeSliderBar
+    const liveTick = screen.getByTestId("timeline-tick-live");
+    expect(liveTick.style.left).toMatch(/4[67]\.\d+%/);
+
+    // Verify Inspector localizes KPI interpretation, aquifer type, and replaces raw UNKNOWN
+    expect(screen.getByTestId("inspector-panel")).toHaveTextContent("Deutlich mehr Hitzestress");
+    expect(screen.getByTestId("inspector-aquifer-card")).toHaveTextContent("Porengrundwasser");
+    expect(screen.getByTestId("inspector-aquifer-card")).toHaveTextContent(
+      "Keine Live-Station im Gebiet"
+    );
+    expect(screen.getByTestId("inspector-aquifer-card")).not.toHaveTextContent("UNKNOWN");
+
+    // Verify Sources modal hides dev PR badges and localizes metadata in DE mode
+    fireEvent.click(screen.getByRole("button", { name: /Datenquellen/i }));
+    expect(screen.getByRole("dialog")).toHaveTextContent("Räumliche Auflösung");
+    expect(screen.getByRole("dialog")).not.toHaveTextContent("PR #7");
+    fireEvent.click(screen.getByRole("button", { name: "Schließen" }));
 
     // Switch theme Dark -> Light and verify data-theme attribute updates
     fireEvent.click(screen.getByTestId("theme-switcher"));
@@ -711,7 +740,17 @@ describe("GeoSphereAustria Unified Timeline & Scenario Engine (Steps 6 & 7)", ()
                 interpretation: "Snowline rising",
               },
             ],
-            enclosing_aquifer: null,
+            enclosing_aquifer: {
+              body_id: "welser_heide",
+              name: "Welser Heide & Traun-Enns-Platte",
+              bundesland: "Oberösterreich",
+              aquifer_type: "porous",
+              interpolation_allowed: true,
+              status_class: "unknown",
+              mean_anomaly_cm: null,
+              provenance_tier: "observed",
+              model_r2: null,
+            },
             climate_analog: {
               city_name: "Innsbruck",
               country: "Österreich (Tirol)",

@@ -128,7 +128,7 @@ export function TimeSliderBar({ onOpenMethodology }: TimeSliderBarProps) {
           <button
             type="button"
             onClick={cyclePlaySpeed}
-            title="Animation speed"
+            title={language === "de" ? "Abspielgeschwindigkeit" : "Animation speed"}
             className="rounded-md border border-slate-700 bg-slate-800 px-1.5 py-1 font-mono text-[10px] text-slate-300 hover:border-slate-500"
           >
             {playSpeed}x
@@ -244,7 +244,11 @@ export function TimeSliderBar({ onOpenMethodology }: TimeSliderBarProps) {
             type="button"
             onClick={toggleDeltaMode}
             aria-pressed={deltaMode}
-            title="Show anomaly delta relative to 1991–2020 baseline"
+            title={
+              language === "de"
+                ? "Abweichung gegenüber dem Referenzzeitraum 1991–2020 anzeigen"
+                : "Show anomaly delta relative to 1991–2020 baseline"
+            }
             className={`rounded-md border px-2 py-0.5 text-[10px] font-medium transition ${
               deltaMode
                 ? "border-fuchsia-400/70 bg-fuchsia-500/20 text-fuchsia-200"
@@ -297,23 +301,36 @@ export function TimeSliderBar({ onOpenMethodology }: TimeSliderBarProps) {
           />
         </div>
 
-        <div className="mt-1 flex items-center justify-between font-mono text-[10px] text-slate-400">
-          {milestoneYears.map((mYear) => (
-            <button
-              key={mYear}
-              type="button"
-              onClick={() => (mYear === liveYear ? snapToLive() : setYear(mYear))}
-              className={`transition hover:text-white ${
-                mYear === liveYear
-                  ? "font-semibold text-emerald-400"
-                  : year === mYear
-                    ? "font-semibold text-white"
-                    : ""
-              }`}
-            >
-              {mYear === liveYear ? `${mYear} LIVE` : mYear}
-            </button>
-          ))}
+        <div className="relative mt-1 h-4 font-mono text-[10px] text-slate-400">
+          {milestoneYears.map((mYear, idx) => {
+            const pct =
+              ((mYear - HISTORICAL_MIN_YEAR) / (PROJECTION_MAX_YEAR - HISTORICAL_MIN_YEAR)) * 100;
+            const isFirst = idx === 0;
+            const isLast = idx === milestoneYears.length - 1;
+            const alignClass = isFirst
+              ? ""
+              : isLast
+                ? "-translate-x-full"
+                : "-translate-x-1/2";
+            return (
+              <button
+                key={mYear}
+                type="button"
+                data-testid={mYear === liveYear ? "timeline-tick-live" : `timeline-tick-${mYear}`}
+                style={{ left: `${pct.toFixed(2)}%` }}
+                onClick={() => (mYear === liveYear ? snapToLive() : setYear(mYear))}
+                className={`absolute top-0 whitespace-nowrap transition hover:text-white ${alignClass} ${
+                  mYear === liveYear
+                    ? "font-semibold text-emerald-400"
+                    : year === mYear
+                      ? "font-semibold text-white"
+                      : ""
+                }`}
+              >
+                {mYear === liveYear ? `${mYear} LIVE` : mYear}
+              </button>
+            );
+          })}
         </div>
       </div>
     </section>
