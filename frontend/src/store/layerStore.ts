@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import type { ClimateCubeStatusResponse } from "../types/api";
 import type {
   AlpineHazardCollectionResponse,
   BundeslandSummaryCollection,
@@ -238,6 +239,7 @@ interface LayerStoreState {
   regionalSummary: BundeslandSummaryCollection | null;
   stations: StationFeatureCollection | null;
   ingestionStatus: IngestionStatusResponse | null;
+  cubeStatus: ClimateCubeStatusResponse | null;
   syncingLive: boolean;
   hoverTooltip: MapHoverTooltipData | null;
 
@@ -257,6 +259,7 @@ interface LayerStoreState {
   setRegionalSummary: (data: BundeslandSummaryCollection | null) => void;
   setStations: (data: StationFeatureCollection | null) => void;
   setIngestionStatus: (data: IngestionStatusResponse | null) => void;
+  setCubeStatus: (status: ClimateCubeStatusResponse | null) => void;
   setSyncingLive: (syncing: boolean) => void;
   setHoverTooltip: (tooltip: MapHoverTooltipData | null) => void;
 }
@@ -276,6 +279,7 @@ export const useLayerStore = create<LayerStoreState>((set) => ({
   regionalSummary: null,
   stations: null,
   ingestionStatus: null,
+  cubeStatus: null,
   syncingLive: false,
   hoverTooltip: null,
 
@@ -318,6 +322,22 @@ export const useLayerStore = create<LayerStoreState>((set) => ({
   setRegionalSummary: (regionalSummary) => set({ regionalSummary }),
   setStations: (stations) => set({ stations }),
   setIngestionStatus: (ingestionStatus) => set({ ingestionStatus }),
+  setCubeStatus: (cubeStatus) =>
+    set((state) => {
+      const rasterTier = cubeStatus?.gridded_rasters_official
+        ? "official_geodata"
+        : "simplified_model";
+      return {
+        cubeStatus,
+        layers: {
+          ...state.layers,
+          temperature: { ...state.layers.temperature, dataTier: rasterTier },
+          precipitation: { ...state.layers.precipitation, dataTier: rasterTier },
+          aridity_spei: { ...state.layers.aridity_spei, dataTier: rasterTier },
+          snow_snowline: { ...state.layers.snow_snowline, dataTier: rasterTier },
+        },
+      };
+    }),
   setSyncingLive: (syncingLive) => set({ syncingLive }),
   setHoverTooltip: (hoverTooltip) => set({ hoverTooltip }),
 }));

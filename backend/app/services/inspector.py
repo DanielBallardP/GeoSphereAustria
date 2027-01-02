@@ -3,6 +3,7 @@ from __future__ import annotations
 import math
 
 from app.db.repository import TelemetryRepository
+from app.modeling.cube_reader import sample_gridded_climate_deltas
 from app.modeling.scenarios import (
     LIVE_YEAR,
     SEASON_BASE_TEMP_OFFSET_C,
@@ -169,6 +170,22 @@ def _local_point_metrics(
     season_offset = SEASON_BASE_TEMP_OFFSET_C[season]
     east_warm_bias = 0.28 * (lon - 13.0)
     baseline_t = 11.4 + season_offset + east_warm_bias + ALPINE_LAPSE_RATE * elev_m
+
+    gridded = sample_gridded_climate_deltas(
+        lon=lon,
+        lat=lat,
+        year=year,
+        scenario=scenario,
+        season=season,
+        quantile=quantile,
+    )
+    if gridded is not None:
+        temp_anom = round(gridded.temp_anomaly_c, 2)
+        temp_c = round(baseline_t + temp_anom, 2)
+        precip_anom_pct = round((gridded.precip_factor - 1.0) * 100.0, 1)
+        spei_prior = 0.45 - 0.32 * max(0.0, lon - 12.5) + 0.00022 * (elev_m - 500.0)
+        spei_3m = round(max(-2.6, min(2.2, spei_prior + gridded.spei_delta)), 2)
+        return temp_c, temp_anom, precip_anom_pct, spei_3m
 
     austria_delta = austria_temp_anomaly_vs_1991_2020(
         year=year, scenario=scenario, quantile=quantile, season=season

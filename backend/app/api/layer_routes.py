@@ -5,6 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query, Response
 
 from app.db.repository import TelemetryRepository
+from app.modeling.cube_reader import ClimateCubeStatusResponse, get_climate_cube_status
 from app.modeling.scenarios import get_scenarios_catalog
 from app.models.adaptation import SectorAdaptationResponse
 from app.models.compare import CompareSummaryResponse
@@ -50,6 +51,12 @@ layer_router = APIRouter(prefix="/api/v1", tags=["layers"])
 @layer_router.get("/scenarios", response_model=ScenariosCatalogResponse)
 def read_scenarios_catalog() -> ScenariosCatalogResponse:
     return get_scenarios_catalog()
+
+
+@layer_router.get("/scenarios/cube-status", response_model=ClimateCubeStatusResponse)
+def read_climate_cube_status() -> ClimateCubeStatusResponse:
+    """Report active gridded ÖKS15/ÖKS26 cube, real 1 km DEM & TiTiler COG status."""
+    return get_climate_cube_status()
 
 
 @layer_router.get("/layers/climate-surface", response_model=ClimateSurfaceResponse)
