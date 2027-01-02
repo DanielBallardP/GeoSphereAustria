@@ -163,6 +163,20 @@ export interface GemeindeSearchResponse {
   results: GemeindeSearchItem[];
 }
 
+export interface ClimateCubeStatusResponse {
+  schema_version: string;
+  cube_active: boolean;
+  engine: "zarr_xarray" | "compact_grid" | "parametric_fallback";
+  ensemble_generation: string;
+  source_label: string;
+  resolution_km: number | null;
+  model_count: number | null;
+  real_dem_active: boolean;
+  cog_streaming_active: boolean;
+  gridded_rasters_official: boolean;
+  oeks26_schema_ready: boolean;
+}
+
 export interface CameraPreset {
   id: string;
   label: string;

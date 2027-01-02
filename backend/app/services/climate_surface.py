@@ -4,6 +4,7 @@ import math
 from datetime import UTC, datetime
 
 from app.db.repository import TelemetryRepository
+from app.modeling.cube_reader import get_climate_cube_status, sample_gridded_climate_deltas
 from app.modeling.scenarios import (
     SEASON_BASE_TEMP_OFFSET_C,
     austria_temp_anomaly_vs_1991_2020,
@@ -128,6 +129,9 @@ def build_climate_surface(
             base_snowline_m=1750, temp_delta_c=austria_delta, season=season
         )
 
+    cube_status = get_climate_cube_status()
+    use_gridded_cube = not has_live and cube_status.cube_active
+
     cells: list[ClimateGridCell] = []
     lat = 46.42
     while lat <= 48.98:
@@ -140,10 +144,26 @@ def build_climate_surface(
                 east_warm_bias = 0.28 * (lon - 13.0)
                 baseline_t = 11.4 + season_offset + east_warm_bias + ALPINE_LAPSE_RATE * elev
 
+                gridded = (
+                    sample_gridded_climate_deltas(
+                        lon=lon,
+                        lat=lat,
+                        year=resolved_year,
+                        scenario=scenario,
+                        season=season,
+                        quantile=quantile,
+                    )
+                    if use_gridded_cube
+                    else None
+                )
+
                 if has_live:
                     sea_level_t = _idw(lon, lat, temp_points, power=2.0)
                     temp_c = round(sea_level_t + ALPINE_LAPSE_RATE * elev, 2)
                     temp_anom = round(temp_c - (7.2 + ALPINE_LAPSE_RATE * elev), 2)
+                elif gridded is not None:
+                    temp_anom = round(gridded.temp_anomaly_c, 2)
+                    temp_c = round(baseline_t + temp_anom, 2)
                 else:
                     local_delta = austria_delta * edw_factor
                     temp_c = round(baseline_t + local_delta, 2)
@@ -157,6 +177,9 @@ def build_climate_surface(
                 if has_live and precip_points:
                     precip_mm = round(max(0.0, _idw(lon, lat, precip_points, power=2.2)), 2)
                     precip_anom_pct = 0.0
+                elif gridded is not None:
+                    precip_mm = round(max(0.0, base_precip * gridded.precip_factor), 2)
+                    precip_anom_pct = round((gridded.precip_factor - 1.0) * 100.0, 1)
                 else:
                     p_factor = local_seasonal_precip_factor(lon, lat, temp_anom, season)
                     precip_mm = round(max(0.0, base_precip * p_factor), 2)
@@ -166,6 +189,8 @@ def build_climate_surface(
                 spei_prior = 0.45 - 0.32 * max(0.0, lon - 12.5) + 0.00022 * (elev - 500.0)
                 if has_live:
                     spei_adj = min(0.6, precip_mm * 0.08) - max(0.0, temp_anom) * 0.12
+                elif gridded is not None:
+                    spei_adj = gridded.spei_delta
                 else:
                     summer_drought_amp = 1.45 if season == SeasonId.SUMMER else 1.0
                     et0_stress = temp_anom * 0.24 * summer_drought_amp
@@ -225,7 +250,13 @@ def build_climate_surface(
         cell_size_deg=cell_size_deg,
         snowline_0c_elevation_m=snowline_m,
         cells=cells,
-        metadata={"method": method_label},
+        metadata={
+            "method": method_label,
+            "climate_cube_engine": cube_status.engine,
+            "ensemble_generation": cube_status.ensemble_generation,
+            "real_dem_active": cube_status.real_dem_active,
+            "gridded_rasters_official": cube_status.gridded_rasters_official,
+        },
     )
 
 

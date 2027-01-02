@@ -2,6 +2,7 @@ import { Columns2, FlaskConical, Moon, Sun } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   fetchAlpineHazards,
+  fetchClimateCubeStatus,
   fetchClimateSurface,
   fetchCompareSummary,
   fetchForestVitality,
@@ -71,6 +72,7 @@ export default function App() {
   const setUrbanHeat = useLayerStore((s) => s.setUrbanHeat);
   const setRegionalSummary = useLayerStore((s) => s.setRegionalSummary);
   const setStations = useLayerStore((s) => s.setStations);
+  const setCubeStatus = useLayerStore((s) => s.setCubeStatus);
   const setSyncingLive = useLayerStore((s) => s.setSyncingLive);
   const syncingLive = useLayerStore((s) => s.syncingLive);
 
@@ -273,19 +275,21 @@ export default function App() {
 
     async function loadInitialState() {
       try {
-        const [healthData, sourceData, mapConfigData, catalogData, stationData] =
+        const [healthData, sourceData, mapConfigData, catalogData, stationData, cubeStatusData] =
           await Promise.all([
             fetchHealth(controller.signal),
             fetchSources(controller.signal),
             fetchMapConfig(controller.signal),
             fetchScenariosCatalog(controller.signal),
             fetchStations(controller.signal),
+            fetchClimateCubeStatus(controller.signal).catch(() => null),
           ]);
         setHealth(healthData);
         setSources(sourceData.sources);
         setMapConfig(mapConfigData);
         setCatalog(catalogData);
         setStations(stationData);
+        if (cubeStatusData) setCubeStatus(cubeStatusData);
 
         const ts = useTimeStore.getState();
         await refreshTemporalLayers(
@@ -311,7 +315,7 @@ export default function App() {
 
     void loadInitialState();
     return () => controller.abort();
-  }, [setMapConfig, setCatalog, setStations, refreshTemporalLayers]);
+  }, [setMapConfig, setCatalog, setStations, setCubeStatus, refreshTemporalLayers]);
 
   // Debounced reactive temporal & scenario layer updates whenever Time Slider or visible layers change
   useEffect(() => {

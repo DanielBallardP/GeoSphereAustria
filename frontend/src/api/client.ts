@@ -1,6 +1,7 @@
 import type { FeatureCollection } from "geojson";
 import type { SectorAdaptationResponse } from "../types/adaptation";
 import type {
+  ClimateCubeStatusResponse,
   GemeindeSearchResponse,
   HealthResponse,
   MapConfigResponse,
@@ -70,6 +71,12 @@ export function fetchMapConfig(signal?: AbortSignal): Promise<MapConfigResponse>
 
 export function fetchScenariosCatalog(signal?: AbortSignal): Promise<ScenariosCatalogResponse> {
   return fetchJson<ScenariosCatalogResponse>(`${API_BASE}/v1/scenarios`, { signal });
+}
+
+export function fetchClimateCubeStatus(
+  signal?: AbortSignal
+): Promise<ClimateCubeStatusResponse> {
+  return fetchJson<ClimateCubeStatusResponse>(`${API_BASE}/v1/scenarios/cube-status`, { signal });
 }
 
 export function fetchClimateSurface(

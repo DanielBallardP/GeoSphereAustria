@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     bev_terrain_tiles_url: str | None = None
     titiler_base_url: str = "/tiles"
     geosphere_cog_base_url: str | None = None
+    scenario_cube_path: str | None = None
     auto_sync_enabled: bool = False
     auto_sync_interval_seconds: int = 900
     auto_sync_initial_delay_seconds: int = 5
