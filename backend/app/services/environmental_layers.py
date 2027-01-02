@@ -8,7 +8,10 @@ Grounded in Austrian Open Government Data:
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
 
 from app.modeling.scenarios import (
     austria_temp_anomaly_vs_1991_2020,
@@ -547,6 +550,35 @@ def build_hora_flood_layer(
     )
 
 
+EAWS_GEOJSON_PATH = Path(__file__).resolve().parents[1] / "data" / "austria_eaws_regions.geojson"
+
+
+@lru_cache(maxsize=1)
+def _load_alpine_hazard_regions() -> tuple[_AlpineHazardRegionSpec, ...]:
+    """Load official EAWS Austrian micro-regions (144 polygons, CC BY 4.0) if bundled."""
+    if not EAWS_GEOJSON_PATH.exists():
+        return ALPINE_HAZARD_REGIONS
+    raw = json.loads(EAWS_GEOJSON_PATH.read_text(encoding="utf-8"))
+    specs: list[_AlpineHazardRegionSpec] = []
+    for feat in raw.get("features", []):
+        props = feat.get("properties", {})
+        coords = feat.get("geometry", {}).get("coordinates", [])
+        if not coords or not coords[0]:
+            continue
+        ring = [(float(p[0]), float(p[1])) for p in coords[0]]
+        specs.append(
+            _AlpineHazardRegionSpec(
+                region_id=str(props["region_id"]),
+                name=str(props["name"]),
+                bundesland=str(props["bundesland"]),
+                peak_elev_m=int(props["peak_elev_m"]),
+                base_winter_eaws=int(props["base_winter_eaws"]),
+                ring=ring,
+            )
+        )
+    return tuple(specs) if specs else ALPINE_HAZARD_REGIONS
+
+
 def build_alpine_hazards_layer(
     year: int | None = None,
     scenario: ClimateScenarioId = ClimateScenarioId.GWL_3_0,
@@ -562,7 +594,7 @@ def build_alpine_hazards_layer(
     provenance = "modeled_impact" if time_mode == TimeMode.PROJECTION else "reanalysis"
 
     features: list[AlpineHazardFeature] = []
-    for spec in ALPINE_HAZARD_REGIONS:
+    for spec in _load_alpine_hazard_regions():
         # Permafrost thaw index (0..1) rises steeply when 0°C isotherm climbs above 2,600 m
         has_high_permafrost = spec.peak_elev_m >= 2700
         thaw_raw = (

@@ -20,6 +20,7 @@ from app.models.scenarios import (
 )
 from app.models.sources import ProvenanceTier
 from app.models.telemetry import CanonicalParameter
+from app.services.dem import sample_austria_elevation_m
 from app.services.hydro_analytics import point_in_ring
 
 AUSTRIA_RING: list[tuple[float, float]] = [
@@ -64,14 +65,8 @@ ALPINE_LAPSE_RATE = -0.0065  # °C per meter (-0.65°C / 100 m)
 
 
 def _estimate_austria_elevation_m(lon: float, lat: float) -> float:
-    alpine_core = 2450.0 * math.exp(-(((lat - 47.05) / 0.42) ** 2 + ((lon - 12.1) / 2.2) ** 2))
-    dachstein_ridge = 1150.0 * math.exp(-(((lat - 47.50) / 0.25) ** 2 + ((lon - 13.7) / 0.9) ** 2))
-    northern_bohemian = 420.0 * math.exp(-(((lat - 48.62) / 0.28) ** 2 + ((lon - 14.8) / 1.1) ** 2))
-    pannonian_lowland = -160.0 * math.exp(
-        -(((lat - 47.95) / 0.55) ** 2 + ((lon - 16.6) / 0.9) ** 2)
-    )
-    elev = 320.0 + alpine_core + dachstein_ridge + northern_bohemian + pannonian_lowland
-    return round(max(115.0, min(3350.0, elev)), 1)
+    """Sample real ~1 km Austria DEM elevation (with parametric fallback if DEM missing)."""
+    return sample_austria_elevation_m(lon, lat)
 
 
 def build_climate_surface(

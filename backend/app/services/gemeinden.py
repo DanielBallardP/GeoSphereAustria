@@ -163,7 +163,7 @@ def search_gemeinden(query: str, limit: int = 10) -> list[dict[str, Any]]:
     scored.sort(key=lambda item: (item[0], item[1], item[2]))
     results: list[dict[str, Any]] = []
     for _, _, _, rec in scored[: max(1, min(25, limit))]:
-        elev = int(round(_estimate_austria_elevation_m(rec.lat, rec.lon)))
+        elev = int(round(_estimate_austria_elevation_m(rec.lon, rec.lat)))
         results.append(
             {
                 "gkz": rec.gkz,

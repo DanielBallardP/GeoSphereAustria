@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 
 from app.config import get_settings
 from app.main import create_app
+from app.services.dem import is_real_dem_loaded, sample_austria_elevation_m
 
 # Allow importing pure-Python Terrarium encode/decode helpers from pipelines/
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
@@ -70,9 +71,28 @@ def test_soil_retention_hora_flood_and_alpine_hazards_endpoints() -> None:
         "/api/v1/layers/alpine-hazards",
         params={"year": 2085, "scenario": "gwl_4_0", "season": "summer"},
     ).json()
+    assert winter_haz["total"] >= 100
     assert winter_haz["features"][0]["properties"]["primary_mode"] == "avalanche_eaws"
     assert summer_haz["features"][0]["properties"]["primary_mode"] == "permafrost_rockfall"
-    tauern_summer = next(
-        f["properties"] for f in summer_haz["features"] if f["id"] == "eaws_hohe_tauern"
+    assert any(f["id"].startswith("AT-07") for f in summer_haz["features"])
+    max_permafrost = max(
+        f["properties"]["permafrost_thaw_index"] for f in summer_haz["features"]
     )
-    assert tauern_summer["permafrost_thaw_index"] >= 0.7
+    assert max_permafrost >= 0.7
+
+
+def test_real_austria_dem_elevation_accuracy() -> None:
+    assert is_real_dem_loaded() is True
+    # Vienna lowland vs Upper Austria vs Inn Valley vs Ötztal (Sölden) vs Großglockner massif
+    wien = sample_austria_elevation_m(16.3738, 48.2082)
+    grieskirchen = sample_austria_elevation_m(13.8231, 48.2356)
+    innsbruck = sample_austria_elevation_m(11.4041, 47.2692)
+    soelden = sample_austria_elevation_m(11.0076, 46.9655)
+    glockner = sample_austria_elevation_m(12.6939, 47.0742)
+
+    assert 130.0 <= wien <= 260.0
+    assert 280.0 <= grieskirchen <= 420.0
+    assert 500.0 <= innsbruck <= 720.0
+    assert soelden >= 1200.0
+    assert glockner >= 3000.0
+    assert wien < grieskirchen < innsbruck < soelden < glockner
