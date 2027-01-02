@@ -8,15 +8,16 @@ import type {
 } from "../types/layers";
 
 export const HISTORICAL_MIN_YEAR = 1961;
-export const LIVE_YEAR = 2027;
 export const PROJECTION_MAX_YEAR = 2100;
+export const LIVE_YEAR = Math.max(2026, Math.min(PROJECTION_MAX_YEAR - 1, new Date().getFullYear()));
 
-export function getTimeMode(year: number): TimeMode {
-  if (year === LIVE_YEAR) return "live";
-  return year < LIVE_YEAR ? "historical" : "projection";
+export function getTimeMode(year: number, liveYear: number = LIVE_YEAR): TimeMode {
+  if (year === liveYear) return "live";
+  return year < liveYear ? "historical" : "projection";
 }
 
 interface TimeStoreState {
+  liveYear: number;
   year: number;
   scenario: ClimateScenarioId;
   season: SeasonId;
@@ -41,6 +42,7 @@ interface TimeStoreState {
 }
 
 export const useTimeStore = create<TimeStoreState>((set) => ({
+  liveYear: LIVE_YEAR,
   year: LIVE_YEAR,
   scenario: "gwl_3_0",
   season: "annual",
@@ -54,12 +56,12 @@ export const useTimeStore = create<TimeStoreState>((set) => ({
     set({
       year: Math.max(HISTORICAL_MIN_YEAR, Math.min(PROJECTION_MAX_YEAR, Math.round(year))),
     }),
-  snapToLive: () => set({ year: LIVE_YEAR, isPlaying: false }),
+  snapToLive: () => set((state) => ({ year: state.liveYear, isPlaying: false })),
   setScenario: (scenario) =>
     set((state) => ({
       scenario,
       // If user clicks a future warming scenario while on LIVE, jump cleanly to 2075 to show impact
-      year: state.year <= LIVE_YEAR ? 2075 : state.year,
+      year: state.year <= state.liveYear ? 2075 : state.year,
     })),
   setSeason: (season) => set({ season }),
   setQuantile: (quantile) => set({ quantile }),
@@ -83,5 +85,17 @@ export const useTimeStore = create<TimeStoreState>((set) => ({
       }
       return { year: next };
     }),
-  setCatalog: (catalog) => set({ catalog }),
+  setCatalog: (catalog) =>
+    set((state) => {
+      const nextLive =
+        typeof catalog.live_year === "number" && catalog.live_year >= 2026
+          ? catalog.live_year
+          : state.liveYear;
+      const wasAtLive = state.year === state.liveYear;
+      return {
+        catalog,
+        liveYear: nextLive,
+        year: wasAtLive ? nextLive : state.year,
+      };
+    }),
 }));

@@ -1,6 +1,6 @@
 import { Activity, Database, RefreshCw, ShieldAlert, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { fetchSystemStatus, syncSingleProvider } from "../api/client";
+import { fetchSystemStatus } from "../api/client";
 import { UI_STRINGS } from "../i18n/translations";
 import { usePreferencesStore } from "../store/preferencesStore";
 import type { ProviderHealthState, SystemStatusResponse } from "../types/api";
@@ -8,9 +8,8 @@ import type { ProviderHealthState, SystemStatusResponse } from "../types/api";
 interface SystemStatusModalProps {
   open: boolean;
   onClose: () => void;
-  onSyncAll: () => Promise<void>;
-  onProviderSynced: () => Promise<void>;
-  syncingAll: boolean;
+  onRefreshCached: () => Promise<void>;
+  refreshing: boolean;
 }
 
 const STATE_BADGE: Record<ProviderHealthState, { label: string; className: string }> = {
@@ -50,14 +49,12 @@ function formatTimestamp(iso: string | null): string {
 export function SystemStatusModal({
   open,
   onClose,
-  onSyncAll,
-  onProviderSynced,
-  syncingAll,
+  onRefreshCached,
+  refreshing,
 }: SystemStatusModalProps) {
   const [status, setStatus] = useState<SystemStatusResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [syncingProvider, setSyncingProvider] = useState<string | null>(null);
   const language = usePreferencesStore((s) => s.language);
   const t = UI_STRINGS[language];
 
@@ -87,21 +84,8 @@ export function SystemStatusModal({
 
   if (!open) return null;
 
-  const handleSyncSingle = async (providerId: string) => {
-    setSyncingProvider(providerId);
-    try {
-      await syncSingleProvider(providerId);
-      await onProviderSynced();
-      await loadStatus();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : `Sync failed for ${providerId}`);
-    } finally {
-      setSyncingProvider(null);
-    }
-  };
-
-  const handleSyncAllClick = async () => {
-    await onSyncAll();
+  const handleRefreshClick = async () => {
+    await onRefreshCached();
     await loadStatus();
   };
 
@@ -169,7 +153,7 @@ export function SystemStatusModal({
                   <div className="mt-1 text-xs font-semibold text-slate-100">
                     {status.auto_sync_enabled
                       ? `Active (every ${Math.round(status.auto_sync_interval_seconds / 60)}m)`
-                      : "Manual On-Demand"}
+                      : "Scheduled / Admin Only"}
                   </div>
                   <div className="mt-0.5 text-[10px] text-slate-500">
                     Next: {formatTimestamp(status.next_scheduled_sync_at)}
@@ -197,30 +181,23 @@ export function SystemStatusModal({
                 </div>
               </div>
 
-              {/* Per-Provider Live Freshness Table */}
+              {/* Per-Provider Live Freshness Table (Read-Only in Citizen UI) */}
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
                   <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
                     Live Ingestion Connectors ({status.providers.length})
                   </h3>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => void loadStatus()}
-                      className="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-medium text-slate-200 transition hover:bg-slate-700"
-                    >
-                      {t.refresh}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void handleSyncAllClick()}
-                      disabled={syncingAll || syncingProvider !== null}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-1 text-[11px] font-medium text-emerald-300 transition hover:bg-emerald-500/25 disabled:opacity-50"
-                    >
-                      <RefreshCw className={`h-3 w-3 ${syncingAll ? "animate-spin" : ""}`} />
-                      {syncingAll ? t.syncing : t.syncAllProviders}
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    disabled={refreshing || loading}
+                    onClick={() => void handleRefreshClick()}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-1 text-[11px] font-medium text-emerald-300 transition hover:bg-emerald-500/25 disabled:opacity-50"
+                  >
+                    <RefreshCw
+                      className={`h-3 w-3 ${refreshing || loading ? "animate-spin" : ""}`}
+                    />
+                    {t.refresh}
+                  </button>
                 </div>
 
                 <div className="overflow-hidden rounded-xl border border-slate-800">
@@ -228,17 +205,15 @@ export function SystemStatusModal({
                     <thead className="border-b border-slate-800 bg-slate-950/80 text-[10px] uppercase tracking-wider text-slate-400">
                       <tr>
                         <th className="px-3.5 py-2.5">Provider</th>
-                        <th className="px-3 py-2.5">Status</th>
-                        <th className="px-3 py-2.5 text-right">Stations</th>
-                        <th className="px-3 py-2.5 text-right">Obs</th>
-                        <th className="px-3 py-2.5">Last Sync</th>
-                        <th className="px-3 py-2.5 text-right">Action</th>
+                        <th className="px-3.5 py-2.5">Status</th>
+                        <th className="px-3.5 py-2.5 text-right">Stations</th>
+                        <th className="px-3.5 py-2.5 text-right">Obs</th>
+                        <th className="px-3.5 py-2.5">Last Sync</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-800/80 bg-slate-900/50">
                       {status.providers.map((p) => {
                         const badge = STATE_BADGE[p.status] ?? STATE_BADGE.idle;
-                        const busy = syncingProvider === p.provider_id || syncingAll;
                         return (
                           <tr key={p.provider_id} className="hover:bg-slate-800/40">
                             <td className="px-3.5 py-2.5">
@@ -252,31 +227,21 @@ export function SystemStatusModal({
                                 </div>
                               )}
                             </td>
-                            <td className="px-3 py-2.5">
+                            <td className="px-3.5 py-2.5">
                               <span
                                 className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-medium ${badge.className}`}
                               >
                                 {badge.label}
                               </span>
                             </td>
-                            <td className="px-3 py-2.5 text-right font-mono text-slate-200">
+                            <td className="px-3.5 py-2.5 text-right font-mono text-slate-200">
                               {p.stations_upserted}
                             </td>
-                            <td className="px-3 py-2.5 text-right font-mono text-slate-300">
+                            <td className="px-3.5 py-2.5 text-right font-mono text-slate-300">
                               {p.observations_upserted}
                             </td>
-                            <td className="px-3 py-2.5 font-mono text-[11px] text-slate-300">
+                            <td className="px-3.5 py-2.5 font-mono text-[11px] text-slate-300">
                               {formatTimestamp(p.last_sync_at)}
-                            </td>
-                            <td className="px-3 py-2.5 text-right">
-                              <button
-                                type="button"
-                                disabled={busy}
-                                onClick={() => void handleSyncSingle(p.provider_id)}
-                                className="rounded-md border border-sky-500/40 bg-sky-500/15 px-2.5 py-1 text-[10px] font-medium text-sky-300 transition hover:bg-sky-500/25 disabled:opacity-40"
-                              >
-                                {syncingProvider === p.provider_id ? "..." : "Sync"}
-                              </button>
                             </td>
                           </tr>
                         );
@@ -291,8 +256,9 @@ export function SystemStatusModal({
 
         <div className="flex items-center justify-between border-t border-slate-800 bg-slate-950/60 px-6 py-3 text-[11px] text-slate-400">
           <span>
-            Enable automated background polling in production via{" "}
-            <code className="text-slate-300">AUTO_SYNC_ENABLED=true</code>.
+            Live feeds refresh automatically via the backend scheduler (
+            <code className="text-slate-300">AUTO_SYNC_ENABLED=true</code>); manual sync is
+            protected by <code className="text-slate-300">ADMIN_API_TOKEN</code>.
           </span>
           <button
             type="button"

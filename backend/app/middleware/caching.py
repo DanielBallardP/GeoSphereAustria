@@ -6,7 +6,7 @@ from collections.abc import Awaitable, Callable
 from fastapi import Request, Response
 from starlette.middleware.base import BaseHTTPMiddleware
 
-from app.modeling.scenarios import LIVE_YEAR
+from app.modeling.scenarios import get_live_year
 
 STATIC_CACHE_PATHS = (
     "/api/v1/sources",
@@ -50,7 +50,7 @@ def compute_cache_control(request: Request) -> str | None:
         if raw_year is not None:
             try:
                 year_val = int(raw_year)
-                if year_val != LIVE_YEAR:
+                if year_val != get_live_year():
                     # Historical archives & calibrated ÖKS15/AAR2 projections are deterministic
                     return "public, max-age=900, stale-while-revalidate=3600"
             except ValueError:

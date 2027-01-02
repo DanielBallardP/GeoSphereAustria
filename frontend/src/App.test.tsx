@@ -148,8 +148,8 @@ afterEach(() => {
 });
 
 describe("GeoSphereAustria Unified Timeline & Scenario Engine (Steps 6 & 7)", () => {
-  it("switches scenarios, seasons, delta mode, and opens methodology modal", async () => {
-    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+  it("switches scenarios, seasons, delta mode, lazy-fetches layers, and opens methodology modal", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
       const url = String(input);
       if (url.endsWith("/health")) return new Response(JSON.stringify(mockHealth), { status: 200 });
       if (url.includes("/v1/sources")) {
@@ -480,8 +480,18 @@ describe("GeoSphereAustria Unified Timeline & Scenario Engine (Steps 6 & 7)", ()
       expect(screen.getByTestId("health-badge")).toHaveTextContent("API v0.1.0");
     });
 
-    // Starts on LIVE 2027
-    expect(screen.getByTestId("timeline-year-readout")).toHaveTextContent("2027");
+    // Starts on LIVE year and lazy-fetches ONLY enabled layers (no disabled HORA/forest/urban requests!)
+    expect(screen.getByTestId("timeline-year-readout")).toHaveTextContent(String(LIVE_YEAR));
+    const initialUrls = fetchSpy.mock.calls.map(([input]) => String(input));
+    expect(initialUrls.some((u) => u.includes("/v1/layers/forest-vitality"))).toBe(false);
+    expect(initialUrls.some((u) => u.includes("/v1/layers/hora-flood-zones"))).toBe(false);
+
+    // Enabling Forest Vitality lazily fetches it on demand
+    fireEvent.click(screen.getByLabelText(/Forest & Bark-Beetle Risk/i));
+    await waitFor(() => {
+      const urls = fetchSpy.mock.calls.map(([input]) => String(input));
+      expect(urls.some((u) => u.includes("/v1/layers/forest-vitality"))).toBe(true);
+    });
 
     // Clicking +4.0 °C scenario jumps smoothly into future projection (2075)
     fireEvent.click(screen.getByRole("button", { name: "+4.0 °C" }));

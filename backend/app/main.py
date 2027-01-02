@@ -11,6 +11,7 @@ from app.api.routes import api_v1_router, health_router
 from app.api.telemetry_routes import telemetry_router
 from app.config import get_settings
 from app.middleware.caching import HttpCacheAndTimingMiddleware
+from app.middleware.rate_limit import SlidingWindowRateLimitMiddleware
 from app.services.runtime import get_ingestion_scheduler
 
 
@@ -37,6 +38,12 @@ def create_app() -> FastAPI:
     )
 
     app.add_middleware(HttpCacheAndTimingMiddleware)
+    app.add_middleware(
+        SlidingWindowRateLimitMiddleware,
+        enabled=settings.rate_limit_enabled and settings.environment != "test",
+        max_requests=settings.rate_limit_requests_per_minute,
+        window_seconds=60,
+    )
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,

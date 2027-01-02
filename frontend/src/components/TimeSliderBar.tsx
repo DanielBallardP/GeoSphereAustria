@@ -6,7 +6,6 @@ import { usePreferencesStore } from "../store/preferencesStore";
 import {
   getTimeMode,
   HISTORICAL_MIN_YEAR,
-  LIVE_YEAR,
   PROJECTION_MAX_YEAR,
   useTimeStore,
 } from "../store/timeStore";
@@ -48,13 +47,13 @@ const SEASON_BUTTONS: Array<{ id: SeasonId; label: string; title: string }> = [
 ];
 
 const QUANTILES: EnsembleQuantile[] = ["p10", "p50", "p90"];
-const MILESTONE_YEARS = [1961, 1990, LIVE_YEAR, 2050, 2075, 2100];
 
 interface TimeSliderBarProps {
   onOpenMethodology: () => void;
 }
 
 export function TimeSliderBar({ onOpenMethodology }: TimeSliderBarProps) {
+  const liveYear = useTimeStore((s) => s.liveYear);
   const year = useTimeStore((s) => s.year);
   const scenario = useTimeStore((s) => s.scenario);
   const season = useTimeStore((s) => s.season);
@@ -86,9 +85,10 @@ export function TimeSliderBar({ onOpenMethodology }: TimeSliderBarProps) {
     return () => window.clearInterval(timer);
   }, [isPlaying, stepYear]);
 
-  const timeMode = getTimeMode(year);
+  const timeMode = getTimeMode(year, liveYear);
+  const milestoneYears = [1961, 1990, liveYear, 2050, 2075, 2100];
   const livePercent =
-    ((LIVE_YEAR - HISTORICAL_MIN_YEAR) / (PROJECTION_MAX_YEAR - HISTORICAL_MIN_YEAR)) * 100;
+    ((liveYear - HISTORICAL_MIN_YEAR) / (PROJECTION_MAX_YEAR - HISTORICAL_MIN_YEAR)) * 100;
 
   const modeBadge =
     timeMode === "live"
@@ -298,20 +298,20 @@ export function TimeSliderBar({ onOpenMethodology }: TimeSliderBarProps) {
         </div>
 
         <div className="mt-1 flex items-center justify-between font-mono text-[10px] text-slate-400">
-          {MILESTONE_YEARS.map((mYear) => (
+          {milestoneYears.map((mYear) => (
             <button
               key={mYear}
               type="button"
-              onClick={() => (mYear === LIVE_YEAR ? snapToLive() : setYear(mYear))}
+              onClick={() => (mYear === liveYear ? snapToLive() : setYear(mYear))}
               className={`transition hover:text-white ${
-                mYear === LIVE_YEAR
+                mYear === liveYear
                   ? "font-semibold text-emerald-400"
                   : year === mYear
                     ? "font-semibold text-white"
                     : ""
               }`}
             >
-              {mYear === LIVE_YEAR ? `${mYear} LIVE` : mYear}
+              {mYear === liveYear ? `${mYear} LIVE` : mYear}
             </button>
           ))}
         </div>

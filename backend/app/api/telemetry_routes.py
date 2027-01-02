@@ -5,6 +5,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
+from app.api.auth import require_admin_token
 from app.db.repository import TelemetryRepository
 from app.ingestion.base import ConnectorRegistry
 from app.ingestion.geosphere.grids import GEOSPHERE_GRID_CATALOG
@@ -135,7 +136,11 @@ def get_ingestion_status(
     )
 
 
-@telemetry_router.post("/ingestion/sync/{provider}", response_model=IngestionRunStatus)
+@telemetry_router.post(
+    "/ingestion/sync/{provider}",
+    response_model=IngestionRunStatus,
+    dependencies=[Depends(require_admin_token)],
+)
 def trigger_provider_sync(
     provider: str,
     repo: Annotated[TelemetryRepository, Depends(get_telemetry_repository)],
@@ -160,7 +165,11 @@ def trigger_provider_sync(
     return result
 
 
-@telemetry_router.post("/ingestion/sync-all", response_model=IngestionStatusResponse)
+@telemetry_router.post(
+    "/ingestion/sync-all",
+    response_model=IngestionStatusResponse,
+    dependencies=[Depends(require_admin_token)],
+)
 def trigger_all_providers_sync(
     repo: Annotated[TelemetryRepository, Depends(get_telemetry_repository)],
     registry: Annotated[ConnectorRegistry, Depends(get_connector_registry)],

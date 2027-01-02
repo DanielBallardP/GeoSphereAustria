@@ -21,10 +21,10 @@ import type { ClimateLayerId } from "../types/layers";
 const GLACIER_EPOCH_OPTIONS = [1969, 1998, 2006, 2015, 2023];
 
 interface MapControlsPanelProps {
-  onSyncLive: () => void;
+  onRefreshLive: () => void;
 }
 
-export function MapControlsPanel({ onSyncLive }: MapControlsPanelProps) {
+export function MapControlsPanel({ onRefreshLive }: MapControlsPanelProps) {
   const [collapsed, setCollapsed] = useState(false);
   const [hoveredLayer, setHoveredLayer] = useState<{ id: ClimateLayerId; top: number } | null>(
     null
@@ -124,12 +124,13 @@ export function MapControlsPanel({ onSyncLive }: MapControlsPanelProps) {
               </span>
               <button
                 type="button"
-                onClick={onSyncLive}
+                onClick={onRefreshLive}
                 disabled={syncingLive}
+                title={t.refresh}
                 className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2 py-1 text-[10px] font-medium text-emerald-300 transition hover:bg-emerald-500/25 disabled:opacity-50"
               >
                 <RefreshCw className={`h-3 w-3 ${syncingLive ? "animate-spin" : ""}`} />
-                {syncingLive ? t.syncingShort : t.syncLive}
+                {syncingLive ? t.syncingShort : t.refresh}
               </button>
             </div>
 

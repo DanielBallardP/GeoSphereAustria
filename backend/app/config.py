@@ -20,6 +20,10 @@ class Settings(BaseSettings):
     auto_sync_interval_seconds: int = 900
     auto_sync_initial_delay_seconds: int = 5
     scheduler_circuit_breaker_threshold: int = 3
+    admin_api_token: str | None = None
+    rate_limit_enabled: bool = True
+    rate_limit_requests_per_minute: int = 240
+    live_year_override: int | None = None
 
     @property
     def cors_origin_list(self) -> list[str]:
