@@ -48,6 +48,7 @@ An open-source, browser-based **3D Digital Climate Twin of Austria** modeling hi
 - [Detailed Sub-Task Specifications & 10-Step Roadmap (Phase 1)](docs/specs/subtask-specs.md)
 - [Phase 2 Roadmap Specification (Scientific Fidelity & Visual Comparison)](docs/specs/phase2-roadmap.md)
 - [Phase 3 Roadmap Specification (Citizen Launch — KlimaAtlas 3D Österreich)](docs/specs/phase3-roadmap.md)
+- [Phase 4 Roadmap Specification (Scientific Precision, Live Warnings & Public Operations)](docs/specs/phase4-roadmap.md)
 - [Production Deployment Blueprint (Hetzner + Caddy + R2)](deploy/DEPLOYMENT.md)
 
 ---
