@@ -2,6 +2,7 @@ import { create } from "zustand";
 import type { ComparePreset, CompareSummaryResponse } from "../types/compare";
 import type {
   AlpineHazardCollectionResponse,
+  BundeslandSummaryCollection,
   ClimateScenarioId,
   ClimateSurfaceResponse,
   EnsembleQuantile,
@@ -55,6 +56,7 @@ interface CompareStoreState {
   rightSoilRetention: SoilRetentionCollectionResponse | null;
   rightHoraFloodZones: HoraFloodCollectionResponse | null;
   rightAlpineHazards: AlpineHazardCollectionResponse | null;
+  rightRegionalSummary: BundeslandSummaryCollection | null;
   compareSummary: CompareSummaryResponse | null;
 
   setEnabled: (enabled: boolean) => void;
@@ -73,6 +75,7 @@ interface CompareStoreState {
     soilRetention: SoilRetentionCollectionResponse;
     horaFloodZones: HoraFloodCollectionResponse;
     alpineHazards: AlpineHazardCollectionResponse;
+    regionalSummary: BundeslandSummaryCollection;
     compareSummary: CompareSummaryResponse;
   }) => void;
 }
@@ -92,6 +95,7 @@ export const useCompareStore = create<CompareStoreState>((set) => ({
   rightSoilRetention: null,
   rightHoraFloodZones: null,
   rightAlpineHazards: null,
+  rightRegionalSummary: null,
   compareSummary: null,
 
   setEnabled: (enabled) => set({ enabled }),
@@ -112,6 +116,7 @@ export const useCompareStore = create<CompareStoreState>((set) => ({
       rightSoilRetention: payload.soilRetention,
       rightHoraFloodZones: payload.horaFloodZones,
       rightAlpineHazards: payload.alpineHazards,
+      rightRegionalSummary: payload.regionalSummary,
       compareSummary: payload.compareSummary,
     }),
 }));

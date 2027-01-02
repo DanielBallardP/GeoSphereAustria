@@ -14,7 +14,12 @@ import { useEffect, useRef, useState } from "react";
 
 // Ensure Vite dev and production builds resolve MapLibre GL v6's ESM Web Worker reliably.
 setWorkerUrl(maplibreWorkerUrl);
-import { buildClimateRasterUrl, type DrapedRasterVariable } from "../api/client";
+import {
+  buildClimateRasterUrl,
+  fetchBezirkeGeoJson,
+  fetchBundeslaenderGeoJson,
+  type DrapedRasterVariable,
+} from "../api/client";
 import { buildClimateDeckLayers } from "../layers/deckLayerFactory";
 import {
   basemapLayerId,
@@ -72,6 +77,7 @@ export function AustriaMap3D({ side = "left", onMapReady }: AustriaMap3DProps) {
   const exaggeration = useMapStore((s) => s.exaggeration);
   const showOverlayLabels = useMapStore((s) => s.showOverlayLabels);
   const showBorders = useMapStore((s) => s.showBorders);
+  const showAdminBorders = useMapStore((s) => s.showAdminBorders);
   const flyToRequest = useMapStore((s) => s.flyToRequest);
   const updateTelemetry = useMapStore((s) => s.updateTelemetry);
 
@@ -83,6 +89,7 @@ export function AustriaMap3D({ side = "left", onMapReady }: AustriaMap3DProps) {
   const leftSoilRetention = useLayerStore((s) => s.soilRetention);
   const leftHoraFloodZones = useLayerStore((s) => s.horaFloodZones);
   const leftAlpineHazards = useLayerStore((s) => s.alpineHazards);
+  const leftRegionalSummary = useLayerStore((s) => s.regionalSummary);
   const stations = useLayerStore((s) => s.stations);
   const setHoverTooltip = useLayerStore((s) => s.setHoverTooltip);
 
@@ -93,6 +100,7 @@ export function AustriaMap3D({ side = "left", onMapReady }: AustriaMap3DProps) {
   const rightSoilRetention = useCompareStore((s) => s.rightSoilRetention);
   const rightHoraFloodZones = useCompareStore((s) => s.rightHoraFloodZones);
   const rightAlpineHazards = useCompareStore((s) => s.rightAlpineHazards);
+  const rightRegionalSummary = useCompareStore((s) => s.rightRegionalSummary);
   const rightYear = useCompareStore((s) => s.rightYear);
   const rightScenario = useCompareStore((s) => s.rightScenario);
   const rightSeason = useCompareStore((s) => s.rightSeason);
@@ -116,6 +124,7 @@ export function AustriaMap3D({ side = "left", onMapReady }: AustriaMap3DProps) {
   const soilRetention = side === "right" ? rightSoilRetention : leftSoilRetention;
   const horaFloodZones = side === "right" ? rightHoraFloodZones : leftHoraFloodZones;
   const alpineHazards = side === "right" ? rightAlpineHazards : leftAlpineHazards;
+  const regionalSummary = side === "right" ? rightRegionalSummary : leftRegionalSummary;
 
   const inspectTarget = useInspectStore((s) => s.target);
   const setInspectTarget = useInspectStore((s) => s.setTarget);
@@ -273,6 +282,7 @@ export function AustriaMap3D({ side = "left", onMapReady }: AustriaMap3DProps) {
       soilRetention,
       horaFloodZones,
       alpineHazards,
+      regionalSummary,
       stations,
       terrainExaggeration: terrain3D ? exaggeration : 0,
       deltaMode,
@@ -291,6 +301,7 @@ export function AustriaMap3D({ side = "left", onMapReady }: AustriaMap3DProps) {
     soilRetention,
     horaFloodZones,
     alpineHazards,
+    regionalSummary,
     stations,
     terrain3D,
     exaggeration,
@@ -412,6 +423,72 @@ export function AustriaMap3D({ side = "left", onMapReady }: AustriaMap3DProps) {
       );
     }
   }, [basemapId, showOverlayLabels, mapConfig.basemaps, mapLoaded]);
+
+  // Load official BEV / Statistik Austria Bundesländer (9) & Bezirke (117) draped vector borders
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapLoaded) return;
+
+    const controller = new AbortController();
+    Promise.all([
+      fetchBundeslaenderGeoJson(controller.signal),
+      fetchBezirkeGeoJson(controller.signal),
+    ])
+      .then(([statesGeo, bezirkeGeo]) => {
+        if (controller.signal.aborted || !mapRef.current) return;
+        const m = mapRef.current;
+        const vis = useMapStore.getState().showAdminBorders ? "visible" : "none";
+
+        if (!m.getSource("official-bezirke-src")) {
+          m.addSource("official-bezirke-src", { type: "geojson", data: bezirkeGeo });
+          m.addLayer({
+            id: "official-bezirke-lines",
+            type: "line",
+            source: "official-bezirke-src",
+            layout: { visibility: vis },
+            paint: {
+              "line-color": "#cbd5e1",
+              "line-width": ["interpolate", ["linear"], ["zoom"], 7.5, 0.45, 11, 1.15],
+              "line-opacity": ["interpolate", ["linear"], ["zoom"], 7.6, 0.0, 8.6, 0.45, 11, 0.65],
+            },
+          });
+        }
+
+        if (!m.getSource("official-bundeslaender-src")) {
+          m.addSource("official-bundeslaender-src", { type: "geojson", data: statesGeo });
+          m.addLayer({
+            id: "official-bundeslaender-lines",
+            type: "line",
+            source: "official-bundeslaender-src",
+            layout: { visibility: vis },
+            paint: {
+              "line-color": "#7dd3fc",
+              "line-width": ["interpolate", ["linear"], ["zoom"], 6, 1.3, 10, 2.2],
+              "line-opacity": 0.78,
+              "line-dasharray": [4, 2],
+            },
+          });
+        }
+      })
+      .catch(() => {
+        // Standalone map fallback if API is offline
+      });
+
+    return () => controller.abort();
+  }, [mapLoaded]);
+
+  // Reactive official Bundesländer & Bezirke border visibility
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapLoaded) return;
+    const visibility = showAdminBorders ? "visible" : "none";
+    if (map.getLayer("official-bundeslaender-lines")) {
+      map.setLayoutProperty("official-bundeslaender-lines", "visibility", visibility);
+    }
+    if (map.getLayer("official-bezirke-lines")) {
+      map.setLayoutProperty("official-bezirke-lines", "visibility", visibility);
+    }
+  }, [showAdminBorders, mapLoaded]);
 
   // Reactive Austrian border & vignette mask
   useEffect(() => {

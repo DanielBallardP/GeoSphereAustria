@@ -76,10 +76,16 @@ def build_pmtiles(input_dir: Path, output_file: Path) -> None:
 
 
 def main() -> int:
+    repo_default_data = Path(__file__).resolve().parent.parent / "backend" / "app" / "data"
     parser = argparse.ArgumentParser(
         description="Compile BEV VGD GeoJSONs to austria_admin.pmtiles"
     )
-    parser.add_argument("--input-dir", type=Path, required=True)
+    parser.add_argument(
+        "--input-dir",
+        type=Path,
+        default=repo_default_data,
+        help="Directory with austria_bundeslaender.geojson / austria_bezirke.geojson",
+    )
     parser.add_argument("--output", type=Path, default=Path("data/austria_admin.pmtiles"))
     args = parser.parse_args()
     build_pmtiles(args.input_dir, args.output)

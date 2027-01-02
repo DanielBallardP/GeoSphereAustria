@@ -14,6 +14,8 @@ STATIC_CACHE_PATHS = (
     "/api/v1/scenarios",
     "/api/v1/grids",
     "/api/v1/hydro/providers",
+    "/api/v1/regions/bundeslaender",
+    "/api/v1/regions/bezirke",
 )
 
 NO_STORE_PATHS = (
@@ -27,6 +29,7 @@ TEMPORAL_LAYER_PATHS = (
     "/api/v1/cryosphere/glaciers",
     "/api/v1/hydro/groundwater-bodies",
     "/api/v1/hydro/river-gauges",
+    "/api/v1/regions/summary",
 )
 
 

@@ -1,9 +1,11 @@
 import type { Layer, PickingInfo } from "@deck.gl/core";
-import { ColumnLayer, PolygonLayer, ScatterplotLayer } from "@deck.gl/layers";
+import { ColumnLayer, GeoJsonLayer, PolygonLayer, ScatterplotLayer } from "@deck.gl/layers";
 import type { InspectTarget } from "../types/inspect";
 import type {
   AlpineHazardCollectionResponse,
   AlpineHazardFeature,
+  BundeslandSummaryCollection,
+  BundeslandSummaryFeature,
   ClimateGridCell,
   ClimateLayerId,
   ClimateLayerState,
@@ -28,6 +30,7 @@ import {
   horaFloodColor,
   precipAnomalyColor,
   precipitationColor,
+  regionalRiskColor,
   riverFloodTierColor,
   snowDepthColor,
   soilVulnerabilityColor,
@@ -45,6 +48,7 @@ export interface DeckLayerBuildInput {
   soilRetention?: SoilRetentionCollectionResponse | null;
   horaFloodZones?: HoraFloodCollectionResponse | null;
   alpineHazards?: AlpineHazardCollectionResponse | null;
+  regionalSummary?: BundeslandSummaryCollection | null;
   stations: StationFeatureCollection | null;
   terrainExaggeration?: number;
   deltaMode?: boolean;
@@ -91,6 +95,7 @@ export function buildClimateDeckLayers(input: DeckLayerBuildInput): Layer[] {
     soilRetention = null,
     horaFloodZones = null,
     alpineHazards = null,
+    regionalSummary = null,
     stations,
     terrainExaggeration = 0,
     deltaMode = false,
@@ -678,6 +683,61 @@ export function buildClimateDeckLayers(input: DeckLayerBuildInput): Layer[] {
                 label: "Critical Altitude",
                 value: `≥ ${p.critical_elevation_m} m ü. A.`,
               },
+            ],
+          });
+        },
+      })
+    );
+  }
+
+  // 11. Official 9-Bundesländer Regional Climate Scorecard (BEV / Statistik Austria MultiPolygons)
+  const regionLayer = layers.regional_summary;
+  if (regionLayer?.visible && regionalSummary?.features.length) {
+    output.push(
+      new GeoJsonLayer<BundeslandSummaryFeature["properties"]>({
+        id: "admin-bundeslaender-climate-scorecard",
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        data: regionalSummary as any,
+        pickable: true,
+        stroked: true,
+        filled: true,
+        lineWidthMinPixels: 2,
+        getFillColor: (f) =>
+          regionalRiskColor(
+            (f.properties as BundeslandSummaryFeature["properties"]).risk_level,
+            regionLayer.opacity * 0.52
+          ),
+        getLineColor: () => [226, 232, 240, 235],
+        updateTriggers: {
+          getFillColor: [regionLayer.opacity],
+        },
+        onHover: (info: PickingInfo) => {
+          const obj = info.object as BundeslandSummaryFeature | undefined;
+          if (!obj) return onHover(null);
+          const p = obj.properties;
+          onHover({
+            x: info.x,
+            y: info.y,
+            title: `${p.name} (Bundesland)`,
+            subtitle: `Mean Elev ~${p.mean_elevation_m} m ü. A. · BEV / Statistik Austria`,
+            badge: `${p.risk_level.toUpperCase()} STRESS`,
+            metrics: [
+              {
+                label: "Mean Temp (Δ 1991–2020)",
+                value: `${p.mean_temp_c.toFixed(1)} °C (${p.temp_anomaly_c >= 0 ? "+" : ""}${p.temp_anomaly_c.toFixed(1)} °C)`,
+              },
+              {
+                label: "Precip Shift / SPEI-3",
+                value: `${p.precip_anomaly_pct >= 0 ? "+" : ""}${p.precip_anomaly_pct.toFixed(0)}% · ${p.mean_spei_3m.toFixed(2)}`,
+              },
+              ...(p.live_station_count > 0
+                ? [
+                    {
+                      label: "Live Stations / Flood Alerts",
+                      value: `${p.live_station_count} stations · ${p.live_river_alerts} HQ1+`,
+                    },
+                  ]
+                : []),
             ],
           });
         },

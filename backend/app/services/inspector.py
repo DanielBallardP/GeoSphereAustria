@@ -32,6 +32,7 @@ from app.services.hydro_analytics import (
     build_groundwater_body_features,
     point_in_ring,
 )
+from app.services.regions import locate_admin_region
 
 # Representative Austrian municipalities & Alpine landmarks for fast reverse-geocoding
 AUSTRIAN_LANDMARKS: tuple[tuple[str, str, float, float], ...] = (
@@ -121,8 +122,16 @@ def _reverse_geocode_austria(lat: float, lon: float) -> tuple[str, str, float]:
         dist = _haversine_km(lat, lon, l_lat, l_lon)
         if dist < best_dist:
             best_name, best_state, best_dist = name, state, dist
-    label = best_name if best_dist <= 8.0 else f"Near {best_name}"
-    return label, best_state, round(best_dist, 1)
+
+    bezirk, official_state, _ = locate_admin_region(lon, lat)
+    resolved_state = official_state or best_state
+    if best_dist <= 6.0:
+        label = best_name
+    elif bezirk:
+        label = f"Bezirk {bezirk}" if not bezirk.startswith("Wien") else bezirk
+    else:
+        label = f"Near {best_name}"
+    return label, resolved_state, round(best_dist, 1)
 
 
 def _local_point_metrics(

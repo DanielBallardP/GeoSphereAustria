@@ -18,6 +18,7 @@ interface MapState {
   exaggeration: number;
   showOverlayLabels: boolean;
   showBorders: boolean;
+  showAdminBorders: boolean;
   activePresetId: string | null;
   flyToRequest: FlyToRequest | null;
   cursorTelemetry: CursorTelemetry;
@@ -28,6 +29,7 @@ interface MapState {
   setExaggeration: (value: number) => void;
   setShowOverlayLabels: (show: boolean) => void;
   setShowBorders: (show: boolean) => void;
+  setShowAdminBorders: (show: boolean) => void;
   flyTo: (target: Omit<FlyToRequest, "nonce">, presetId?: string | null) => void;
   updateTelemetry: (telemetry: Partial<CursorTelemetry>) => void;
 }
@@ -39,6 +41,7 @@ export const useMapStore = create<MapState>((set) => ({
   exaggeration: DEFAULT_MAP_CONFIG.default_camera.exaggeration,
   showOverlayLabels: true,
   showBorders: true,
+  showAdminBorders: true,
   activePresetId: "whole_austria",
   flyToRequest: null,
   cursorTelemetry: {
@@ -66,6 +69,7 @@ export const useMapStore = create<MapState>((set) => ({
     set({ exaggeration: Math.min(3.0, Math.max(0.5, Number(value.toFixed(2)))) }),
   setShowOverlayLabels: (showOverlayLabels) => set({ showOverlayLabels }),
   setShowBorders: (showBorders) => set({ showBorders }),
+  setShowAdminBorders: (showAdminBorders) => set({ showAdminBorders }),
   flyTo: (target, presetId = null) =>
     set({
       activePresetId: presetId,

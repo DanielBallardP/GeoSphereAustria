@@ -1,6 +1,7 @@
 import type {
   DroughtVulnerability,
   GroundwaterStatusClass,
+  RegionalRiskLevel,
   RiverFloodTier,
 } from "../types/layers";
 
@@ -222,5 +223,20 @@ export function riverFloodTierColor(tier: RiverFloodTier, alpha = 0.9): RgbaColo
       return [147, 51, 234, a]; // Deep violet HQ30+ extreme flood
     default:
       return [148, 163, 184, a];
+  }
+}
+
+/** Regional Bundesland climate stress choropleth palette (low -> severe). */
+export function regionalRiskColor(level: RegionalRiskLevel, alpha = 0.55): RgbaColor {
+  const a = Math.round(clamp(alpha, 0, 1) * 255);
+  switch (level) {
+    case "low":
+      return [16, 185, 129, a];
+    case "moderate":
+      return [234, 179, 8, a];
+    case "elevated":
+      return [249, 115, 22, a];
+    case "severe":
+      return [225, 29, 72, a];
   }
 }

@@ -63,7 +63,8 @@ export function ClimateLegend() {
               layer.id === "glaciers_gi5" ||
               layer.id === "soil_retention" ||
               layer.id === "hora_flood" ||
-              layer.id === "alpine_hazards"
+              layer.id === "alpine_hazards" ||
+              layer.id === "regional_summary"
               ? "Modeled"
               : "Projected"
             : layer.provenanceLabel;

@@ -1,3 +1,4 @@
+import type { FeatureCollection } from "geojson";
 import type {
   HealthResponse,
   MapConfigResponse,
@@ -8,6 +9,7 @@ import type { CompareSummaryResponse } from "../types/compare";
 import type { InspectRequestPayload, InspectResponse } from "../types/inspect";
 import type {
   AlpineHazardCollectionResponse,
+  BundeslandSummaryCollection,
   ClimateSurfaceResponse,
   GlacierCollectionResponse,
   GroundwaterBodyFeatureCollection,
@@ -160,6 +162,30 @@ export function fetchAlpineHazards(
 ): Promise<AlpineHazardCollectionResponse> {
   return fetchJson<AlpineHazardCollectionResponse>(
     `${API_BASE}/v1/layers/alpine-hazards${temporalSearchParams(params)}`,
+    { signal }
+  );
+}
+
+export function fetchBundeslaenderGeoJson(signal?: AbortSignal): Promise<FeatureCollection> {
+  return fetchJson<FeatureCollection>(`${API_BASE}/v1/regions/bundeslaender`, {
+    signal,
+    cache: "default",
+  });
+}
+
+export function fetchBezirkeGeoJson(signal?: AbortSignal): Promise<FeatureCollection> {
+  return fetchJson<FeatureCollection>(`${API_BASE}/v1/regions/bezirke`, {
+    signal,
+    cache: "default",
+  });
+}
+
+export function fetchRegionalSummary(
+  params?: TemporalQueryParams,
+  signal?: AbortSignal
+): Promise<BundeslandSummaryCollection> {
+  return fetchJson<BundeslandSummaryCollection>(
+    `${API_BASE}/v1/regions/summary${temporalSearchParams(params)}`,
     { signal }
   );
 }
