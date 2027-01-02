@@ -9,8 +9,10 @@ import {
   X,
 } from "lucide-react";
 import { useState } from "react";
+import { UI_STRINGS } from "../i18n/translations";
 import { useInspectStore } from "../store/inspectStore";
 import { useMapStore } from "../store/mapStore";
+import { usePreferencesStore } from "../store/preferencesStore";
 import { useTimeStore } from "../store/timeStore";
 import type { TrajectoryMetricId } from "../types/inspect";
 import {
@@ -26,8 +28,19 @@ const METRIC_TABS: Array<{ id: TrajectoryMetricId; label: string }> = [
   { id: "precip_anomaly_pct", label: "Precip %" },
 ];
 
+const KPI_LABELS_DE: Record<string, string> = {
+  mean_temp: "Mitteltemperatur",
+  hot_days: "Hitzetage (≥ 30 °C)",
+  frost_days: "Frosttage (< 0 °C)",
+  snow_days: "Schneedeckentage",
+  aridity_spei: "Trockenheit (SPEI-3)",
+  precip_anomaly: "Niederschlag Δ",
+};
+
 export function InspectorPanel() {
   const [copiedLink, setCopiedLink] = useState(false);
+  const language = usePreferencesStore((s) => s.language);
+  const t = UI_STRINGS[language];
 
   const target = useInspectStore((s) => s.target);
   const data = useInspectStore((s) => s.data);
@@ -121,12 +134,12 @@ export function InspectorPanel() {
             {copiedLink ? (
               <>
                 <Check className="h-3 w-3 text-emerald-400" />
-                Copied
+                {t.inspectorCopied}
               </>
             ) : (
               <>
                 <Link2 className="h-3 w-3" />
-                Share
+                {t.inspectorShare}
               </>
             )}
           </button>
@@ -161,7 +174,7 @@ export function InspectorPanel() {
             <section className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
               <div className="mb-2 flex items-center justify-between gap-2">
                 <span className="text-[11px] font-semibold text-slate-200">
-                  1961–2100 Trajectory (P10–P90)
+                  {t.inspectorTrajectory}
                 </span>
                 <div className="flex gap-1" role="tablist" aria-label="Chart metric selector">
                   {METRIC_TABS.map((tab) => (
@@ -177,7 +190,11 @@ export function InspectorPanel() {
                           : "bg-slate-800 text-slate-400 hover:text-slate-200"
                       }`}
                     >
-                      {tab.label}
+                      {tab.id === "temperature_c"
+                        ? t.inspectorMetricTemp
+                        : tab.id === "precip_anomaly_pct"
+                          ? t.inspectorMetricPrecip
+                          : tab.label}
                     </button>
                   ))}
                 </div>
@@ -194,25 +211,29 @@ export function InspectorPanel() {
             {/* KPI Delta Cards (1991–2020 Baseline vs. Selected Year/Scenario) */}
             <section>
               <div className="mb-2 flex items-center justify-between text-[10px] uppercase tracking-wider text-slate-400">
-                <span>Local Climate Shift ({data.year} vs 1991–2020)</span>
+                <span>{t.inspectorLocalShift(data.year)}</span>
                 <span className="font-mono text-sky-300">
-                  0 °C Line ~{data.snowline_0c_elevation_m} m
+                  {t.inspectorSnowline} ~{data.snowline_0c_elevation_m} m
                 </span>
               </div>
               <div className="grid grid-cols-2 gap-2">
                 {data.kpis.map((kpi) => {
                   const sign = kpi.delta > 0 ? "+" : "";
+                  const kpiTitle =
+                    language === "de" ? (KPI_LABELS_DE[kpi.id] ?? kpi.label) : kpi.label;
+                  const kpiUnit =
+                    language === "de" && kpi.unit === "days/yr" ? "Tage/J" : kpi.unit;
                   return (
                     <div
                       key={kpi.id}
                       className="rounded-xl border border-slate-800 bg-slate-950/60 p-2.5"
                     >
-                      <div className="text-[10px] text-slate-400">{kpi.label}</div>
+                      <div className="text-[10px] text-slate-400">{kpiTitle}</div>
                       <div className="mt-1 flex items-baseline justify-between gap-1">
                         <span className="font-mono text-sm font-bold text-white">
                           {kpi.selected_value}
                           <span className="ml-0.5 text-[10px] font-normal text-slate-400">
-                            {kpi.unit}
+                            {kpiUnit}
                           </span>
                         </span>
                         <span className="font-mono text-[10px] font-semibold text-amber-300">
@@ -221,7 +242,8 @@ export function InspectorPanel() {
                         </span>
                       </div>
                       <div className="mt-0.5 text-[9px] text-slate-400">
-                        Base: {kpi.baseline_1991_2020} · {kpi.interpretation}
+                        {language === "de" ? "Basis" : "Base"}: {kpi.baseline_1991_2020} ·{" "}
+                        {kpi.interpretation}
                       </div>
                     </div>
                   );
@@ -265,7 +287,7 @@ export function InspectorPanel() {
             {(data.nearest_weather_station || data.nearest_hydro_station) && (
               <section className="space-y-2">
                 <div className="text-[10px] uppercase tracking-wider text-slate-400">
-                  Nearest Live Monitoring Stations
+                  {t.inspectorNearestStations}
                 </div>
                 {data.nearest_weather_station && (
                   <div className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/60 px-3 py-2 text-[11px]">
@@ -310,7 +332,7 @@ export function InspectorPanel() {
 
             {/* Export Row */}
             <div className="flex items-center justify-between gap-2 border-t border-slate-800 pt-3">
-              <span className="text-[9px] text-slate-500">CC BY 4.0 Open Data Export</span>
+              <span className="text-[9px] text-slate-500">{t.inspectorExportLabel}</span>
               <div className="flex gap-1.5">
                 <button
                   type="button"

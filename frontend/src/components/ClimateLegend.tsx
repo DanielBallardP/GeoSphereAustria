@@ -1,4 +1,6 @@
+import { LAYER_CITIZEN_INFO, UI_STRINGS } from "../i18n/translations";
 import { LAYER_ORDER, useLayerStore } from "../store/layerStore";
+import { usePreferencesStore } from "../store/preferencesStore";
 import { getTimeMode, useTimeStore } from "../store/timeStore";
 
 const PROVENANCE_STYLE: Record<string, string> = {
@@ -28,6 +30,10 @@ export function ClimateLegend() {
   const deltaMode = useTimeStore((s) => s.deltaMode);
   const timeMode = getTimeMode(year);
 
+  const language = usePreferencesStore((s) => s.language);
+  const t = UI_STRINGS[language];
+  const layerGuide = LAYER_CITIZEN_INFO[language];
+
   const activeLayers = LAYER_ORDER.map((id) => layers[id]).filter((l) => l.visible);
   if (activeLayers.length === 0) return null;
 
@@ -41,10 +47,14 @@ export function ClimateLegend() {
         const isDeltaPrecip = deltaMode && layer.id === "precipitation";
 
         const title = isDeltaTemp
-          ? "Temp Δ vs 1991–2020"
+          ? language === "de"
+            ? "Temp. Δ vs. 1991–2020"
+            : "Temp Δ vs 1991–2020"
           : isDeltaPrecip
-            ? "Precip Δ vs 1991–2020"
-            : layer.shortTitle;
+            ? language === "de"
+              ? "Niederschlag Δ vs. 1991–2020"
+              : "Precip Δ vs 1991–2020"
+            : layerGuide[layer.id].shortTitle;
 
         const gradient = isDeltaTemp
           ? DELTA_TEMP_GRADIENT
@@ -80,7 +90,7 @@ export function ClimateLegend() {
               <span
                 className={`rounded-full border px-2 py-0.5 text-[9px] font-medium ${PROVENANCE_STYLE[badge] ?? PROVENANCE_STYLE.Derived}`}
               >
-                {badge}
+                {t.provenanceLabels[badge] ?? badge}
               </span>
             </div>
             <div

@@ -1,8 +1,10 @@
 import { Droplets, MapPin, Mountain, Search, Snowflake, Waves, X } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { searchPlaces } from "../data/austriaData";
+import { UI_STRINGS } from "../i18n/translations";
 import { useInspectStore } from "../store/inspectStore";
 import { useMapStore } from "../store/mapStore";
+import { usePreferencesStore } from "../store/preferencesStore";
 import type { AustrianPlace, PlaceCategory } from "../types/api";
 
 function CategoryIcon({ category }: { category: PlaceCategory }) {
@@ -27,6 +29,8 @@ export function PlaceSearchBar() {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const flyTo = useMapStore((s) => s.flyTo);
   const setInspectTarget = useInspectStore((s) => s.setTarget);
+  const language = usePreferencesStore((s) => s.language);
+  const t = UI_STRINGS[language];
 
   const results = useMemo(() => searchPlaces(query, 8), [query]);
 
@@ -86,7 +90,7 @@ export function PlaceSearchBar() {
               inputRef.current?.blur();
             }
           }}
-          placeholder="Search Austria (e.g. Großglockner, Grieskirchen, Marchfeld)..."
+          placeholder={t.searchPlaceholder}
           aria-label="Search Austrian places"
           className="w-full bg-transparent text-xs text-slate-100 placeholder-slate-400 focus:outline-none"
         />
@@ -113,9 +117,7 @@ export function PlaceSearchBar() {
           className="absolute left-0 right-0 top-full z-40 mt-1.5 max-h-72 overflow-y-auto rounded-xl border border-slate-700/80 bg-slate-900/95 p-1.5 shadow-2xl backdrop-blur"
         >
           {results.length === 0 ? (
-            <li className="px-3 py-2 text-xs text-slate-400">
-              No matching Austrian places found.
-            </li>
+            <li className="px-3 py-2 text-xs text-slate-400">{t.noPlacesFound}</li>
           ) : (
             results.map((place, index) => (
               <li key={place.id} role="option" aria-selected={index === highlightedIdx}>

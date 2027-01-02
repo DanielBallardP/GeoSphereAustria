@@ -1,4 +1,6 @@
+import { UI_STRINGS } from "../i18n/translations";
 import { useMapStore } from "../store/mapStore";
+import { usePreferencesStore } from "../store/preferencesStore";
 
 interface TelemetryBarProps {
   onOpenAttribution: () => void;
@@ -8,6 +10,8 @@ export function TelemetryBar({ onOpenAttribution }: TelemetryBarProps) {
   const telemetry = useMapStore((s) => s.cursorTelemetry);
   const mapConfig = useMapStore((s) => s.mapConfig);
   const basemapId = useMapStore((s) => s.basemapId);
+  const language = usePreferencesStore((s) => s.language);
+  const t = UI_STRINGS[language];
 
   const activeBasemap = mapConfig.basemaps.find((b) => b.id === basemapId);
   const activeTerrain =
@@ -23,7 +27,7 @@ export function TelemetryBar({ onOpenAttribution }: TelemetryBarProps) {
           <span className="text-slate-500">WGS84 </span>
           {telemetry.latitude !== null && telemetry.longitude !== null
             ? `${telemetry.latitude.toFixed(4)}°N, ${telemetry.longitude.toFixed(4)}°E`
-            : "Move cursor over Austria"}
+            : t.moveCursorOverAustria}
         </span>
         <span>
           <span className="text-slate-500">ELEV </span>
@@ -37,7 +41,7 @@ export function TelemetryBar({ onOpenAttribution }: TelemetryBarProps) {
 
       <div className="flex items-center gap-3 text-[11px] text-slate-400">
         <span className="truncate">
-          {activeBasemap?.attribution ?? "Grundkarte: basemap.at (CC BY 4.0)"} · Elevation:{" "}
+          {activeBasemap?.attribution ?? "Grundkarte: basemap.at (CC BY 4.0)"} · {t.elevationLabel}:{" "}
           {activeTerrain?.name ?? "AWS Terrarium DEM"}
         </span>
         <button
@@ -45,7 +49,7 @@ export function TelemetryBar({ onOpenAttribution }: TelemetryBarProps) {
           onClick={onOpenAttribution}
           className="shrink-0 font-medium text-sky-400 hover:underline"
         >
-          Sources &amp; CC BY 4.0
+          {t.sourcesAndLicense}
         </button>
       </div>
     </footer>

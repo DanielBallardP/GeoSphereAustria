@@ -6,6 +6,7 @@ import { useCompareStore } from "./store/compareStore";
 import { useInspectStore } from "./store/inspectStore";
 import { INITIAL_CLIMATE_LAYERS, useLayerStore } from "./store/layerStore";
 import { useMapStore } from "./store/mapStore";
+import { usePreferencesStore } from "./store/preferencesStore";
 import { LIVE_YEAR, useTimeStore } from "./store/timeStore";
 import type { HealthResponse, SourceRegistryResponse } from "./types/api";
 
@@ -138,6 +139,8 @@ beforeEach(() => {
     rightQuantile: "p50",
     compareSummary: null,
   });
+  usePreferencesStore.getState().setLanguage("en");
+  usePreferencesStore.getState().setTheme("dark");
 });
 
 afterEach(() => {
@@ -538,6 +541,23 @@ describe("GeoSphereAustria Unified Timeline & Scenario Engine (Steps 6 & 7)", ()
       expect(screen.getByText("Hot Days (>= 30 °C)")).toBeInTheDocument();
     });
     expect(screen.getByTestId("climate-trajectory-chart")).toBeInTheDocument();
+
+    // Switch language EN -> DE and verify German labels appear across UI
+    fireEvent.click(screen.getByRole("button", { name: "DE" }));
+    expect(document.documentElement.lang).toBe("de");
+    expect(screen.getByText("Digitaler 3D-Klimazwilling")).toBeInTheDocument();
+    expect(screen.getByText("Klima-Ebenen & Relief")).toBeInTheDocument();
+
+    // Switch theme Dark -> Light and verify data-theme attribute updates
+    fireEvent.click(screen.getByTestId("theme-switcher"));
+    expect(document.documentElement.dataset.theme).toBe("light");
+
+    // Hover a layer option -> shows citizen-friendly German explanation popover
+    const gwLayerCard = screen.getByTestId("layer-option-groundwater");
+    fireEvent.mouseEnter(gwLayerCard);
+    expect(screen.getByTestId("layer-info-popover")).toHaveTextContent(
+      "Über 99 % des österreichischen Trinkwassers"
+    );
   });
 
   it("stays usable in standalone map mode when backend API is offline", async () => {

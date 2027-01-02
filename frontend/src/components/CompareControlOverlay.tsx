@@ -1,6 +1,8 @@
 import { ArrowLeftRight, Sparkles, X } from "lucide-react";
 import { useCallback, useRef } from "react";
+import { UI_STRINGS } from "../i18n/translations";
 import { COMPARE_PRESETS, useCompareStore } from "../store/compareStore";
+import { usePreferencesStore } from "../store/preferencesStore";
 import { getTimeMode, useTimeStore } from "../store/timeStore";
 import type { ClimateScenarioId, SeasonId } from "../types/layers";
 
@@ -25,13 +27,12 @@ function scenarioLabel(id: ClimateScenarioId): string {
   return SCENARIO_OPTIONS.find((s) => s.id === id)?.label ?? id;
 }
 
-function seasonLabel(id: SeasonId): string {
-  return SEASON_OPTIONS.find((s) => s.id === id)?.label ?? id;
-}
-
 export function CompareControlOverlay() {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const draggingRef = useRef(false);
+
+  const language = usePreferencesStore((s) => s.language);
+  const t = UI_STRINGS[language];
 
   const enabled = useCompareStore((s) => s.enabled);
   const splitPercent = useCompareStore((s) => s.splitPercent);
@@ -126,14 +127,14 @@ export function CompareControlOverlay() {
 
         {/* Flanking Left / Right State Badges gliding alongside the center drag handle */}
         <div className="pointer-events-none absolute right-7 top-1/2 -translate-y-1/2 whitespace-nowrap rounded-lg border border-sky-400/60 bg-slate-950/90 px-2.5 py-1 text-[10px] font-semibold text-sky-200 shadow-lg backdrop-blur">
-          LEFT · {leftYear}{" "}
+          {t.leftPanePrefix} · {leftYear}{" "}
           {leftMode === "projection" ? scenarioLabel(leftScenario) : leftMode.toUpperCase()} ·{" "}
-          {seasonLabel(leftSeason)}
+          {t.seasons[leftSeason].short}
         </div>
         <div className="pointer-events-none absolute left-7 top-1/2 -translate-y-1/2 whitespace-nowrap rounded-lg border border-amber-400/60 bg-slate-950/90 px-2.5 py-1 text-[10px] font-semibold text-amber-200 shadow-lg backdrop-blur">
-          RIGHT · {rightYear}{" "}
+          {t.rightPanePrefix} · {rightYear}{" "}
           {rightMode === "projection" ? scenarioLabel(rightScenario) : rightMode.toUpperCase()} ·{" "}
-          {seasonLabel(rightSeason)}
+          {t.seasons[rightSeason].short}
         </div>
       </div>
 
@@ -143,7 +144,7 @@ export function CompareControlOverlay() {
           <div className="flex items-center gap-1.5">
             <Sparkles className="h-3.5 w-3.5 text-amber-300" />
             <span className="text-[11px] font-semibold tracking-wide text-slate-100">
-              Right Pane (B)
+              {t.rightPaneTitle}
             </span>
             <select
               aria-label="Comparison preset"
@@ -154,7 +155,7 @@ export function CompareControlOverlay() {
               className="rounded-lg border border-slate-700 bg-slate-950 px-2 py-0.5 text-[10px] text-slate-200 focus:border-sky-400 focus:outline-none"
             >
               <option value="" disabled>
-                Quick presets…
+                {t.quickPresets}
               </option>
               {COMPARE_PRESETS.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -213,7 +214,7 @@ export function CompareControlOverlay() {
                       : "text-slate-400 hover:text-slate-200"
                   }`}
                 >
-                  {sn.label}
+                  {t.seasons[sn.id].short}
                 </button>
               ))}
             </div>
@@ -221,7 +222,7 @@ export function CompareControlOverlay() {
             <button
               type="button"
               onClick={() => setEnabled(false)}
-              aria-label="Exit compare mode"
+              aria-label={t.exitCompare}
               className="rounded-lg border border-slate-700 p-1 text-slate-400 transition hover:bg-slate-800 hover:text-white"
             >
               <X className="h-3.5 w-3.5" />

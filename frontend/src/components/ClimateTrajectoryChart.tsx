@@ -8,6 +8,8 @@ import {
 import * as echarts from "echarts/core";
 import { CanvasRenderer } from "echarts/renderers";
 import { useEffect, useRef } from "react";
+import { UI_STRINGS } from "../i18n/translations";
+import { usePreferencesStore } from "../store/preferencesStore";
 import type { MultiScenarioPoint, TrajectoryMetricId } from "../types/inspect";
 import type { ClimateScenarioId } from "../types/layers";
 
@@ -48,6 +50,9 @@ export function ClimateTrajectoryChart({
 }: ClimateTrajectoryChartProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<echarts.ECharts | null>(null);
+  const theme = usePreferencesStore((s) => s.theme);
+  const language = usePreferencesStore((s) => s.language);
+  const histLabel = UI_STRINGS[language].historicalSeries;
 
   useEffect(() => {
     const el = containerRef.current;
@@ -89,6 +94,7 @@ export function ClimateTrajectoryChart({
         : null
     );
     const activeColor = SCENARIO_COLORS[activeScenario];
+    const isLight = theme === "light";
 
     const option: echarts.EChartsCoreOption = {
       animation: false,
@@ -96,33 +102,35 @@ export function ClimateTrajectoryChart({
       grid: { top: 36, right: 10, bottom: 22, left: 42 },
       tooltip: {
         trigger: "axis",
-        backgroundColor: "rgba(2, 6, 23, 0.94)",
-        borderColor: "#334155",
-        textStyle: { color: "#e2e8f0", fontSize: 11 },
+        backgroundColor: isLight ? "rgba(255, 255, 255, 0.96)" : "rgba(2, 6, 23, 0.94)",
+        borderColor: isLight ? "#cbd5e1" : "#334155",
+        textStyle: { color: isLight ? "#0f172a" : "#e2e8f0", fontSize: 11 },
       },
       legend: {
         top: 0,
         itemGap: 6,
-        textStyle: { color: "#94a3b8", fontSize: 9 },
+        textStyle: { color: isLight ? "#475569" : "#94a3b8", fontSize: 9 },
         itemWidth: 10,
         itemHeight: 5,
-        data: ["Historical", "+1.5 °C", "+2.0 °C", "+3.0 °C", "+4.0 °C"],
+        data: [histLabel, "+1.5 °C", "+2.0 °C", "+3.0 °C", "+4.0 °C"],
       },
       xAxis: {
         type: "category",
         data: years,
-        axisLine: { lineStyle: { color: "#334155" } },
-        axisLabel: { color: "#94a3b8", fontSize: 10 },
+        axisLine: { lineStyle: { color: isLight ? "#cbd5e1" : "#334155" } },
+        axisLabel: { color: isLight ? "#475569" : "#94a3b8", fontSize: 10 },
       },
       yAxis: {
         type: "value",
         scale: true,
         axisLabel: {
-          color: "#94a3b8",
+          color: isLight ? "#475569" : "#94a3b8",
           fontSize: 10,
           formatter: (val: number) => `${val}${unit === "SPEI" ? "" : unit}`,
         },
-        splitLine: { lineStyle: { color: "rgba(51, 65, 85, 0.45)" } },
+        splitLine: {
+          lineStyle: { color: isLight ? "rgba(148, 163, 184, 0.35)" : "rgba(51, 65, 85, 0.45)" },
+        },
       },
       series: [
         {
@@ -147,15 +155,15 @@ export function ClimateTrajectoryChart({
           tooltip: { show: false },
         },
         {
-          name: "Historical",
+          name: histLabel,
           type: "line",
           data: points.map((p) => p.historical),
           symbol: "none",
-          lineStyle: { color: "#e2e8f0", width: 2 },
+          lineStyle: { color: isLight ? "#0f172a" : "#e2e8f0", width: 2 },
           markLine: {
             silent: true,
             symbol: "none",
-            lineStyle: { color: "#38bdf8", type: "dashed", width: 1.5 },
+            lineStyle: { color: isLight ? "#0284c7" : "#38bdf8", type: "dashed", width: 1.5 },
             label: { show: false },
             data: [{ xAxis: nearestYearLabel }],
           },
@@ -208,7 +216,7 @@ export function ClimateTrajectoryChart({
     };
 
     chart.setOption(option, true);
-  }, [points, metric, activeYear, activeScenario]);
+  }, [points, metric, activeYear, activeScenario, theme, histLabel]);
 
   return (
     <div
