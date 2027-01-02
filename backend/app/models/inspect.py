@@ -34,6 +34,20 @@ class NearestStationInfo(BaseModel):
     primary_value: float | None = None
     primary_unit: str | None = None
     observed_at: datetime | None = None
+    daily_norm_c: float | None = None
+    daily_anomaly_c: float | None = None
+
+
+class ClimateAnalogInfo(BaseModel):
+    city_name: str
+    country: str
+    country_en: str
+    analog_annual_mean_c: float
+    analog_summer_mean_c: float
+    distance_south_km: int
+    similarity_score_pct: int
+    summary_de: str
+    summary_en: str
 
 
 class EnclosingAquiferInfo(BaseModel):
@@ -89,6 +103,7 @@ class InspectResponse(BaseModel):
     quantile: EnsembleQuantile
     snowline_0c_elevation_m: int
     kpis: list[ClimateKpi]
+    climate_analog: ClimateAnalogInfo | None = None
     enclosing_aquifer: EnclosingAquiferInfo | None = None
     nearest_weather_station: NearestStationInfo | None = None
     nearest_hydro_station: NearestStationInfo | None = None

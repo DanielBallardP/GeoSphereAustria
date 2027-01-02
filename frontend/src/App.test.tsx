@@ -487,6 +487,18 @@ describe("GeoSphereAustria Unified Timeline & Scenario Engine (Steps 6 & 7)", ()
               },
             ],
             enclosing_aquifer: null,
+            climate_analog: {
+              city_name: "Innsbruck",
+              country: "Österreich (Tirol)",
+              country_en: "Austria (Tyrol)",
+              analog_annual_mean_c: 9.2,
+              analog_summer_mean_c: 18.1,
+              distance_south_km: 12,
+              similarity_score_pct: 91,
+              summary_de:
+                "Das Klima von Großglockner (2075, +3,0 °C) entspricht heute ungefähr dem von Innsbruck (Österreich).",
+              summary_en: "Großglockner's climate (2075) resembles Innsbruck today.",
+            },
             nearest_weather_station: null,
             nearest_hydro_station: null,
             trajectories: { temperature_c: [], spei_3m: [], precip_anomaly_pct: [] },
@@ -700,6 +712,18 @@ describe("GeoSphereAustria Unified Timeline & Scenario Engine (Steps 6 & 7)", ()
               },
             ],
             enclosing_aquifer: null,
+            climate_analog: {
+              city_name: "Innsbruck",
+              country: "Österreich (Tirol)",
+              country_en: "Austria (Tyrol)",
+              analog_annual_mean_c: 9.2,
+              analog_summer_mean_c: 18.1,
+              distance_south_km: 12,
+              similarity_score_pct: 91,
+              summary_de:
+                "Das Klima von Großglockner (2075, +3,0 °C) entspricht heute ungefähr dem von Innsbruck (Österreich).",
+              summary_en: "Großglockner's climate (2075) resembles Innsbruck today.",
+            },
             nearest_weather_station: null,
             nearest_hydro_station: null,
             trajectories: { temperature_c: [], spei_3m: [], precip_anomaly_pct: [] },
@@ -715,11 +739,12 @@ describe("GeoSphereAustria Unified Timeline & Scenario Engine (Steps 6 & 7)", ()
     expect(screen.getByTestId("citizen-mode-panel")).toHaveTextContent("Mein Ort im Klimawandel");
     expect(screen.queryByTestId("compare-toggle")).not.toBeInTheDocument();
 
-    // Launch curated Pasterze climate story -> loads plain-language citizen KPIs
+    // Launch curated Pasterze climate story -> loads plain-language citizen KPIs + Climate Analog
     fireEvent.click(screen.getByTestId("citizen-story-pasterze"));
     await waitFor(() => {
       expect(screen.getByTestId("citizen-kpi-grid")).toBeInTheDocument();
       expect(screen.getByTestId("citizen-mode-panel")).toHaveTextContent("Großglockner / Pasterze");
+      expect(screen.getByTestId("citizen-climate-analog")).toHaveTextContent("Innsbruck");
     });
 
     // 1-click switch to Expert Mode reveals full Inspector + 13-layer GIS drawer

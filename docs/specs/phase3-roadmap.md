@@ -1,6 +1,6 @@
 # KlimaAtlas 3D Österreich — Phase 3 Roadmap ("Citizen Launch")
 
-> **Status:** Active (PRs #20–#26)  
+> **Status:** Complete (PRs #20–#26 delivered across all 7 Citizen Launch milestones)  
 > **Approved Decisions:**
 > - **Public Brand Name:** **KlimaAtlas 3D Österreich** (GitHub repo remains `DanielBallardP/GeoSphereAustria`; prominent CC BY 4.0 data attribution to GeoSphere Austria, eHYD/BMLUK, BEV, BFW, and state hydrography services)
 > - **Default Language:** Austrian German (`de-AT`) on first visit, with `DE | EN` switcher persisted in `localStorage`

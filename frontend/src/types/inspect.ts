@@ -35,6 +35,20 @@ export interface NearestStationInfo {
   primary_value: number | null;
   primary_unit: string | null;
   observed_at: string | null;
+  daily_norm_c?: number | null;
+  daily_anomaly_c?: number | null;
+}
+
+export interface ClimateAnalogInfo {
+  city_name: string;
+  country: string;
+  country_en: string;
+  analog_annual_mean_c: number;
+  analog_summer_mean_c: number;
+  distance_south_km: number;
+  similarity_score_pct: number;
+  summary_de: string;
+  summary_en: string;
 }
 
 export interface EnclosingAquiferInfo {
@@ -90,6 +104,7 @@ export interface InspectResponse {
   quantile: EnsembleQuantile;
   snowline_0c_elevation_m: number;
   kpis: ClimateKpi[];
+  climate_analog?: ClimateAnalogInfo | null;
   enclosing_aquifer: EnclosingAquiferInfo | null;
   nearest_weather_station: NearestStationInfo | null;
   nearest_hydro_station: NearestStationInfo | null;

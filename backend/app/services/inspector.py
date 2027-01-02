@@ -27,6 +27,7 @@ from app.models.scenarios import (
     SeasonId,
 )
 from app.models.telemetry import CanonicalParameter
+from app.services.analogs import estimate_daily_climate_norm_c, find_climate_analog
 from app.services.climate_surface import ALPINE_LAPSE_RATE, _estimate_austria_elevation_m
 from app.services.gemeinden import find_nearest_gemeinde
 from app.services.hydro_analytics import (
@@ -242,6 +243,21 @@ def _find_nearest_station(
             continue
         primary_param = next((p for p in preferred_params if p in latest), None)
         reading = latest.get(primary_param) if primary_param else None
+        daily_norm_c: float | None = None
+        daily_anomaly_c: float | None = None
+        if primary_param == CanonicalParameter.TEMP_AIR_C.value and reading is not None:
+            st_elev = (
+                station.elevation_m
+                if station.elevation_m is not None
+                else _estimate_austria_elevation_m(station.longitude, station.latitude)
+            )
+            daily_norm_c = estimate_daily_climate_norm_c(
+                lon=station.longitude,
+                elev_m=st_elev,
+                observed_at=reading.observed_at,
+            )
+            daily_anomaly_c = round(reading.value - daily_norm_c, 1)
+
         best_dist = dist
         best = NearestStationInfo(
             station_id=station.station_id,
@@ -254,6 +270,8 @@ def _find_nearest_station(
             primary_value=reading.value if reading else None,
             primary_unit=reading.unit if reading else None,
             observed_at=reading.observed_at if reading else None,
+            daily_norm_c=daily_norm_c,
+            daily_anomaly_c=daily_anomaly_c,
         )
     return best
 
@@ -563,6 +581,35 @@ def inspect_austria_location(
             )
         )
 
+    # Compute Climate Analog City ("Klimazwilling-Stadt") for the projected annual + summer climate
+    proj_annual_c, _, _, _ = _local_point_metrics(
+        lat=request.latitude,
+        lon=request.longitude,
+        elev_m=elev_m,
+        year=resolved_year,
+        scenario=request.scenario,
+        season=SeasonId.ANNUAL,
+        quantile=request.quantile,
+    )
+    proj_summer_c, _, _, _ = _local_point_metrics(
+        lat=request.latitude,
+        lon=request.longitude,
+        elev_m=elev_m,
+        year=resolved_year,
+        scenario=request.scenario,
+        season=SeasonId.SUMMER,
+        quantile=request.quantile,
+    )
+    climate_analog = find_climate_analog(
+        location_label=location_label,
+        lat=request.latitude,
+        lon=request.longitude,
+        projected_annual_c=proj_annual_c,
+        projected_summer_c=proj_summer_c,
+        year=resolved_year,
+        scenario=request.scenario,
+    )
+
     return InspectResponse(
         latitude=round(request.latitude, 5),
         longitude=round(request.longitude, 5),
@@ -577,6 +624,7 @@ def inspect_austria_location(
         quantile=request.quantile,
         snowline_0c_elevation_m=snowline_m,
         kpis=kpis,
+        climate_analog=climate_analog,
         enclosing_aquifer=enclosing_aquifer,
         nearest_weather_station=nearest_weather,
         nearest_hydro_station=nearest_hydro,
