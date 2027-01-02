@@ -151,7 +151,7 @@ export function PlaceSearchBar() {
   }
 
   return (
-    <div className="relative w-full max-w-sm">
+    <div className="relative w-full max-w-xs xl:max-w-sm">
       <div className="flex items-center rounded-xl border border-slate-700/80 bg-slate-900/90 px-3 py-1.5 shadow-lg backdrop-blur">
         <Search className="mr-2 h-4 w-4 shrink-0 text-slate-400" />
         <input

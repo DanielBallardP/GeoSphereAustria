@@ -141,6 +141,7 @@ beforeEach(() => {
   });
   usePreferencesStore.getState().setLanguage("en");
   usePreferencesStore.getState().setTheme("dark");
+  usePreferencesStore.getState().setUiMode("expert");
 });
 
 afterEach(() => {
@@ -611,6 +612,120 @@ describe("GeoSphereAustria Unified Timeline & Scenario Engine (Steps 6 & 7)", ()
     expect(screen.getByTestId("legal-modal")).toHaveTextContent("§ 25 MedienG");
     fireEvent.click(screen.getByRole("button", { name: "Datenschutz (DSGVO)" }));
     expect(screen.getByTestId("legal-modal")).toHaveTextContent("mapsneu.wien.gv.at");
+  });
+
+  it("guides citizens via Mein Ort mode, climate stories, and 1-click Expert Mode transition", async () => {
+    usePreferencesStore.getState().setLanguage("de");
+    usePreferencesStore.getState().setUiMode("citizen");
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.endsWith("/health")) return new Response(JSON.stringify(mockHealth), { status: 200 });
+      if (url.includes("/v1/sources")) return new Response(JSON.stringify(mockSources), { status: 200 });
+      if (url.includes("/v1/map/config")) return new Response(JSON.stringify(DEFAULT_MAP_CONFIG), { status: 200 });
+      if (url.includes("/v1/scenarios")) return new Response(JSON.stringify(mockScenariosCatalog), { status: 200 });
+      if (url.includes("/v1/stations")) return new Response(JSON.stringify(mockStations), { status: 200 });
+      if (url.includes("/v1/hydro/groundwater-bodies")) return new Response(JSON.stringify(mockGwBodies), { status: 200 });
+      if (url.includes("/v1/cryosphere/glaciers")) {
+        return new Response(
+          JSON.stringify({
+            type: "FeatureCollection",
+            epoch_year: 2075,
+            time_mode: "projection",
+            scenario: "gwl_3_0",
+            quantile: "p50",
+            available_epochs: [1969, 1998, 2006, 2015, 2023],
+            total_glaciers: 10,
+            vanished_count: 5,
+            total_area_km2: 8.4,
+            total_area_1969_km2: 87.5,
+            features: [],
+          }),
+          { status: 200 }
+        );
+      }
+      if (url.includes("/v1/layers/climate-surface")) {
+        return new Response(
+          JSON.stringify({
+            generated_at: "2027-01-01T21:00:00Z",
+            year: 2075,
+            time_mode: "projection",
+            scenario: "gwl_3_0",
+            season: "summer",
+            quantile: "p50",
+            austria_mean_anomaly_c: 3.1,
+            provenance_tier: "projection_ensemble",
+            station_sample_count: 0,
+            cell_size_deg: 0.14,
+            snowline_0c_elevation_m: 2650,
+            lapse_rate_c_per_100m: -0.65,
+            cells: [],
+            metadata: {},
+          }),
+          { status: 200 }
+        );
+      }
+      if (url.includes("/v1/inspect")) {
+        return new Response(
+          JSON.stringify({
+            latitude: 47.078,
+            longitude: 12.715,
+            elevation_m: 2369,
+            location_label: "Großglockner / Pasterze",
+            bundesland: "Kärnten / Tirol",
+            nearest_landmark_km: 0.0,
+            year: 2075,
+            time_mode: "projection",
+            scenario: "gwl_3_0",
+            season: "summer",
+            quantile: "p50",
+            snowline_0c_elevation_m: 2650,
+            kpis: [
+              {
+                id: "hot_days",
+                label: "Hot Days (>= 30 °C)",
+                baseline_1991_2020: 0,
+                selected_value: 0,
+                delta: 0,
+                unit: "days/yr",
+                interpretation: "Alpine buffer",
+              },
+              {
+                id: "snow_days",
+                label: "Snow Cover Days",
+                baseline_1991_2020: 230,
+                selected_value: 165,
+                delta: -65,
+                unit: "days/yr",
+                interpretation: "Snowline rising",
+              },
+            ],
+            enclosing_aquifer: null,
+            nearest_weather_station: null,
+            nearest_hydro_station: null,
+            trajectories: { temperature_c: [], spei_3m: [], precip_anomaly_pct: [] },
+            attribution: "CC BY 4.0",
+          }),
+          { status: 200 }
+        );
+      }
+      return new Response("Not found", { status: 404 });
+    });
+
+    render(<App />);
+    expect(screen.getByTestId("citizen-mode-panel")).toHaveTextContent("Mein Ort im Klimawandel");
+    expect(screen.queryByTestId("compare-toggle")).not.toBeInTheDocument();
+
+    // Launch curated Pasterze climate story -> loads plain-language citizen KPIs
+    fireEvent.click(screen.getByTestId("citizen-story-pasterze"));
+    await waitFor(() => {
+      expect(screen.getByTestId("citizen-kpi-grid")).toBeInTheDocument();
+      expect(screen.getByTestId("citizen-mode-panel")).toHaveTextContent("Großglockner / Pasterze");
+    });
+
+    // 1-click switch to Expert Mode reveals full Inspector + 13-layer GIS drawer
+    fireEvent.click(screen.getByTestId("citizen-to-expert-btn"));
+    expect(usePreferencesStore.getState().uiMode).toBe("expert");
+    expect(screen.getByTestId("inspector-panel")).toBeInTheDocument();
   });
 
   it("stays usable in standalone map mode when backend API is offline", async () => {
