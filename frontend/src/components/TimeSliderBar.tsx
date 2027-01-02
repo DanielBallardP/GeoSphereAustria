@@ -1,6 +1,8 @@
 import { BookOpen, Pause, Play, Radio } from "lucide-react";
 import { useEffect } from "react";
+import { UI_STRINGS } from "../i18n/translations";
 import { useLayerStore } from "../store/layerStore";
+import { usePreferencesStore } from "../store/preferencesStore";
 import {
   getTimeMode,
   HISTORICAL_MIN_YEAR,
@@ -72,6 +74,8 @@ export function TimeSliderBar({ onOpenMethodology }: TimeSliderBarProps) {
   const stepYear = useTimeStore((s) => s.stepYear);
 
   const climateSurface = useLayerStore((s) => s.climateSurface);
+  const language = usePreferencesStore((s) => s.language);
+  const t = UI_STRINGS[language];
 
   // Playback timer
   useEffect(() => {
@@ -89,16 +93,16 @@ export function TimeSliderBar({ onOpenMethodology }: TimeSliderBarProps) {
   const modeBadge =
     timeMode === "live"
       ? {
-          text: "LIVE AUSTRIA",
+          text: t.liveAustria,
           classes: "border-emerald-500/40 bg-emerald-500/15 text-emerald-300",
         }
       : timeMode === "historical"
         ? {
-            text: "HISTORICAL ARCHIVE",
+            text: t.historicalArchive,
             classes: "border-sky-500/40 bg-sky-500/15 text-sky-300",
           }
         : {
-            text: "CLIMATE PROJECTION",
+            text: t.climateProjection,
             classes: "border-amber-500/40 bg-amber-500/15 text-amber-300",
           };
 
@@ -200,7 +204,7 @@ export function TimeSliderBar({ onOpenMethodology }: TimeSliderBarProps) {
               <button
                 key={s.id}
                 type="button"
-                title={s.title}
+                title={t.seasons[s.id].full}
                 onClick={() => setSeason(s.id)}
                 aria-pressed={season === s.id}
                 className={`rounded px-1.5 py-0.5 text-[10px] font-medium transition ${
@@ -209,7 +213,7 @@ export function TimeSliderBar({ onOpenMethodology }: TimeSliderBarProps) {
                     : "text-slate-400 hover:text-slate-100"
                 }`}
               >
-                {s.label}
+                {t.seasons[s.id].short}
               </button>
             ))}
           </div>
@@ -247,14 +251,14 @@ export function TimeSliderBar({ onOpenMethodology }: TimeSliderBarProps) {
                 : "border-slate-700 bg-slate-950/70 text-slate-300 hover:border-slate-500"
             }`}
           >
-            Δ Baseline
+            {t.deltaBaseline}
           </button>
 
           <button
             type="button"
             onClick={onOpenMethodology}
             aria-label="Scientific Methodology"
-            title="ÖKS15 / APCC AAR2 Methodology & Caveats"
+            title={t.methodologyTooltip}
             className="rounded-md border border-slate-700 bg-slate-800/80 p-1 text-slate-300 hover:border-sky-400/60 hover:text-sky-300"
           >
             <BookOpen className="h-3.5 w-3.5" />

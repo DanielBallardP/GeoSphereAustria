@@ -1,6 +1,8 @@
 import { Activity, Database, RefreshCw, ShieldAlert, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { fetchSystemStatus, syncSingleProvider } from "../api/client";
+import { UI_STRINGS } from "../i18n/translations";
+import { usePreferencesStore } from "../store/preferencesStore";
 import type { ProviderHealthState, SystemStatusResponse } from "../types/api";
 
 interface SystemStatusModalProps {
@@ -56,6 +58,8 @@ export function SystemStatusModal({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [syncingProvider, setSyncingProvider] = useState<string | null>(null);
+  const language = usePreferencesStore((s) => s.language);
+  const t = UI_STRINGS[language];
 
   const loadStatus = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
@@ -115,13 +119,8 @@ export function SystemStatusModal({
               <Activity className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-base font-semibold text-white">
-                System Health &amp; Live Data Freshness
-              </h2>
-              <p className="text-xs text-slate-400">
-                Real-time Austrian OGD ingestion pipeline status, circuit breakers &amp; storage
-                telemetry
-              </p>
+              <h2 className="text-base font-semibold text-white">{t.systemHealthTitle}</h2>
+              <p className="text-xs text-slate-400">{t.systemHealthSubtitle}</p>
             </div>
           </div>
           <button
@@ -210,7 +209,7 @@ export function SystemStatusModal({
                       onClick={() => void loadStatus()}
                       className="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-medium text-slate-200 transition hover:bg-slate-700"
                     >
-                      Refresh
+                      {t.refresh}
                     </button>
                     <button
                       type="button"
@@ -219,7 +218,7 @@ export function SystemStatusModal({
                       className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-1 text-[11px] font-medium text-emerald-300 transition hover:bg-emerald-500/25 disabled:opacity-50"
                     >
                       <RefreshCw className={`h-3 w-3 ${syncingAll ? "animate-spin" : ""}`} />
-                      {syncingAll ? "Syncing All..." : "Sync All Providers"}
+                      {syncingAll ? t.syncing : t.syncAllProviders}
                     </button>
                   </div>
                 </div>
@@ -300,7 +299,7 @@ export function SystemStatusModal({
             onClick={onClose}
             className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1 text-xs font-medium text-slate-200 hover:bg-slate-700"
           >
-            Done
+            {t.done}
           </button>
         </div>
       </div>

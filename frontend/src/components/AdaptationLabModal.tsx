@@ -9,8 +9,10 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { fetchSectorAdaptation } from "../api/client";
+import { UI_STRINGS } from "../i18n/translations";
 import { useInspectStore } from "../store/inspectStore";
 import { useMapStore } from "../store/mapStore";
+import { usePreferencesStore } from "../store/preferencesStore";
 import { useTimeStore } from "../store/timeStore";
 import type { SectorAdaptationResponse, SectorStatusTier } from "../types/adaptation";
 import { triggerFileDownload } from "../utils/urlSync";
@@ -43,6 +45,9 @@ export function AdaptationLabModal({ open, onClose }: AdaptationLabModalProps) {
   const [report, setReport] = useState<SectorAdaptationResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const language = usePreferencesStore((s) => s.language);
+  const t = UI_STRINGS[language];
 
   const year = useTimeStore((s) => s.year);
   const scenario = useTimeStore((s) => s.scenario);
@@ -111,13 +116,10 @@ export function AdaptationLabModal({ open, onClose }: AdaptationLabModalProps) {
               <FlaskConical className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-base font-semibold text-white">
-                Austria Climate Adaptation &amp; Sector Lab
-              </h2>
+              <h2 className="text-base font-semibold text-white">{t.sectorLabTitle}</h2>
               <p className="text-xs text-slate-400">
-                Hydropower runoff shifts, Alpine snowmaking reliability &amp; agricultural
-                irrigation deficits · {year} ({scenario.replace("gwl_", "+").replace("_", ".")} °C ·{" "}
-                {quantile.toUpperCase()})
+                {t.sectorLabSubtitle} · {year} ({scenario.replace("gwl_", "+").replace("_", ".")} °C
+                · {quantile.toUpperCase()})
               </p>
             </div>
           </div>
@@ -130,7 +132,7 @@ export function AdaptationLabModal({ open, onClose }: AdaptationLabModalProps) {
                 className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-[11px] font-medium text-slate-200 transition hover:bg-slate-700"
               >
                 <Download className="h-3.5 w-3.5" />
-                Export JSON
+                {t.exportJson}
               </button>
             )}
             <button
@@ -150,17 +152,17 @@ export function AdaptationLabModal({ open, onClose }: AdaptationLabModalProps) {
             <div className="flex min-w-[16rem] flex-1 flex-col gap-1">
               <div className="flex items-center justify-between text-xs">
                 <label htmlFor="adaptation-slider" className="font-medium text-slate-200">
-                  “What-If” Adaptation Investment Lever
+                  {t.adaptationLeverLabel}
                 </label>
                 <span className="font-mono font-semibold text-violet-300">
                   {adaptationLevel}%{" "}
                   <span className="font-sans text-[10px] font-normal text-slate-400">
                     (
                     {adaptationLevel === 0
-                      ? "Baseline / No New Policy"
+                      ? t.adaptationBaseline
                       : adaptationLevel >= 75
-                        ? "High Pumped-Storage + Drip + Snow Tech"
-                        : "Moderate Sector Adaptation"}
+                        ? t.adaptationHigh
+                        : t.adaptationModerate}
                     )
                   </span>
                 </span>
@@ -181,7 +183,7 @@ export function AdaptationLabModal({ open, onClose }: AdaptationLabModalProps) {
               <div className="grid grid-cols-3 gap-2.5 text-center">
                 <div className="rounded-xl border border-slate-800 bg-slate-900/90 px-3 py-1.5">
                   <div className="text-[9px] uppercase tracking-wider text-slate-400">
-                    Hydropower Shift
+                    {t.hydroShiftCard}
                   </div>
                   <div className="font-mono text-sm font-bold text-sky-300">
                     {report.summary.hydro_annual_shift_pct >= 0 ? "+" : ""}
@@ -193,7 +195,7 @@ export function AdaptationLabModal({ open, onClose }: AdaptationLabModalProps) {
                 </div>
                 <div className="rounded-xl border border-slate-800 bg-slate-900/90 px-3 py-1.5">
                   <div className="text-[9px] uppercase tracking-wider text-slate-400">
-                    Ski Snowmaking
+                    {t.snowmakingCard}
                   </div>
                   <div className="font-mono text-sm font-bold text-cyan-300">
                     {report.summary.mean_snowmaking_reliability_pct}%
@@ -204,7 +206,7 @@ export function AdaptationLabModal({ open, onClose }: AdaptationLabModalProps) {
                 </div>
                 <div className="rounded-xl border border-slate-800 bg-slate-900/90 px-3 py-1.5">
                   <div className="text-[9px] uppercase tracking-wider text-slate-400">
-                    Agri Deficit
+                    {t.agriDeficitCard}
                   </div>
                   <div className="font-mono text-sm font-bold text-amber-300">
                     {report.summary.mean_irrigation_deficit_mm} mm
@@ -221,9 +223,9 @@ export function AdaptationLabModal({ open, onClose }: AdaptationLabModalProps) {
           <div className="mt-3 flex gap-2">
             {(
               [
-                { id: "hydropower", label: "Hydropower (8 Systems)", icon: Zap },
-                { id: "snowmaking", label: "Alpine Snowmaking (8 Ski Areas)", icon: Snowflake },
-                { id: "agriculture", label: "Agriculture & Irrigation (7 Basins)", icon: Sprout },
+                { id: "hydropower", label: t.hydroTab, icon: Zap },
+                { id: "snowmaking", label: t.snowmakingTab, icon: Snowflake },
+                { id: "agriculture", label: t.agriTab, icon: Sprout },
               ] as const
             ).map((tab) => {
               const Icon = tab.icon;
@@ -313,7 +315,7 @@ export function AdaptationLabModal({ open, onClose }: AdaptationLabModalProps) {
                               className="inline-flex items-center gap-1 rounded-md border border-sky-500/40 bg-sky-500/15 px-2 py-1 text-[10px] text-sky-300 hover:bg-sky-500/25"
                             >
                               <MapPin className="h-3 w-3" />
-                              Fly
+                              {t.flyBtn}
                             </button>
                           </td>
                         </tr>
@@ -383,7 +385,7 @@ export function AdaptationLabModal({ open, onClose }: AdaptationLabModalProps) {
                               className="inline-flex items-center gap-1 rounded-md border border-sky-500/40 bg-sky-500/15 px-2 py-1 text-[10px] text-sky-300 hover:bg-sky-500/25"
                             >
                               <MapPin className="h-3 w-3" />
-                              Fly
+                              {t.flyBtn}
                             </button>
                           </td>
                         </tr>
@@ -446,7 +448,7 @@ export function AdaptationLabModal({ open, onClose }: AdaptationLabModalProps) {
                               className="inline-flex items-center gap-1 rounded-md border border-sky-500/40 bg-sky-500/15 px-2 py-1 text-[10px] text-sky-300 hover:bg-sky-500/25"
                             >
                               <MapPin className="h-3 w-3" />
-                              Fly
+                              {t.flyBtn}
                             </button>
                           </td>
                         </tr>
@@ -467,7 +469,7 @@ export function AdaptationLabModal({ open, onClose }: AdaptationLabModalProps) {
             onClick={onClose}
             className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1 text-xs font-medium text-slate-200 hover:bg-slate-700"
           >
-            Done
+            {t.done}
           </button>
         </div>
       </div>

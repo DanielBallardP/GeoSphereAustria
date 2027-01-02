@@ -1,4 +1,4 @@
-import { Columns2, FlaskConical } from "lucide-react";
+import { Columns2, FlaskConical, Moon, Sun } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import {
   fetchAlpineHazards,
@@ -33,10 +33,12 @@ import { PlaceSearchBar } from "./components/PlaceSearchBar";
 import { SystemStatusModal } from "./components/SystemStatusModal";
 import { TelemetryBar } from "./components/TelemetryBar";
 import { TimeSliderBar } from "./components/TimeSliderBar";
+import { UI_STRINGS } from "./i18n/translations";
 import { useCompareStore } from "./store/compareStore";
 import { useInspectStore } from "./store/inspectStore";
 import { useLayerStore } from "./store/layerStore";
 import { useMapStore } from "./store/mapStore";
+import { usePreferencesStore } from "./store/preferencesStore";
 import { useTimeStore } from "./store/timeStore";
 import type { DataSource, HealthResponse } from "./types/api";
 import type { TemporalQueryParams } from "./types/layers";
@@ -88,6 +90,12 @@ export default function App() {
   const rightQuantile = useCompareStore((s) => s.rightQuantile);
   const toggleCompare = useCompareStore((s) => s.toggleEnabled);
   const setRightLayerData = useCompareStore((s) => s.setRightLayerData);
+
+  const language = usePreferencesStore((s) => s.language);
+  const theme = usePreferencesStore((s) => s.theme);
+  const setLanguage = usePreferencesStore((s) => s.setLanguage);
+  const toggleTheme = usePreferencesStore((s) => s.toggleTheme);
+  const t = UI_STRINGS[language];
 
   // Restore shareable permalink query params once on mount
   useEffect(() => {
@@ -415,8 +423,8 @@ export default function App() {
         <CompareControlOverlay />
 
         {/* Top Floating Scientific HUD Bar */}
-        <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-wrap items-center justify-between gap-3 p-3">
-          <div className="pointer-events-auto flex items-center gap-3 rounded-2xl border border-slate-700/80 bg-slate-900/90 px-3.5 py-2 shadow-xl backdrop-blur-md">
+        <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-wrap items-center justify-between gap-2 p-3">
+          <div className="pointer-events-auto flex items-center gap-2.5 rounded-2xl border border-slate-700/80 bg-slate-900/90 px-3 py-2 shadow-xl backdrop-blur-md">
             <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-sky-400 to-emerald-400 text-xs font-bold text-slate-950">
               AT
             </div>
@@ -424,7 +432,53 @@ export default function App() {
               <h1 className="text-sm font-semibold leading-tight tracking-tight text-white">
                 GeoSphereAustria
               </h1>
-              <p className="text-[11px] text-slate-400">3D Digital Climate Twin</p>
+              <p className="text-[11px] text-slate-400">{t.appSubtitle}</p>
+            </div>
+
+            {/* Easy-to-find DE / EN Language Switcher & Light / Dark Theme Switch */}
+            <div className="ml-1 flex items-center gap-1.5 border-l border-slate-700/80 pl-2.5">
+              <div
+                data-testid="language-switcher"
+                role="group"
+                aria-label="Language switcher"
+                className="flex overflow-hidden rounded-lg border border-slate-700 bg-slate-950/80 p-0.5 text-[10px] font-semibold"
+              >
+                <button
+                  type="button"
+                  onClick={() => setLanguage("de")}
+                  aria-pressed={language === "de"}
+                  className={`rounded px-1.5 py-0.5 transition ${
+                    language === "de"
+                      ? "bg-sky-400 text-slate-950"
+                      : "text-slate-400 hover:text-white"
+                  }`}
+                >
+                  DE
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLanguage("en")}
+                  aria-pressed={language === "en"}
+                  className={`rounded px-1.5 py-0.5 transition ${
+                    language === "en"
+                      ? "bg-sky-400 text-slate-950"
+                      : "text-slate-400 hover:text-white"
+                  }`}
+                >
+                  EN
+                </button>
+              </div>
+
+              <button
+                type="button"
+                data-testid="theme-switcher"
+                onClick={toggleTheme}
+                aria-label={theme === "dark" ? t.switchToLight : t.switchToDark}
+                title={theme === "dark" ? t.switchToLight : t.switchToDark}
+                className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-700 bg-slate-800/90 text-amber-300 transition hover:border-sky-400/60 hover:text-white"
+              >
+                {theme === "dark" ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+              </button>
             </div>
           </div>
 
@@ -437,7 +491,7 @@ export default function App() {
               type="button"
               data-testid="health-badge"
               onClick={() => setStatusModalOpen(true)}
-              title="Inspect system health & live ingestion freshness"
+              title={t.systemHealthTitle}
               className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition hover:brightness-110 ${
                 health?.status === "ok"
                   ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-300"
@@ -456,10 +510,10 @@ export default function App() {
                 }`}
               />
               {loading
-                ? "Syncing..."
+                ? t.syncing
                 : health?.status === "ok"
                   ? `API v${health.version}`
-                  : "Standalone Map"}
+                  : t.standaloneMap}
             </button>
 
             <button
@@ -467,7 +521,7 @@ export default function App() {
               data-testid="compare-toggle"
               onClick={toggleCompare}
               aria-pressed={compareEnabled}
-              title="Toggle 3D split-screen climate scenario comparison"
+              title={t.compare}
               className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition ${
                 compareEnabled
                   ? "border-amber-400/60 bg-amber-500/20 text-amber-200 shadow-sm"
@@ -475,18 +529,18 @@ export default function App() {
               }`}
             >
               <Columns2 className="h-3.5 w-3.5" />
-              Compare
+              {t.compare}
             </button>
 
             <button
               type="button"
               data-testid="sector-lab-toggle"
               onClick={() => setAdaptationLabOpen(true)}
-              title="Open Hydropower, Snowmaking & Agriculture Adaptation Lab"
+              title={t.sectorLabTitle}
               className="inline-flex items-center gap-1.5 rounded-lg border border-violet-500/40 bg-violet-500/15 px-2.5 py-1 text-[11px] font-medium text-violet-200 transition hover:bg-violet-500/25"
             >
               <FlaskConical className="h-3.5 w-3.5" />
-              Sector Lab
+              {t.sectorLab}
             </button>
 
             <button
@@ -494,7 +548,7 @@ export default function App() {
               onClick={() => setModalOpen(true)}
               className="rounded-lg border border-sky-500/40 bg-sky-500/15 px-3 py-1 text-[11px] font-medium text-sky-300 transition hover:bg-sky-500/25"
             >
-              Data Sources ({sources.length})
+              {t.dataSources} ({sources.length})
             </button>
           </div>
         </header>
@@ -520,7 +574,7 @@ export default function App() {
             <>
               <ClimateLegend />
               <div className="rounded-full border border-slate-700/70 bg-slate-900/80 px-3 py-1 text-[10px] text-slate-400 backdrop-blur">
-                Click anywhere in Austria to inspect 1961–2100 trends
+                {t.clickToInspectHint}
               </div>
             </>
           )}
