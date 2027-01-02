@@ -6,12 +6,14 @@ import type {
   ClimateScenarioId,
   ClimateSurfaceResponse,
   EnsembleQuantile,
+  ForestVitalityCollectionResponse,
   GlacierCollectionResponse,
   GroundwaterBodyFeatureCollection,
   HoraFloodCollectionResponse,
   RiverGaugeCollectionResponse,
   SeasonId,
   SoilRetentionCollectionResponse,
+  UrbanHeatCollectionResponse,
 } from "../types/layers";
 
 export const COMPARE_PRESETS: ComparePreset[] = [
@@ -56,6 +58,8 @@ interface CompareStoreState {
   rightSoilRetention: SoilRetentionCollectionResponse | null;
   rightHoraFloodZones: HoraFloodCollectionResponse | null;
   rightAlpineHazards: AlpineHazardCollectionResponse | null;
+  rightForestVitality: ForestVitalityCollectionResponse | null;
+  rightUrbanHeat: UrbanHeatCollectionResponse | null;
   rightRegionalSummary: BundeslandSummaryCollection | null;
   compareSummary: CompareSummaryResponse | null;
 
@@ -75,6 +79,8 @@ interface CompareStoreState {
     soilRetention: SoilRetentionCollectionResponse;
     horaFloodZones: HoraFloodCollectionResponse;
     alpineHazards: AlpineHazardCollectionResponse;
+    forestVitality: ForestVitalityCollectionResponse;
+    urbanHeat: UrbanHeatCollectionResponse;
     regionalSummary: BundeslandSummaryCollection;
     compareSummary: CompareSummaryResponse;
   }) => void;
@@ -95,6 +101,8 @@ export const useCompareStore = create<CompareStoreState>((set) => ({
   rightSoilRetention: null,
   rightHoraFloodZones: null,
   rightAlpineHazards: null,
+  rightForestVitality: null,
+  rightUrbanHeat: null,
   rightRegionalSummary: null,
   compareSummary: null,
 
@@ -116,6 +124,8 @@ export const useCompareStore = create<CompareStoreState>((set) => ({
       rightSoilRetention: payload.soilRetention,
       rightHoraFloodZones: payload.horaFloodZones,
       rightAlpineHazards: payload.alpineHazards,
+      rightForestVitality: payload.forestVitality,
+      rightUrbanHeat: payload.urbanHeat,
       rightRegionalSummary: payload.regionalSummary,
       compareSummary: payload.compareSummary,
     }),

@@ -11,6 +11,7 @@ import type {
   AlpineHazardCollectionResponse,
   BundeslandSummaryCollection,
   ClimateSurfaceResponse,
+  ForestVitalityCollectionResponse,
   GlacierCollectionResponse,
   GroundwaterBodyFeatureCollection,
   HoraFloodCollectionResponse,
@@ -21,6 +22,7 @@ import type {
   SoilRetentionCollectionResponse,
   StationFeatureCollection,
   TemporalQueryParams,
+  UrbanHeatCollectionResponse,
 } from "../types/layers";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "/api";
@@ -162,6 +164,26 @@ export function fetchAlpineHazards(
 ): Promise<AlpineHazardCollectionResponse> {
   return fetchJson<AlpineHazardCollectionResponse>(
     `${API_BASE}/v1/layers/alpine-hazards${temporalSearchParams(params)}`,
+    { signal }
+  );
+}
+
+export function fetchForestVitality(
+  params?: TemporalQueryParams,
+  signal?: AbortSignal
+): Promise<ForestVitalityCollectionResponse> {
+  return fetchJson<ForestVitalityCollectionResponse>(
+    `${API_BASE}/v1/layers/forest-vitality${temporalSearchParams(params)}`,
+    { signal }
+  );
+}
+
+export function fetchUrbanHeat(
+  params?: TemporalQueryParams,
+  signal?: AbortSignal
+): Promise<UrbanHeatCollectionResponse> {
+  return fetchJson<UrbanHeatCollectionResponse>(
+    `${API_BASE}/v1/layers/urban-heat${temporalSearchParams(params)}`,
     { signal }
   );
 }

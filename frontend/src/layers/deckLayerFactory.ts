@@ -10,6 +10,8 @@ import type {
   ClimateLayerId,
   ClimateLayerState,
   ClimateSurfaceResponse,
+  ForestVitalityCollectionResponse,
+  ForestZoneFeature,
   GlacierCollectionResponse,
   GlacierFeature,
   GroundwaterBodyFeature,
@@ -23,9 +25,12 @@ import type {
   SoilZoneFeature,
   StationFeature,
   StationFeatureCollection,
+  UrbanHeatCityFeature,
+  UrbanHeatCollectionResponse,
 } from "../types/layers";
 import {
   eawsDangerColor,
+  forestRiskColor,
   groundwaterStatusColor,
   horaFloodColor,
   precipAnomalyColor,
@@ -37,6 +42,7 @@ import {
   speiAridityColor,
   temperatureAnomalyColor,
   temperatureColor,
+  urbanHeatColor,
 } from "./colorScales";
 
 export interface DeckLayerBuildInput {
@@ -48,6 +54,8 @@ export interface DeckLayerBuildInput {
   soilRetention?: SoilRetentionCollectionResponse | null;
   horaFloodZones?: HoraFloodCollectionResponse | null;
   alpineHazards?: AlpineHazardCollectionResponse | null;
+  forestVitality?: ForestVitalityCollectionResponse | null;
+  urbanHeat?: UrbanHeatCollectionResponse | null;
   regionalSummary?: BundeslandSummaryCollection | null;
   stations: StationFeatureCollection | null;
   terrainExaggeration?: number;
@@ -95,6 +103,8 @@ export function buildClimateDeckLayers(input: DeckLayerBuildInput): Layer[] {
     soilRetention = null,
     horaFloodZones = null,
     alpineHazards = null,
+    forestVitality = null,
+    urbanHeat = null,
     regionalSummary = null,
     stations,
     terrainExaggeration = 0,
@@ -690,7 +700,97 @@ export function buildClimateDeckLayers(input: DeckLayerBuildInput): Layer[] {
     );
   }
 
-  // 11. Official 9-Bundesländer Regional Climate Scorecard (BEV / Statistik Austria MultiPolygons)
+  // 10. Forest Vitality & BFW PHENIPS Spruce Bark-Beetle (Ips typographus) Risk
+  const forestLayer = layers.forest_vitality;
+  if (forestLayer?.visible && forestVitality?.features.length) {
+    output.push(
+      new PolygonLayer<ForestZoneFeature>({
+        id: "impact-forest-bark-beetle-zones",
+        data: forestVitality.features,
+        pickable: true,
+        stroked: true,
+        filled: true,
+        lineWidthMinPixels: 2,
+        getPolygon: (f) =>
+          f.geometry.coordinates[0].map(([lon, lat]) => [
+            lon,
+            lat,
+            Math.round(f.properties.mean_elevation_m * 0.72 * terrainExaggeration),
+          ]),
+        getFillColor: (f) =>
+          forestRiskColor(f.properties.risk_tier, forestLayer.opacity * 0.56),
+        getLineColor: (f) =>
+          forestRiskColor(f.properties.risk_tier, Math.min(1, forestLayer.opacity + 0.25)),
+        updateTriggers: {
+          getFillColor: [forestLayer.opacity],
+          getLineColor: [forestLayer.opacity],
+          getPolygon: [terrainExaggeration],
+        },
+        onHover: (info: PickingInfo<ForestZoneFeature>) => {
+          if (!info.object) return onHover(null);
+          const p = info.object.properties;
+          onHover({
+            x: info.x,
+            y: info.y,
+            title: `${p.name} (BFW Forest)`,
+            subtitle: `${p.bundesland} · ~${p.mean_elevation_m} m · ${p.spruce_share_pct}% Spruce`,
+            badge: `${p.risk_tier.toUpperCase()} (${p.bark_beetle_generations.toFixed(1)} gen/yr)`,
+            metrics: [
+              {
+                label: "Bark-Beetle Broods",
+                value: `${p.bark_beetle_generations.toFixed(2)} gen/yr`,
+              },
+              { label: "Resin Vitality", value: `${p.drought_vitality_index}/100` },
+              { label: "2-Gen Altitude Ceiling", value: `≤ ${p.two_gen_ceiling_m} m ü. A.` },
+            ],
+          });
+        },
+      })
+    );
+  }
+
+  // 11. Urban Heat Island (UHI) & Tropical Nights (3D Extruded Columns over Austrian Cities)
+  const uhiLayer = layers.urban_heat;
+  if (uhiLayer?.visible && urbanHeat?.features.length) {
+    output.push(
+      new ColumnLayer<UrbanHeatCityFeature>({
+        id: "impact-urban-heat-columns",
+        data: urbanHeat.features,
+        diskResolution: 14,
+        radius: 5200,
+        extruded: true,
+        pickable: true,
+        elevationScale: 1,
+        getPosition: (f) => f.geometry.coordinates,
+        getElevation: (f) => Math.max(2500, Math.round(f.properties.tropical_nights_yr * 620)),
+        getFillColor: (f) => urbanHeatColor(f.properties.stress_tier, uhiLayer.opacity * 0.92),
+        updateTriggers: {
+          getFillColor: [uhiLayer.opacity],
+        },
+        onHover: (info: PickingInfo<UrbanHeatCityFeature>) => {
+          if (!info.object) return onHover(null);
+          const p = info.object.properties;
+          onHover({
+            x: info.x,
+            y: info.y,
+            title: `${p.name} — Urban Heat Island`,
+            subtitle: `${p.bundesland} · Pop. ${p.population_k}k · UHI +${p.uhi_intensity_c.toFixed(1)} °C`,
+            badge: `${p.stress_tier.toUpperCase()} HEAT`,
+            metrics: [
+              {
+                label: "Tropical Nights (≥20 °C)",
+                value: `${p.tropical_nights_yr.toFixed(1)}/yr (${p.delta_tropical_nights >= 0 ? "+" : ""}${p.delta_tropical_nights.toFixed(1)})`,
+              },
+              { label: "Hot Days (≥30 °C)", value: `${p.heatwave_days_yr.toFixed(0)} days/yr` },
+              { label: "Urban Peak Temp", value: `${p.peak_urban_temp_c.toFixed(1)} °C` },
+            ],
+          });
+        },
+      })
+    );
+  }
+
+  // 12. Official 9-Bundesländer Regional Climate Scorecard (BEV / Statistik Austria MultiPolygons)
   const regionLayer = layers.regional_summary;
   if (regionLayer?.visible && regionalSummary?.features.length) {
     output.push(

@@ -4,15 +4,18 @@ import type {
   AlpineHazardCollectionResponse,
   BundeslandSummaryCollection,
   ClimateSurfaceResponse,
+  ForestVitalityCollectionResponse,
   GlacierCollectionResponse,
   GroundwaterBodyFeatureCollection,
   HoraFloodCollectionResponse,
   RiverGaugeCollectionResponse,
   SoilRetentionCollectionResponse,
   StationFeatureCollection,
+  UrbanHeatCollectionResponse,
 } from "../types/layers";
 import {
   eawsDangerColor,
+  forestRiskColor,
   groundwaterStatusColor,
   horaFloodColor,
   precipAnomalyColor,
@@ -24,6 +27,7 @@ import {
   speiAridityColor,
   temperatureAnomalyColor,
   temperatureColor,
+  urbanHeatColor,
 } from "./colorScales";
 import { buildClimateDeckLayers } from "./deckLayerFactory";
 
@@ -393,6 +397,77 @@ const SAMPLE_REGIONS: BundeslandSummaryCollection = {
   ],
 };
 
+const SAMPLE_FOREST: ForestVitalityCollectionResponse = {
+  type: "FeatureCollection",
+  year: 2085,
+  time_mode: "projection",
+  scenario: "gwl_4_0",
+  season: "summer",
+  quantile: "p50",
+  two_gen_ceiling_m: 1580,
+  critical_zones_count: 1,
+  total: 1,
+  features: [
+    {
+      type: "Feature",
+      id: "waldviertel_spruce",
+      geometry: {
+        type: "Polygon",
+        coordinates: [[[14.9, 48.35], [15.7, 48.35], [15.7, 48.9], [14.9, 48.35]]],
+      },
+      properties: {
+        zone_id: "waldviertel_spruce",
+        name: "Waldviertel",
+        bundesland: "Niederösterreich",
+        mean_elevation_m: 610,
+        spruce_share_pct: 68,
+        bark_beetle_generations: 3.1,
+        drought_vitality_index: 28,
+        projected_spei_3m: -1.7,
+        two_gen_ceiling_m: 1580,
+        risk_tier: "critical",
+        provenance_tier: "modeled_impact",
+        advisory_note: "Priority broadleaf mix.",
+      },
+    },
+  ],
+};
+
+const SAMPLE_UHI: UrbanHeatCollectionResponse = {
+  type: "FeatureCollection",
+  year: 2085,
+  time_mode: "projection",
+  scenario: "gwl_4_0",
+  season: "summer",
+  quantile: "p50",
+  max_tropical_nights_yr: 84,
+  extreme_cities_count: 1,
+  total: 1,
+  features: [
+    {
+      type: "Feature",
+      id: "wien",
+      geometry: { type: "Point", coordinates: [16.3738, 48.2082] },
+      properties: {
+        city_id: "wien",
+        name: "Wien",
+        bundesland: "Wien",
+        elevation_m: 171,
+        population_k: 2005,
+        uhi_intensity_c: 3.5,
+        baseline_tropical_nights_yr: 18.5,
+        tropical_nights_yr: 84,
+        delta_tropical_nights: 65.5,
+        heatwave_days_yr: 64,
+        peak_urban_temp_c: 41.2,
+        stress_tier: "extreme",
+        provenance_tier: "modeled_impact",
+        adaptation_note: "Urban cooling corridors.",
+      },
+    },
+  ],
+};
+
 describe("colorScales", () => {
   it("maps domain values into valid RGBA channels", () => {
     expect(temperatureColor(-12)[2]).toBeGreaterThan(temperatureColor(28)[2]);
@@ -413,6 +488,8 @@ describe("colorScales", () => {
     expect(riverFloodTierColor("mean_water")[1]).toBe(185);
     expect(regionalRiskColor("severe")[0]).toBe(225);
     expect(regionalRiskColor("low")[1]).toBe(185);
+    expect(forestRiskColor("critical")[0]).toBe(185);
+    expect(urbanHeatColor("extreme")[0]).toBe(190);
   });
 });
 
@@ -431,6 +508,8 @@ describe("buildClimateDeckLayers", () => {
       soilRetention: SAMPLE_SOILS,
       horaFloodZones: SAMPLE_FLOODS,
       alpineHazards: SAMPLE_HAZARDS,
+      forestVitality: SAMPLE_FOREST,
+      urbanHeat: SAMPLE_UHI,
       regionalSummary: SAMPLE_REGIONS,
       stations: SAMPLE_STATIONS,
       onHover: vi.fn(),
@@ -444,6 +523,8 @@ describe("buildClimateDeckLayers", () => {
     expect(ids).toContain("hydro-wisa-groundwater-bodies");
     expect(ids).toContain("hydro-groundwater-well-columns");
     expect(ids).toContain("hydro-river-gauges");
+    expect(ids).toContain("impact-forest-bark-beetle-zones");
+    expect(ids).toContain("impact-urban-heat-columns");
     expect(ids).toContain("admin-bundeslaender-climate-scorecard");
     expect(ids).toContain("cryosphere-glaciers-2023");
     expect(ids).toContain("ebod-soil-retention-zones");

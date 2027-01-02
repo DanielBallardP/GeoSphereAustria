@@ -89,6 +89,8 @@ export function AustriaMap3D({ side = "left", onMapReady }: AustriaMap3DProps) {
   const leftSoilRetention = useLayerStore((s) => s.soilRetention);
   const leftHoraFloodZones = useLayerStore((s) => s.horaFloodZones);
   const leftAlpineHazards = useLayerStore((s) => s.alpineHazards);
+  const leftForestVitality = useLayerStore((s) => s.forestVitality);
+  const leftUrbanHeat = useLayerStore((s) => s.urbanHeat);
   const leftRegionalSummary = useLayerStore((s) => s.regionalSummary);
   const stations = useLayerStore((s) => s.stations);
   const setHoverTooltip = useLayerStore((s) => s.setHoverTooltip);
@@ -100,6 +102,8 @@ export function AustriaMap3D({ side = "left", onMapReady }: AustriaMap3DProps) {
   const rightSoilRetention = useCompareStore((s) => s.rightSoilRetention);
   const rightHoraFloodZones = useCompareStore((s) => s.rightHoraFloodZones);
   const rightAlpineHazards = useCompareStore((s) => s.rightAlpineHazards);
+  const rightForestVitality = useCompareStore((s) => s.rightForestVitality);
+  const rightUrbanHeat = useCompareStore((s) => s.rightUrbanHeat);
   const rightRegionalSummary = useCompareStore((s) => s.rightRegionalSummary);
   const rightYear = useCompareStore((s) => s.rightYear);
   const rightScenario = useCompareStore((s) => s.rightScenario);
@@ -124,6 +128,8 @@ export function AustriaMap3D({ side = "left", onMapReady }: AustriaMap3DProps) {
   const soilRetention = side === "right" ? rightSoilRetention : leftSoilRetention;
   const horaFloodZones = side === "right" ? rightHoraFloodZones : leftHoraFloodZones;
   const alpineHazards = side === "right" ? rightAlpineHazards : leftAlpineHazards;
+  const forestVitality = side === "right" ? rightForestVitality : leftForestVitality;
+  const urbanHeat = side === "right" ? rightUrbanHeat : leftUrbanHeat;
   const regionalSummary = side === "right" ? rightRegionalSummary : leftRegionalSummary;
 
   const inspectTarget = useInspectStore((s) => s.target);
@@ -282,6 +288,8 @@ export function AustriaMap3D({ side = "left", onMapReady }: AustriaMap3DProps) {
       soilRetention,
       horaFloodZones,
       alpineHazards,
+      forestVitality,
+      urbanHeat,
       regionalSummary,
       stations,
       terrainExaggeration: terrain3D ? exaggeration : 0,
@@ -301,6 +309,8 @@ export function AustriaMap3D({ side = "left", onMapReady }: AustriaMap3DProps) {
     soilRetention,
     horaFloodZones,
     alpineHazards,
+    forestVitality,
+    urbanHeat,
     regionalSummary,
     stations,
     terrain3D,

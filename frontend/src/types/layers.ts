@@ -11,6 +11,8 @@ export type ClimateLayerId =
   | "soil_retention"
   | "hora_flood"
   | "alpine_hazards"
+  | "forest_vitality"
+  | "urban_heat"
   | "regional_summary";
 
 export type GroundwaterStatusClass =
@@ -402,6 +404,87 @@ export interface BundeslandSummaryCollection {
   quantile: EnsembleQuantile;
   total: number;
   features: BundeslandSummaryFeature[];
+}
+
+export type ForestRiskTier = "low" | "moderate" | "high" | "critical";
+export type UrbanHeatTier = "low" | "moderate" | "high" | "extreme";
+
+export interface ForestZoneProperties {
+  zone_id: string;
+  name: string;
+  bundesland: string;
+  mean_elevation_m: number;
+  spruce_share_pct: number;
+  bark_beetle_generations: number;
+  drought_vitality_index: number;
+  projected_spei_3m: number;
+  two_gen_ceiling_m: number;
+  risk_tier: ForestRiskTier;
+  provenance_tier: string;
+  advisory_note: string;
+}
+
+export interface ForestZoneFeature {
+  type: "Feature";
+  id: string;
+  geometry: {
+    type: "Polygon";
+    coordinates: [number, number][][];
+  };
+  properties: ForestZoneProperties;
+}
+
+export interface ForestVitalityCollectionResponse {
+  type: "FeatureCollection";
+  year: number;
+  time_mode: TimeMode;
+  scenario: ClimateScenarioId;
+  season: SeasonId;
+  quantile: EnsembleQuantile;
+  two_gen_ceiling_m: number;
+  critical_zones_count: number;
+  total: number;
+  features: ForestZoneFeature[];
+}
+
+export interface UrbanHeatCityProperties {
+  city_id: string;
+  name: string;
+  bundesland: string;
+  elevation_m: number;
+  population_k: number;
+  uhi_intensity_c: number;
+  baseline_tropical_nights_yr: number;
+  tropical_nights_yr: number;
+  delta_tropical_nights: number;
+  heatwave_days_yr: number;
+  peak_urban_temp_c: number;
+  stress_tier: UrbanHeatTier;
+  provenance_tier: string;
+  adaptation_note: string;
+}
+
+export interface UrbanHeatCityFeature {
+  type: "Feature";
+  id: string;
+  geometry: {
+    type: "Point";
+    coordinates: [number, number];
+  };
+  properties: UrbanHeatCityProperties;
+}
+
+export interface UrbanHeatCollectionResponse {
+  type: "FeatureCollection";
+  year: number;
+  time_mode: TimeMode;
+  scenario: ClimateScenarioId;
+  season: SeasonId;
+  quantile: EnsembleQuantile;
+  max_tropical_nights_yr: number;
+  extreme_cities_count: number;
+  total: number;
+  features: UrbanHeatCityFeature[];
 }
 
 export interface IngestionRunStatus {

@@ -21,6 +21,8 @@ export function ClimateLegend() {
   const glaciers = useLayerStore((s) => s.glaciers);
   const horaFloodZones = useLayerStore((s) => s.horaFloodZones);
   const alpineHazards = useLayerStore((s) => s.alpineHazards);
+  const forestVitality = useLayerStore((s) => s.forestVitality);
+  const urbanHeat = useLayerStore((s) => s.urbanHeat);
 
   const year = useTimeStore((s) => s.year);
   const deltaMode = useTimeStore((s) => s.deltaMode);
@@ -64,6 +66,8 @@ export function ClimateLegend() {
               layer.id === "soil_retention" ||
               layer.id === "hora_flood" ||
               layer.id === "alpine_hazards" ||
+              layer.id === "forest_vitality" ||
+              layer.id === "urban_heat" ||
               layer.id === "regional_summary"
               ? "Modeled"
               : "Projected"
@@ -131,6 +135,20 @@ export function ClimateLegend() {
                 {alpineHazards.features[0].properties.primary_mode === "permafrost_rockfall"
                   ? "Summer Permafrost & Rockfall"
                   : "Winter EAWS Avalanche Danger"}
+              </div>
+            )}
+
+            {layer.id === "forest_vitality" && forestVitality && (
+              <div className="text-[10px] text-amber-300">
+                2-Gen Bark-Beetle Ceiling: ≤ {forestVitality.two_gen_ceiling_m} m ·{" "}
+                {forestVitality.critical_zones_count}/{forestVitality.total} critical zones
+              </div>
+            )}
+
+            {layer.id === "urban_heat" && urbanHeat && (
+              <div className="text-[10px] text-rose-300">
+                Peak: {urbanHeat.max_tropical_nights_yr.toFixed(0)} tropical nights/yr ·{" "}
+                {urbanHeat.extreme_cities_count}/{urbanHeat.total} extreme cities
               </div>
             )}
           </div>

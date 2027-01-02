@@ -1,8 +1,10 @@
 import type {
   DroughtVulnerability,
+  ForestRiskTier,
   GroundwaterStatusClass,
   RegionalRiskLevel,
   RiverFloodTier,
+  UrbanHeatTier,
 } from "../types/layers";
 
 export type RgbaColor = [number, number, number, number];
@@ -238,5 +240,35 @@ export function regionalRiskColor(level: RegionalRiskLevel, alpha = 0.55): RgbaC
       return [249, 115, 22, a];
     case "severe":
       return [225, 29, 72, a];
+  }
+}
+
+/** BFW PHENIPS forest vitality & spruce bark-beetle risk palette. */
+export function forestRiskColor(tier: ForestRiskTier, alpha = 0.62): RgbaColor {
+  const a = Math.round(clamp(alpha, 0, 1) * 255);
+  switch (tier) {
+    case "low":
+      return [22, 163, 74, a]; // Healthy spruce emerald
+    case "moderate":
+      return [163, 230, 53, a]; // Early stress lime-yellow
+    case "high":
+      return [245, 158, 11, a]; // 2-gen outbreak amber
+    case "critical":
+      return [185, 28, 28, a]; // Multi-gen bark-beetle rust-crimson
+  }
+}
+
+/** Urban Heat Island & Tropical Nights 3D column color palette. */
+export function urbanHeatColor(tier: UrbanHeatTier, alpha = 0.88): RgbaColor {
+  const a = Math.round(clamp(alpha, 0, 1) * 255);
+  switch (tier) {
+    case "low":
+      return [250, 204, 21, a]; // Warm yellow
+    case "moderate":
+      return [249, 115, 22, a]; // Heat orange
+    case "high":
+      return [239, 68, 68, a]; // Intense red
+    case "extreme":
+      return [190, 18, 60, a]; // Extreme urban heat magenta-crimson
   }
 }
