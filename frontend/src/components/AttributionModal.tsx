@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { usePreferencesStore } from "../store/preferencesStore";
 import type { DataSource, DataSourceCategory, ProvenanceTier } from "../types/api";
 
 interface AttributionModalProps {
@@ -7,15 +8,27 @@ interface AttributionModalProps {
   sources: DataSource[];
 }
 
-const CATEGORY_LABELS: Record<DataSourceCategory | "all", string> = {
-  all: "All Sources",
-  meteorology: "Meteorology & Aridity",
-  hydrography: "Hydrography & Groundwater",
-  topography: "Topography & Basemaps",
-  cryosphere: "Cryosphere & Glaciers",
-  soil_landcover: "Soil & Land Cover",
-  climate_scenarios: "Climate Scenarios",
-  hazards: "Natural Hazards",
+const CATEGORY_LABELS: Record<"en" | "de", Record<DataSourceCategory | "all", string>> = {
+  en: {
+    all: "All Sources",
+    meteorology: "Meteorology & Aridity",
+    hydrography: "Hydrography & Groundwater",
+    topography: "Topography & Basemaps",
+    cryosphere: "Cryosphere & Glaciers",
+    soil_landcover: "Soil & Land Cover",
+    climate_scenarios: "Climate Scenarios",
+    hazards: "Natural Hazards",
+  },
+  de: {
+    all: "Alle Quellen",
+    meteorology: "Meteorologie & Trockenheit",
+    hydrography: "Hydrographie & Grundwasser",
+    topography: "Topographie & Grundkarten",
+    cryosphere: "Kryosphäre & Gletscher",
+    soil_landcover: "Boden & Landbedeckung",
+    climate_scenarios: "Klimaszenarien",
+    hazards: "Naturgefahren",
+  },
 };
 
 const TIER_STYLES: Record<ProvenanceTier, string> = {
@@ -28,6 +41,9 @@ const TIER_STYLES: Record<ProvenanceTier, string> = {
 
 export function AttributionModal({ open, onClose, sources }: AttributionModalProps) {
   const [selectedCategory, setSelectedCategory] = useState<DataSourceCategory | "all">("all");
+  const language = usePreferencesStore((s) => s.language);
+  const isDe = language === "de";
+  const categoryLabels = CATEGORY_LABELS[language];
 
   const filtered = useMemo(() => {
     if (selectedCategory === "all") return sources;
@@ -47,11 +63,14 @@ export function AttributionModal({ open, onClose, sources }: AttributionModalPro
         <div className="flex items-start justify-between border-b border-slate-800 px-6 py-4">
           <div>
             <h2 id="attribution-modal-title" className="text-lg font-semibold text-slate-100">
-              Austrian Open Data Sources &amp; Attribution (CC BY 4.0)
+              {isDe
+                ? "Österreichische Open-Data-Quellen & Nachweise (CC BY 4.0)"
+                : "Austrian Open Data Sources & Attribution (CC BY 4.0)"}
             </h2>
             <p className="mt-1 text-xs text-slate-400">
-              Authoritative registry of meteorological, hydrographic, topographic, and climate
-              projection datasets powering GeoSphereAustria.
+              {isDe
+                ? "Verzeichnis der meteorologischen, hydrographischen, topographischen und Klimaprojektions-Datensätze in KlimaAtlas 3D Österreich."
+                : "Authoritative registry of meteorological, hydrographic, topographic, and climate projection datasets powering KlimaAtlas 3D Austria."}
             </p>
           </div>
           <button
@@ -59,12 +78,12 @@ export function AttributionModal({ open, onClose, sources }: AttributionModalPro
             onClick={onClose}
             className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white"
           >
-            Close
+            {isDe ? "Schließen" : "Close"}
           </button>
         </div>
 
         <div className="flex flex-wrap gap-2 border-b border-slate-800 px-6 py-3">
-          {(Object.keys(CATEGORY_LABELS) as Array<DataSourceCategory | "all">).map((cat) => {
+          {(Object.keys(categoryLabels) as Array<DataSourceCategory | "all">).map((cat) => {
             const active = selectedCategory === cat;
             return (
               <button
@@ -77,7 +96,7 @@ export function AttributionModal({ open, onClose, sources }: AttributionModalPro
                     : "border border-slate-700 bg-slate-800/60 text-slate-300 hover:border-slate-500"
                 }`}
               >
-                {CATEGORY_LABELS[cat]}
+                {categoryLabels[cat]}
               </button>
             );
           })}
@@ -86,7 +105,9 @@ export function AttributionModal({ open, onClose, sources }: AttributionModalPro
         <div className="flex-1 space-y-3 overflow-y-auto px-6 py-4">
           {filtered.length === 0 ? (
             <p className="py-8 text-center text-sm text-slate-400">
-              No data sources registered in this category yet.
+              {isDe
+                ? "Keine Datenquellen in dieser Kategorie registriert."
+                : "No data sources registered in this category yet."}
             </p>
           ) : (
             filtered.map((source) => (

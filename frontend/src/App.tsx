@@ -25,6 +25,7 @@ import { AustriaMap3D } from "./components/AustriaMap3D";
 import { ClimateLegend } from "./components/ClimateLegend";
 import { CompareControlOverlay } from "./components/CompareControlOverlay";
 import { InspectorPanel } from "./components/InspectorPanel";
+import { LegalModal } from "./components/LegalModal";
 import { MapControlsPanel } from "./components/MapControlsPanel";
 import { MapHoverTooltip } from "./components/MapHoverTooltip";
 import { MethodologyModal } from "./components/MethodologyModal";
@@ -52,6 +53,7 @@ export default function App() {
   const [methodologyOpen, setMethodologyOpen] = useState(false);
   const [statusModalOpen, setStatusModalOpen] = useState(false);
   const [adaptationLabOpen, setAdaptationLabOpen] = useState(false);
+  const [legalOpen, setLegalOpen] = useState(false);
 
   const setMapConfig = useMapStore((s) => s.setMapConfig);
 
@@ -561,7 +563,7 @@ export default function App() {
             </div>
             <div>
               <h1 className="text-sm font-semibold leading-tight tracking-tight text-white">
-                GeoSphereAustria
+                {t.brandTitle}
               </h1>
               <p className="text-[11px] text-slate-400">{t.appSubtitle}</p>
             </div>
@@ -685,7 +687,7 @@ export default function App() {
         </header>
 
         {/* Left Collapsible Climate & Terrain Control Drawer */}
-        <div className="pointer-events-none absolute left-3 top-20 z-10">
+        <div className="pointer-events-none absolute left-3 top-20 z-30">
           <MapControlsPanel onRefreshLive={() => void handleRefreshCachedData()} />
         </div>
 
@@ -717,8 +719,11 @@ export default function App() {
         </div>
       </div>
 
-      {/* Bottom Live Telemetry & Attribution Bar */}
-      <TelemetryBar onOpenAttribution={() => setModalOpen(true)} />
+      {/* Bottom Live Telemetry, Attribution & Austrian Legal Bar */}
+      <TelemetryBar
+        onOpenAttribution={() => setModalOpen(true)}
+        onOpenLegal={() => setLegalOpen(true)}
+      />
 
       <MapHoverTooltip />
       <MethodologyModal open={methodologyOpen} onClose={() => setMethodologyOpen(false)} />
@@ -730,6 +735,7 @@ export default function App() {
         refreshing={syncingLive}
       />
       <AttributionModal open={modalOpen} onClose={() => setModalOpen(false)} sources={sources} />
+      <LegalModal open={legalOpen} onClose={() => setLegalOpen(false)} />
     </div>
   );
 }

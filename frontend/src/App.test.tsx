@@ -554,9 +554,11 @@ describe("GeoSphereAustria Unified Timeline & Scenario Engine (Steps 6 & 7)", ()
 
     // Switch language EN -> DE and verify German labels appear across UI
     fireEvent.click(screen.getByRole("button", { name: "DE" }));
-    expect(document.documentElement.lang).toBe("de");
-    expect(screen.getByText("Digitaler 3D-Klimazwilling")).toBeInTheDocument();
+    expect(document.documentElement.lang).toBe("de-AT");
+    expect(screen.getByText("KlimaAtlas 3D")).toBeInTheDocument();
+    expect(screen.getByText("Österreich · Klimazwilling")).toBeInTheDocument();
     expect(screen.getByText("Klima-Ebenen & Relief")).toBeInTheDocument();
+    expect(screen.getByTestId("provenance-tier-legend")).toHaveTextContent("Live-Daten");
 
     // Switch theme Dark -> Light and verify data-theme attribute updates
     fireEvent.click(screen.getByTestId("theme-switcher"));
@@ -568,6 +570,17 @@ describe("GeoSphereAustria Unified Timeline & Scenario Engine (Steps 6 & 7)", ()
     expect(screen.getByTestId("layer-info-popover")).toHaveTextContent(
       "Über 99 % des österreichischen Trinkwassers"
     );
+
+    // Enable HORA Flood layer -> displays legal hazard disclaimer linking to hora.gv.at
+    fireEvent.click(screen.getByLabelText(/Hochwasserrisiko-Korridore/i));
+    fireEvent.click(screen.getByLabelText("Close location inspector"));
+    expect(screen.getByTestId("hazard-disclaimer-hora_flood")).toHaveTextContent("hora.gv.at");
+
+    // Open Austrian Legal / Impressum / DSGVO modal from footer
+    fireEvent.click(screen.getByTestId("legal-footer-btn"));
+    expect(screen.getByTestId("legal-modal")).toHaveTextContent("§ 25 MedienG");
+    fireEvent.click(screen.getByRole("button", { name: "Datenschutz (DSGVO)" }));
+    expect(screen.getByTestId("legal-modal")).toHaveTextContent("mapsneu.wien.gv.at");
   });
 
   it("stays usable in standalone map mode when backend API is offline", async () => {

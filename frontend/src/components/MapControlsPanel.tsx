@@ -1,4 +1,5 @@
 import {
+  AlertTriangle,
   ChevronLeft,
   ChevronRight,
   Compass,
@@ -15,8 +16,14 @@ import { LAYER_CITIZEN_INFO, UI_STRINGS } from "../i18n/translations";
 import { LAYER_ORDER, useLayerStore } from "../store/layerStore";
 import { useMapStore } from "../store/mapStore";
 import { usePreferencesStore } from "../store/preferencesStore";
-import { useTimeStore } from "../store/timeStore";
-import type { ClimateLayerId } from "../types/layers";
+import { getTimeMode, useTimeStore } from "../store/timeStore";
+import type { ClimateLayerId, DataHonestyTier } from "../types/layers";
+
+const DATA_TIER_BADGE_STYLE: Record<DataHonestyTier, string> = {
+  live_observed: "border-emerald-500/40 bg-emerald-500/15 text-emerald-300",
+  official_geodata: "border-sky-500/40 bg-sky-500/15 text-sky-300",
+  simplified_model: "border-amber-500/40 bg-amber-500/15 text-amber-300",
+};
 
 const GLACIER_EPOCH_OPTIONS = [1969, 1998, 2006, 2015, 2023];
 
@@ -57,8 +64,13 @@ export function MapControlsPanel({ onRefreshLive }: MapControlsPanelProps) {
   const toggleLayer = useLayerStore((s) => s.toggleLayer);
   const setLayerOpacity = useLayerStore((s) => s.setLayerOpacity);
 
+  const liveYear = useTimeStore((s) => s.liveYear);
   const year = useTimeStore((s) => s.year);
   const setYear = useTimeStore((s) => s.setYear);
+  const timeMode = getTimeMode(year, liveYear);
+
+  const effectiveTier = (tier: DataHonestyTier): DataHonestyTier =>
+    timeMode === "projection" && tier === "live_observed" ? "simplified_model" : tier;
 
   const activeBasemap = mapConfig.basemaps.find((b) => b.id === basemapId);
   const activeTerrain =
@@ -81,8 +93,11 @@ export function MapControlsPanel({ onRefreshLive }: MapControlsPanelProps) {
 
   const hoveredInfo = hoveredLayer ? layerGuide[hoveredLayer.id] : null;
   const hoveredMeta = hoveredLayer ? layers[hoveredLayer.id] : null;
+  const estimatedPopoverHeight = hoveredInfo?.hazardDisclaimer ? 430 : 365;
+  const maxPopoverTop =
+    (typeof window !== "undefined" ? window.innerHeight : 900) - 165 - estimatedPopoverHeight;
   const popoverTop = hoveredLayer
-    ? Math.max(82, Math.min((typeof window !== "undefined" ? window.innerHeight : 800) - 290, hoveredLayer.top))
+    ? Math.max(82, Math.min(Math.max(82, maxPopoverTop), hoveredLayer.top))
     : 82;
 
   return (
@@ -140,12 +155,30 @@ export function MapControlsPanel({ onRefreshLive }: MapControlsPanelProps) {
               </p>
             )}
 
+            {/* 3-Tier Honest Provenance Legend */}
+            <div
+              data-testid="provenance-tier-legend"
+              className="flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-lg border border-slate-800 bg-slate-950/50 px-2 py-1 text-[9px] text-slate-400"
+            >
+              <span className="inline-flex items-center gap-1">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                {t.dataTierLabels.live_observed.short}
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <span className="h-1.5 w-1.5 rounded-full bg-sky-400" />
+                {t.dataTierLabels.official_geodata.short}
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
+                {t.dataTierLabels.simplified_model.short}
+              </span>
+            </div>
+
             <div className="space-y-2">
               {LAYER_ORDER.map((id) => {
                 const layer = layers[id];
                 const info = layerGuide[id];
-                const localizedProvenance =
-                  t.provenanceLabels[layer.provenanceLabel] ?? layer.provenanceLabel;
+                const tier = effectiveTier(layer.dataTier);
                 return (
                   <div
                     key={id}
@@ -174,8 +207,10 @@ export function MapControlsPanel({ onRefreshLive }: MapControlsPanelProps) {
                         <span className="leading-snug">{info.title}</span>
                       </label>
                       <div className="flex shrink-0 items-center gap-1">
-                        <span className="rounded-full border border-slate-700 bg-slate-800 px-1.5 py-0.5 text-[9px] text-slate-300">
-                          {localizedProvenance}
+                        <span
+                          className={`rounded-full border px-1.5 py-0.5 text-[9px] font-medium ${DATA_TIER_BADGE_STYLE[tier]}`}
+                        >
+                          {t.dataTierLabels[tier].short}
                         </span>
                         <span
                           aria-hidden="true"
@@ -396,8 +431,10 @@ export function MapControlsPanel({ onRefreshLive }: MapControlsPanelProps) {
         >
           <div className="flex items-start justify-between gap-2">
             <h3 className="text-xs font-semibold leading-snug text-white">{hoveredInfo.title}</h3>
-            <span className="shrink-0 rounded-full border border-sky-500/40 bg-sky-500/15 px-2 py-0.5 text-[9px] font-medium text-sky-300">
-              {t.provenanceLabels[hoveredMeta.provenanceLabel] ?? hoveredMeta.provenanceLabel}
+            <span
+              className={`shrink-0 rounded-full border px-2 py-0.5 text-[9px] font-medium ${DATA_TIER_BADGE_STYLE[effectiveTier(hoveredMeta.dataTier)]}`}
+            >
+              {t.dataTierLabels[effectiveTier(hoveredMeta.dataTier)].full}
             </span>
           </div>
 
@@ -427,6 +464,15 @@ export function MapControlsPanel({ onRefreshLive }: MapControlsPanelProps) {
               </div>
               <p className="text-slate-300">{hoveredInfo.howToRead}</p>
             </div>
+
+            {hoveredInfo.hazardDisclaimer && (
+              <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-2 text-[10px] text-amber-200">
+                <div className="flex items-start gap-1.5">
+                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" />
+                  <span>{hoveredInfo.hazardDisclaimer.text}</span>
+                </div>
+              </div>
+            )}
 
             <div className="border-t border-slate-800 pt-1.5 text-[10px] text-slate-400">
               <span className="font-semibold text-slate-300">{t.dataSourceLabel}:</span>{" "}

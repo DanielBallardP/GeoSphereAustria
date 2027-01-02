@@ -24,6 +24,7 @@ export type GroundwaterStatusClass =
   | "unknown";
 
 export type TimeMode = "historical" | "live" | "projection";
+export type DataHonestyTier = "live_observed" | "official_geodata" | "simplified_model";
 export type ClimateScenarioId = "gwl_1_5" | "gwl_2_0" | "gwl_3_0" | "gwl_4_0";
 export type SeasonId = "annual" | "winter" | "spring" | "summer" | "autumn";
 export type EnsembleQuantile = "p10" | "p50" | "p90";
@@ -510,6 +511,7 @@ export interface ClimateLayerState {
   shortTitle: string;
   unit: string;
   provenanceLabel: "Observed" | "Reanalysis" | "Derived";
+  dataTier: DataHonestyTier;
   visible: boolean;
   opacity: number;
   legendGradient: string;

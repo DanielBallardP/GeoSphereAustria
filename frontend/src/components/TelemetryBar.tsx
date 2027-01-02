@@ -4,9 +4,10 @@ import { usePreferencesStore } from "../store/preferencesStore";
 
 interface TelemetryBarProps {
   onOpenAttribution: () => void;
+  onOpenLegal: () => void;
 }
 
-export function TelemetryBar({ onOpenAttribution }: TelemetryBarProps) {
+export function TelemetryBar({ onOpenAttribution, onOpenLegal }: TelemetryBarProps) {
   const telemetry = useMapStore((s) => s.cursorTelemetry);
   const mapConfig = useMapStore((s) => s.mapConfig);
   const basemapId = useMapStore((s) => s.basemapId);
@@ -50,6 +51,17 @@ export function TelemetryBar({ onOpenAttribution }: TelemetryBarProps) {
           className="shrink-0 font-medium text-sky-400 hover:underline"
         >
           {t.sourcesAndLicense}
+        </button>
+        <span aria-hidden="true" className="text-slate-600">
+          ·
+        </span>
+        <button
+          type="button"
+          data-testid="legal-footer-btn"
+          onClick={onOpenLegal}
+          className="shrink-0 font-medium text-slate-300 hover:text-sky-400 hover:underline"
+        >
+          {t.legalFooterBtn}
         </button>
       </div>
     </footer>

@@ -1,3 +1,4 @@
+import { usePreferencesStore } from "../store/preferencesStore";
 import { useTimeStore } from "../store/timeStore";
 
 interface MethodologyModalProps {
@@ -7,6 +8,8 @@ interface MethodologyModalProps {
 
 export function MethodologyModal({ open, onClose }: MethodologyModalProps) {
   const catalog = useTimeStore((s) => s.catalog);
+  const language = usePreferencesStore((s) => s.language);
+  const isDe = language === "de";
 
   if (!open) return null;
 
@@ -21,11 +24,16 @@ export function MethodologyModal({ open, onClose }: MethodologyModalProps) {
         <div className="flex items-start justify-between border-b border-slate-800 px-6 py-4">
           <div>
             <h2 id="methodology-modal-title" className="text-lg font-semibold text-white">
-              Scientific Methodology &amp; Climate Modeling Transparency
+              {isDe
+                ? "Wissenschaftliche Methodik & Modelltransparenz"
+                : "Scientific Methodology & Climate Modeling Transparency"}
             </h2>
             <p className="mt-1 text-xs text-slate-400">
-              Reference period: {catalog?.reference_period ?? "1991-2020"} · Austrian warming
-              amplification: ~{catalog?.austria_amplification_factor ?? 1.95}× global mean.
+              {isDe ? "Referenzperiode" : "Reference period"}:{" "}
+              {catalog?.reference_period ?? "1991-2020"} ·{" "}
+              {isDe ? "Österreich-Erwärmungsfaktor" : "Austrian warming amplification"}: ~
+              {catalog?.austria_amplification_factor ?? 1.95}×{" "}
+              {isDe ? "globales Mittel" : "global mean"}.
             </p>
           </div>
           <button
@@ -33,7 +41,7 @@ export function MethodologyModal({ open, onClose }: MethodologyModalProps) {
             onClick={onClose}
             className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white"
           >
-            Close
+            {isDe ? "Schließen" : "Close"}
           </button>
         </div>
 
@@ -72,7 +80,10 @@ export function MethodologyModal({ open, onClose }: MethodologyModalProps) {
                 <h3 className="text-sm font-semibold text-slate-100">{item.topic}</h3>
                 <p className="mt-1.5 text-xs leading-relaxed text-slate-300">{item.summary}</p>
                 <p className="mt-2 text-[11px] text-amber-300/90">
-                  <strong className="font-semibold">Scientific Caveat:</strong> {item.caveat}
+                  <strong className="font-semibold">
+                    {isDe ? "Wissenschaftlicher Hinweis:" : "Scientific Caveat:"}
+                  </strong>{" "}
+                  {item.caveat}
                 </p>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {item.sources.map((src) => (
