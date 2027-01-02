@@ -13,7 +13,9 @@ Key scientific principles encoded here:
 from __future__ import annotations
 
 import math
+from datetime import UTC, datetime
 
+from app.config import get_settings
 from app.models.scenarios import (
     ClimateScenarioDefinition,
     ClimateScenarioId,
@@ -24,9 +26,19 @@ from app.models.scenarios import (
     TimeMode,
 )
 
-LIVE_YEAR = 2027
 HISTORICAL_MIN_YEAR = 1961
 PROJECTION_MAX_YEAR = 2100
+
+
+def get_live_year() -> int:
+    """Resolve the active LIVE timeline anchor year dynamically (no 2028 hardcode drift)."""
+    override = get_settings().live_year_override
+    if override is not None:
+        return max(2026, min(PROJECTION_MAX_YEAR - 1, override))
+    return max(2026, min(PROJECTION_MAX_YEAR - 1, datetime.now(UTC).year))
+
+
+LIVE_YEAR = get_live_year()
 
 SCENARIO_DEFINITIONS: tuple[ClimateScenarioDefinition, ...] = (
     ClimateScenarioDefinition(
@@ -134,10 +146,11 @@ HISTORICAL_YEAR_IMPULSES: dict[int, float] = {
 
 
 def resolve_time_mode(year: int | None) -> tuple[int, TimeMode]:
-    if year is None or year == LIVE_YEAR:
-        return LIVE_YEAR, TimeMode.LIVE
+    live_year = get_live_year()
+    if year is None or year == live_year:
+        return live_year, TimeMode.LIVE
     clamped = max(HISTORICAL_MIN_YEAR, min(PROJECTION_MAX_YEAR, year))
-    if clamped < LIVE_YEAR:
+    if clamped < live_year:
         return clamped, TimeMode.HISTORICAL
     return clamped, TimeMode.PROJECTION
 
@@ -150,9 +163,10 @@ def austria_temp_anomaly_vs_1991_2020(
 ) -> float:
     """Compute Austria-mean temperature anomaly (°C vs 1991–2020) for 1961–2100."""
     season_mult = SEASON_WARMING_FACTOR[season]
+    live_year = get_live_year()
 
-    if year <= LIVE_YEAR:
-        # Observed Austrian warming: ~-1.05°C (1961) -> 0.0°C (1991-2020) -> +1.15°C (2026)
+    if year <= live_year:
+        # Observed Austrian warming: ~-1.05°C (1961) -> 0.0°C (1991-2020) -> +1.15°C (2026+)
         if year <= 1985:
             base = -1.05 + 0.014 * (year - 1961)
         else:
@@ -160,10 +174,10 @@ def austria_temp_anomaly_vs_1991_2020(
         impulse = HISTORICAL_YEAR_IMPULSES.get(year, 0.18 * math.sin((year - 1961) * 0.75))
         return round((base + impulse * 0.6) * season_mult, 2)
 
-    # Future projection (2028..2100): smooth transition from current ~+1.15°C to 2100 GWL target
+    # Future projection (live_year+1..2100): smooth transition from ~+1.15°C to 2100 GWL target
     start_delta = 1.15
     target_2100 = SCENARIO_MAP[scenario].austria_delta_2100_vs_1991_2020_c
-    progress = (year - LIVE_YEAR) / float(PROJECTION_MAX_YEAR - LIVE_YEAR)
+    progress = (year - live_year) / float(PROJECTION_MAX_YEAR - live_year)
 
     # Stabilization curve for +1.5°C / +2.0°C vs accelerating curve for +3.0°C / +4.0°C
     if scenario == ClimateScenarioId.GWL_1_5:
@@ -278,6 +292,7 @@ def projected_glacier_retention_ratio(
 
 def get_scenarios_catalog() -> ScenariosCatalogResponse:
     return ScenariosCatalogResponse(
+        live_year=get_live_year(),
         scenarios=list(SCENARIO_DEFINITIONS),
         methodology=[
             MethodologySection(

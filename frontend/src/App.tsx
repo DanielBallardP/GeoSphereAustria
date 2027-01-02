@@ -1,5 +1,5 @@
 import { Columns2, FlaskConical, Moon, Sun } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   fetchAlpineHazards,
   fetchClimateSurface,
@@ -18,7 +18,6 @@ import {
   fetchStations,
   fetchUrbanHeat,
   inspectLocation,
-  syncAllLiveProviders,
 } from "./api/client";
 import { AdaptationLabModal } from "./components/AdaptationLabModal";
 import { AttributionModal } from "./components/AttributionModal";
@@ -56,6 +55,7 @@ export default function App() {
 
   const setMapConfig = useMapStore((s) => s.setMapConfig);
 
+  const layers = useLayerStore((s) => s.layers);
   const setClimateSurface = useLayerStore((s) => s.setClimateSurface);
   const setGroundwaterBodies = useLayerStore((s) => s.setGroundwaterBodies);
   const setRiverGauges = useLayerStore((s) => s.setRiverGauges);
@@ -67,9 +67,21 @@ export default function App() {
   const setUrbanHeat = useLayerStore((s) => s.setUrbanHeat);
   const setRegionalSummary = useLayerStore((s) => s.setRegionalSummary);
   const setStations = useLayerStore((s) => s.setStations);
-  const setIngestionStatus = useLayerStore((s) => s.setIngestionStatus);
   const setSyncingLive = useLayerStore((s) => s.setSyncingLive);
   const syncingLive = useLayerStore((s) => s.syncingLive);
+
+  // Stable visibility fingerprint so we only lazy-fetch currently enabled layers
+  const visibleLayersKey = useMemo(
+    () =>
+      Object.values(layers)
+        .filter((l) => l.visible)
+        .map((l) => l.id)
+        .sort()
+        .join(","),
+    [layers]
+  );
+  const leftFetchedStampsRef = useRef<Record<string, string>>({});
+  const rightFetchedStampsRef = useRef<Record<string, string>>({});
 
   const year = useTimeStore((s) => s.year);
   const scenario = useTimeStore((s) => s.scenario);
@@ -121,43 +133,107 @@ export default function App() {
   }, []);
 
   const refreshTemporalLayers = useCallback(
-    async (params: TemporalQueryParams, signal?: AbortSignal) => {
-      const [
-        surface,
-        gwBodies,
-        riverGaugeData,
-        glacierData,
-        soilData,
-        floodData,
-        hazardData,
-        forestData,
-        urbanHeatData,
-        regionalData,
-      ] = await Promise.all([
-        fetchClimateSurface(params, signal),
-        fetchGroundwaterBodies(params, signal),
-        fetchRiverGauges(params, signal),
-        fetchGlaciers(
-          { year: params.year, scenario: params.scenario, quantile: params.quantile },
-          signal
-        ),
-        fetchSoilRetention(params, signal),
-        fetchHoraFloodZones(params, signal),
-        fetchAlpineHazards(params, signal),
-        fetchForestVitality(params, signal),
-        fetchUrbanHeat(params, signal),
-        fetchRegionalSummary(params, signal),
-      ]);
-      setClimateSurface(surface);
-      setGroundwaterBodies(gwBodies);
-      setRiverGauges(riverGaugeData);
-      setGlaciers(glacierData);
-      setSoilRetention(soilData);
-      setHoraFloodZones(floodData);
-      setAlpineHazards(hazardData);
-      setForestVitality(forestData);
-      setUrbanHeat(urbanHeatData);
-      setRegionalSummary(regionalData);
+    async (
+      params: TemporalQueryParams,
+      signal?: AbortSignal,
+      forceAllVisible = false
+    ) => {
+      const currentLayers = useLayerStore.getState().layers;
+      const stamp = `${params.year}|${params.scenario}|${params.season}|${params.quantile}`;
+      const stamps = leftFetchedStampsRef.current;
+      const needs = (key: string, enabled: boolean) =>
+        enabled && (forceAllVisible || stamps[key] !== stamp);
+
+      const tasks: Promise<void>[] = [];
+
+      // Always keep lightweight climate-surface hydrated for AT ΔT readout + 4 raster/surface overlays
+      if (forceAllVisible || stamps.climateSurface !== stamp) {
+        tasks.push(
+          fetchClimateSurface(params, signal).then((surface) => {
+            setClimateSurface(surface);
+            stamps.climateSurface = stamp;
+          })
+        );
+      }
+      if (needs("groundwater", currentLayers.groundwater.visible)) {
+        tasks.push(
+          fetchGroundwaterBodies(params, signal).then((gwBodies) => {
+            setGroundwaterBodies(gwBodies);
+            stamps.groundwater = stamp;
+          })
+        );
+      }
+      if (needs("river_gauges", currentLayers.river_gauges.visible)) {
+        tasks.push(
+          fetchRiverGauges(params, signal).then((riverGaugeData) => {
+            setRiverGauges(riverGaugeData);
+            stamps.river_gauges = stamp;
+          })
+        );
+      }
+      if (needs("glaciers_gi5", currentLayers.glaciers_gi5.visible)) {
+        tasks.push(
+          fetchGlaciers(
+            { year: params.year, scenario: params.scenario, quantile: params.quantile },
+            signal
+          ).then((glacierData) => {
+            setGlaciers(glacierData);
+            stamps.glaciers_gi5 = stamp;
+          })
+        );
+      }
+      if (needs("soil_retention", currentLayers.soil_retention.visible)) {
+        tasks.push(
+          fetchSoilRetention(params, signal).then((soilData) => {
+            setSoilRetention(soilData);
+            stamps.soil_retention = stamp;
+          })
+        );
+      }
+      if (needs("hora_flood", currentLayers.hora_flood.visible)) {
+        tasks.push(
+          fetchHoraFloodZones(params, signal).then((floodData) => {
+            setHoraFloodZones(floodData);
+            stamps.hora_flood = stamp;
+          })
+        );
+      }
+      if (needs("alpine_hazards", currentLayers.alpine_hazards.visible)) {
+        tasks.push(
+          fetchAlpineHazards(params, signal).then((hazardData) => {
+            setAlpineHazards(hazardData);
+            stamps.alpine_hazards = stamp;
+          })
+        );
+      }
+      if (needs("forest_vitality", currentLayers.forest_vitality.visible)) {
+        tasks.push(
+          fetchForestVitality(params, signal).then((forestData) => {
+            setForestVitality(forestData);
+            stamps.forest_vitality = stamp;
+          })
+        );
+      }
+      if (needs("urban_heat", currentLayers.urban_heat.visible)) {
+        tasks.push(
+          fetchUrbanHeat(params, signal).then((urbanHeatData) => {
+            setUrbanHeat(urbanHeatData);
+            stamps.urban_heat = stamp;
+          })
+        );
+      }
+      if (needs("regional_summary", currentLayers.regional_summary.visible)) {
+        tasks.push(
+          fetchRegionalSummary(params, signal).then((regionalData) => {
+            setRegionalSummary(regionalData);
+            stamps.regional_summary = stamp;
+          })
+        );
+      }
+
+      if (tasks.length > 0) {
+        await Promise.all(tasks);
+      }
     },
     [
       setClimateSurface,
@@ -219,7 +295,7 @@ export default function App() {
     return () => controller.abort();
   }, [setMapConfig, setCatalog, setStations, refreshTemporalLayers]);
 
-  // Debounced reactive temporal & scenario layer updates whenever Time Slider changes
+  // Debounced reactive temporal & scenario layer updates whenever Time Slider or visible layers change
   useEffect(() => {
     if (!health) return;
     const controller = new AbortController();
@@ -235,9 +311,9 @@ export default function App() {
       window.clearTimeout(timeoutId);
       controller.abort();
     };
-  }, [year, scenario, season, quantile, health, refreshTemporalLayers]);
+  }, [year, scenario, season, quantile, visibleLayersKey, health, refreshTemporalLayers]);
 
-  // Reactive Right-Pane & Austria Delta Summary fetch while 3D Split Compare Mode is active
+  // Reactive Right-Pane & Austria Delta Summary fetch (lazy per visible layer) while Compare Mode is active
   useEffect(() => {
     if (!compareEnabled || !health) return;
     const controller = new AbortController();
@@ -248,56 +324,120 @@ export default function App() {
       quantile: rightQuantile,
     };
     const leftParams: TemporalQueryParams = { year, scenario, season, quantile };
+    const rightStamp = `${rightYear}|${rightScenario}|${rightSeason}|${rightQuantile}`;
+    const compareStamp = `${year}|${scenario}|${season}|${quantile}::${rightStamp}`;
 
     const timeoutId = window.setTimeout(() => {
-      Promise.all([
-        fetchClimateSurface(rightParams, controller.signal),
-        fetchGroundwaterBodies(rightParams, controller.signal),
-        fetchRiverGauges(rightParams, controller.signal),
-        fetchGlaciers(
-          { year: rightYear, scenario: rightScenario, quantile: rightQuantile },
-          controller.signal
-        ),
-        fetchSoilRetention(rightParams, controller.signal),
-        fetchHoraFloodZones(rightParams, controller.signal),
-        fetchAlpineHazards(rightParams, controller.signal),
-        fetchForestVitality(rightParams, controller.signal),
-        fetchUrbanHeat(rightParams, controller.signal),
-        fetchRegionalSummary(rightParams, controller.signal),
-        fetchCompareSummary(leftParams, rightParams, controller.signal),
-      ])
-        .then(
-          ([
-            climateSurface,
-            groundwaterBodies,
-            riverGauges,
-            glaciers,
-            soilRetention,
-            horaFloodZones,
-            alpineHazards,
-            forestVitality,
-            urbanHeat,
-            regionalSummary,
-            compareSummary,
-          ]) => {
-            setRightLayerData({
-              climateSurface,
-              groundwaterBodies,
-              riverGauges,
-              glaciers,
-              soilRetention,
-              horaFloodZones,
-              alpineHazards,
-              forestVitality,
-              urbanHeat,
-              regionalSummary,
-              compareSummary,
-            });
-          }
-        )
-        .catch(() => {
-          // Non-fatal during rapid slider scrubbing
-        });
+      const currentLayers = useLayerStore.getState().layers;
+      const stamps = rightFetchedStampsRef.current;
+      const patch: Parameters<typeof setRightLayerData>[0] = {};
+      const tasks: Promise<void>[] = [];
+
+      const needSurface =
+        currentLayers.temperature.visible ||
+        currentLayers.precipitation.visible ||
+        currentLayers.aridity_spei.visible ||
+        currentLayers.snow_snowline.visible;
+
+      if (needSurface && stamps.climateSurface !== rightStamp) {
+        tasks.push(
+          fetchClimateSurface(rightParams, controller.signal).then((v) => {
+            patch.climateSurface = v;
+            stamps.climateSurface = rightStamp;
+          })
+        );
+      }
+      if (currentLayers.groundwater.visible && stamps.groundwater !== rightStamp) {
+        tasks.push(
+          fetchGroundwaterBodies(rightParams, controller.signal).then((v) => {
+            patch.groundwaterBodies = v;
+            stamps.groundwater = rightStamp;
+          })
+        );
+      }
+      if (currentLayers.river_gauges.visible && stamps.river_gauges !== rightStamp) {
+        tasks.push(
+          fetchRiverGauges(rightParams, controller.signal).then((v) => {
+            patch.riverGauges = v;
+            stamps.river_gauges = rightStamp;
+          })
+        );
+      }
+      if (currentLayers.glaciers_gi5.visible && stamps.glaciers_gi5 !== rightStamp) {
+        tasks.push(
+          fetchGlaciers(
+            { year: rightYear, scenario: rightScenario, quantile: rightQuantile },
+            controller.signal
+          ).then((v) => {
+            patch.glaciers = v;
+            stamps.glaciers_gi5 = rightStamp;
+          })
+        );
+      }
+      if (currentLayers.soil_retention.visible && stamps.soil_retention !== rightStamp) {
+        tasks.push(
+          fetchSoilRetention(rightParams, controller.signal).then((v) => {
+            patch.soilRetention = v;
+            stamps.soil_retention = rightStamp;
+          })
+        );
+      }
+      if (currentLayers.hora_flood.visible && stamps.hora_flood !== rightStamp) {
+        tasks.push(
+          fetchHoraFloodZones(rightParams, controller.signal).then((v) => {
+            patch.horaFloodZones = v;
+            stamps.hora_flood = rightStamp;
+          })
+        );
+      }
+      if (currentLayers.alpine_hazards.visible && stamps.alpine_hazards !== rightStamp) {
+        tasks.push(
+          fetchAlpineHazards(rightParams, controller.signal).then((v) => {
+            patch.alpineHazards = v;
+            stamps.alpine_hazards = rightStamp;
+          })
+        );
+      }
+      if (currentLayers.forest_vitality.visible && stamps.forest_vitality !== rightStamp) {
+        tasks.push(
+          fetchForestVitality(rightParams, controller.signal).then((v) => {
+            patch.forestVitality = v;
+            stamps.forest_vitality = rightStamp;
+          })
+        );
+      }
+      if (currentLayers.urban_heat.visible && stamps.urban_heat !== rightStamp) {
+        tasks.push(
+          fetchUrbanHeat(rightParams, controller.signal).then((v) => {
+            patch.urbanHeat = v;
+            stamps.urban_heat = rightStamp;
+          })
+        );
+      }
+      if (currentLayers.regional_summary.visible && stamps.regional_summary !== rightStamp) {
+        tasks.push(
+          fetchRegionalSummary(rightParams, controller.signal).then((v) => {
+            patch.regionalSummary = v;
+            stamps.regional_summary = rightStamp;
+          })
+        );
+      }
+      if (stamps.compareSummary !== compareStamp) {
+        tasks.push(
+          fetchCompareSummary(leftParams, rightParams, controller.signal).then((v) => {
+            patch.compareSummary = v;
+            stamps.compareSummary = compareStamp;
+          })
+        );
+      }
+
+      if (tasks.length > 0) {
+        Promise.all(tasks)
+          .then(() => setRightLayerData(patch))
+          .catch(() => {
+            // Non-fatal during rapid slider scrubbing
+          });
+      }
     }, 90);
 
     return () => {
@@ -315,6 +455,7 @@ export default function App() {
     rightScenario,
     rightSeason,
     rightQuantile,
+    visibleLayersKey,
     setRightLayerData,
   ]);
 
@@ -369,40 +510,30 @@ export default function App() {
     setInspectError,
   ]);
 
-  const handleSyncLive = useCallback(async () => {
+  // Read-only refresh of cached telemetry & visible layers (never triggers upstream OGD crawls)
+  const handleRefreshCachedData = useCallback(async () => {
     setSyncingLive(true);
     try {
-      const status = await syncAllLiveProviders();
-      setIngestionStatus(status);
       const stationData = await fetchStations();
       setStations(stationData);
-      useTimeStore.getState().snapToLive();
       const ts = useTimeStore.getState();
-      await refreshTemporalLayers({
-        year: ts.year,
-        scenario: ts.scenario,
-        season: ts.season,
-        quantile: ts.quantile,
-      });
+      await refreshTemporalLayers(
+        {
+          year: ts.year,
+          scenario: ts.scenario,
+          season: ts.season,
+          quantile: ts.quantile,
+        },
+        undefined,
+        true
+      );
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Live Austrian open-data sync failed");
+      setError(err instanceof Error ? err.message : "Failed to refresh Austrian telemetry snapshot");
     } finally {
       setSyncingLive(false);
     }
-  }, [refreshTemporalLayers, setIngestionStatus, setStations, setSyncingLive]);
-
-  const handleProviderSynced = useCallback(async () => {
-    const stationData = await fetchStations();
-    setStations(stationData);
-    const ts = useTimeStore.getState();
-    await refreshTemporalLayers({
-      year: ts.year,
-      scenario: ts.scenario,
-      season: ts.season,
-      quantile: ts.quantile,
-    });
-  }, [refreshTemporalLayers, setStations]);
+  }, [refreshTemporalLayers, setStations, setSyncingLive]);
 
   return (
     <div className="relative flex h-screen w-screen flex-col overflow-hidden bg-slate-950 text-slate-100">
@@ -555,7 +686,7 @@ export default function App() {
 
         {/* Left Collapsible Climate & Terrain Control Drawer */}
         <div className="pointer-events-none absolute left-3 top-20 z-10">
-          <MapControlsPanel onSyncLive={() => void handleSyncLive()} />
+          <MapControlsPanel onRefreshLive={() => void handleRefreshCachedData()} />
         </div>
 
         {/* Top-Right Inspector Drawer OR Floating Color Ramp Legends (zero overlap) */}
@@ -595,9 +726,8 @@ export default function App() {
       <SystemStatusModal
         open={statusModalOpen}
         onClose={() => setStatusModalOpen(false)}
-        onSyncAll={handleSyncLive}
-        onProviderSynced={handleProviderSynced}
-        syncingAll={syncingLive}
+        onRefreshCached={handleRefreshCachedData}
+        refreshing={syncingLive}
       />
       <AttributionModal open={modalOpen} onClose={() => setModalOpen(false)} sources={sources} />
     </div>

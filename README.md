@@ -47,6 +47,7 @@ An open-source, browser-based **3D Digital Climate Twin of Austria** modeling hi
 - [High-Level Specification & Data Catalog](docs/specs/high-level-spec.md)
 - [Detailed Sub-Task Specifications & 10-Step Roadmap (Phase 1)](docs/specs/subtask-specs.md)
 - [Phase 2 Roadmap Specification (Scientific Fidelity & Visual Comparison)](docs/specs/phase2-roadmap.md)
+- [Phase 3 Roadmap Specification (Citizen Launch — KlimaAtlas 3D Österreich)](docs/specs/phase3-roadmap.md)
 - [Production Deployment Blueprint (Hetzner + Caddy + R2)](deploy/DEPLOYMENT.md)
 
 ---
@@ -72,7 +73,7 @@ npm install
 npm run dev
 ```
 
-Open **http://localhost:5173** and click **Sync Live** (or click the **API v0.1.0** badge → **Sync All Providers**) to pull live Austrian weather and groundwater measurements.
+Open **http://localhost:5173**. To hydrate live Austrian weather and hydrography stations automatically in the background, set `AUTO_SYNC_ENABLED=true` in `.env` (or call `POST /api/v1/ingestion/sync-all` with `X-Admin-Token: <ADMIN_API_TOKEN>` from an admin script).
 
 ### Option 2: Full Stack with Docker Compose (TimescaleDB + MinIO + TiTiler)
 ```bash

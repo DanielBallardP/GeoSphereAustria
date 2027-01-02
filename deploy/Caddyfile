@@ -11,6 +11,11 @@
 		Referrer-Policy "strict-origin-when-cross-origin"
 	}
 
+	# Never expose manual ingestion crawl endpoints to the public internet
+	handle /api/v1/ingestion/sync* {
+		respond "Forbidden" 403
+	}
+
 	handle /api/* {
 		reverse_proxy api:8000
 	}

@@ -15,6 +15,7 @@ import type {
   SoilRetentionCollectionResponse,
   UrbanHeatCollectionResponse,
 } from "../types/layers";
+import { LIVE_YEAR } from "./timeStore";
 
 export const COMPARE_PRESETS: ComparePreset[] = [
   {
@@ -25,8 +26,8 @@ export const COMPARE_PRESETS: ComparePreset[] = [
   },
   {
     id: "live_vs_gwl3_2075",
-    label: "Live 2027 vs +3.0 °C (2075)",
-    left: { year: 2027, scenario: "gwl_3_0", season: "annual" },
+    label: `Live ${LIVE_YEAR} vs +3.0 °C (2075)`,
+    left: { year: LIVE_YEAR, scenario: "gwl_3_0", season: "annual" },
     right: { year: 2075, scenario: "gwl_3_0", season: "annual" },
   },
   {
@@ -71,7 +72,7 @@ interface CompareStoreState {
   setRightSeason: (season: SeasonId) => void;
   setRightQuantile: (quantile: EnsembleQuantile) => void;
 
-  setRightLayerData: (payload: {
+  setRightLayerData: (payload: Partial<{
     climateSurface: ClimateSurfaceResponse;
     groundwaterBodies: GroundwaterBodyFeatureCollection;
     riverGauges: RiverGaugeCollectionResponse;
@@ -83,7 +84,7 @@ interface CompareStoreState {
     urbanHeat: UrbanHeatCollectionResponse;
     regionalSummary: BundeslandSummaryCollection;
     compareSummary: CompareSummaryResponse;
-  }) => void;
+  }>) => void;
 }
 
 export const useCompareStore = create<CompareStoreState>((set) => ({
@@ -116,17 +117,30 @@ export const useCompareStore = create<CompareStoreState>((set) => ({
   setRightQuantile: (rightQuantile) => set({ rightQuantile }),
 
   setRightLayerData: (payload) =>
-    set({
-      rightClimateSurface: payload.climateSurface,
-      rightGroundwaterBodies: payload.groundwaterBodies,
-      rightRiverGauges: payload.riverGauges,
-      rightGlaciers: payload.glaciers,
-      rightSoilRetention: payload.soilRetention,
-      rightHoraFloodZones: payload.horaFloodZones,
-      rightAlpineHazards: payload.alpineHazards,
-      rightForestVitality: payload.forestVitality,
-      rightUrbanHeat: payload.urbanHeat,
-      rightRegionalSummary: payload.regionalSummary,
-      compareSummary: payload.compareSummary,
-    }),
+    set((state) => ({
+      rightClimateSurface:
+        payload.climateSurface !== undefined ? payload.climateSurface : state.rightClimateSurface,
+      rightGroundwaterBodies:
+        payload.groundwaterBodies !== undefined
+          ? payload.groundwaterBodies
+          : state.rightGroundwaterBodies,
+      rightRiverGauges:
+        payload.riverGauges !== undefined ? payload.riverGauges : state.rightRiverGauges,
+      rightGlaciers: payload.glaciers !== undefined ? payload.glaciers : state.rightGlaciers,
+      rightSoilRetention:
+        payload.soilRetention !== undefined ? payload.soilRetention : state.rightSoilRetention,
+      rightHoraFloodZones:
+        payload.horaFloodZones !== undefined ? payload.horaFloodZones : state.rightHoraFloodZones,
+      rightAlpineHazards:
+        payload.alpineHazards !== undefined ? payload.alpineHazards : state.rightAlpineHazards,
+      rightForestVitality:
+        payload.forestVitality !== undefined ? payload.forestVitality : state.rightForestVitality,
+      rightUrbanHeat: payload.urbanHeat !== undefined ? payload.urbanHeat : state.rightUrbanHeat,
+      rightRegionalSummary:
+        payload.regionalSummary !== undefined
+          ? payload.regionalSummary
+          : state.rightRegionalSummary,
+      compareSummary:
+        payload.compareSummary !== undefined ? payload.compareSummary : state.compareSummary,
+    })),
 }));

@@ -2,11 +2,15 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from app.config import Settings, get_settings
 from app.db.repository import InMemoryTelemetryRepository
 from app.ingestion.base import ConnectorRegistry
 from app.main import create_app
+from app.middleware.rate_limit import SlidingWindowRateLimitMiddleware
+from app.modeling.scenarios import get_live_year
 from app.models.sources import ProvenanceTier
 from app.models.telemetry import ObservationRecord, StationRecord
 from app.services.scheduler import IngestionScheduler
@@ -125,3 +129,64 @@ def test_system_status_and_http_cache_headers() -> None:
     assert live_res.status_code == 200
     assert "no-cache" in live_res.headers.get("cache-control", "")
     assert "s-maxage=60" in live_res.headers.get("cache-control", "")
+
+
+def test_ingestion_sync_endpoints_fail_closed_and_accept_bearer_token() -> None:
+    # Fail closed (403) when ADMIN_API_TOKEN is not configured
+    app = create_app()
+    app.dependency_overrides[get_settings] = lambda: Settings(
+        environment="production",
+        admin_api_token=None,
+    )
+    client = TestClient(app)
+    assert client.post("/api/v1/ingestion/sync-all").status_code == 403
+    assert client.post("/api/v1/ingestion/sync/geosphere_tawes").status_code == 403
+
+    # Reject wrong token (401) when ADMIN_API_TOKEN is configured
+    app.dependency_overrides[get_settings] = lambda: Settings(
+        environment="production",
+        admin_api_token="super-secret-token",
+    )
+    assert (
+        client.post(
+            "/api/v1/ingestion/sync-all",
+            headers={"Authorization": "Bearer wrong-token"},
+        ).status_code
+        == 401
+    )
+
+
+def test_sliding_window_rate_limiter_enforces_429() -> None:
+    mini = FastAPI()
+    mini.add_middleware(
+        SlidingWindowRateLimitMiddleware,
+        enabled=True,
+        max_requests=2,
+        window_seconds=60,
+    )
+
+    @mini.get("/api/v1/ping")
+    def _ping() -> dict[str, str]:
+        return {"ok": "yes"}
+
+    client = TestClient(mini)
+    r1 = client.get("/api/v1/ping")
+    r2 = client.get("/api/v1/ping")
+    r3 = client.get("/api/v1/ping")
+    assert r1.status_code == 200
+    assert r1.headers.get("x-ratelimit-remaining") == "1"
+    assert r2.status_code == 200
+    assert r2.headers.get("x-ratelimit-remaining") == "0"
+    assert r3.status_code == 429
+    assert int(r3.headers.get("retry-after", "0")) >= 1
+
+
+def test_dynamic_live_year_respects_override(monkeypatch) -> None:
+    get_settings.cache_clear()
+    try:
+        monkeypatch.setenv("LIVE_YEAR_OVERRIDE", "2028")
+        get_settings.cache_clear()
+        assert get_live_year() == 2028
+    finally:
+        monkeypatch.delenv("LIVE_YEAR_OVERRIDE", raising=False)
+        get_settings.cache_clear()

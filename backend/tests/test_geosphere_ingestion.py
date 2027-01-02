@@ -3,6 +3,7 @@ from datetime import UTC, datetime
 import httpx
 from fastapi.testclient import TestClient
 
+from app.config import Settings, get_settings
 from app.db.repository import InMemoryTelemetryRepository
 from app.ingestion.base import ConnectorRegistry, run_station_sync
 from app.ingestion.geosphere.tawes import TawesConnector
@@ -140,16 +141,25 @@ def test_telemetry_api_endpoints_sync_stations_series_and_grids() -> None:
     app = create_app()
     app.dependency_overrides[get_telemetry_repository] = lambda: repo
     app.dependency_overrides[get_connector_registry] = lambda: registry
+    app.dependency_overrides[get_settings] = lambda: Settings(
+        environment="test",
+        admin_api_token="test-admin-secret",
+    )
     client = TestClient(app)
 
-    # Trigger on-demand sync
-    sync_resp = client.post("/api/v1/ingestion/sync/geosphere_tawes")
+    # Unauthenticated sync must fail with 401
+    unauth = client.post("/api/v1/ingestion/sync/geosphere_tawes")
+    assert unauth.status_code == 401
+
+    # Trigger authorized on-demand sync via X-Admin-Token
+    admin_headers = {"X-Admin-Token": "test-admin-secret"}
+    sync_resp = client.post("/api/v1/ingestion/sync/geosphere_tawes", headers=admin_headers)
     assert sync_resp.status_code == 200
     assert sync_resp.json()["status"] == "ok"
     assert sync_resp.json()["stations_upserted"] == 3
 
     # Unknown provider -> 404
-    bad_sync = client.post("/api/v1/ingestion/sync/unknown_provider")
+    bad_sync = client.post("/api/v1/ingestion/sync/unknown_provider", headers=admin_headers)
     assert bad_sync.status_code == 404
 
     # GeoJSON stations with bbox covering Upper Austria only
