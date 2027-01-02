@@ -19,10 +19,10 @@ export function TelemetryBar({ onOpenAttribution, onOpenLegal }: TelemetryBarPro
     mapConfig.terrain_providers.find((t) => t.is_default) ?? mapConfig.terrain_providers[0];
 
   return (
-    <footer className="pointer-events-auto flex flex-wrap items-center justify-between gap-3 border-t border-slate-800/90 bg-slate-950/85 px-4 py-2 text-[11px] text-slate-300 backdrop-blur-md">
+    <footer className="pointer-events-auto flex w-full max-w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 overflow-hidden border-t border-slate-800/90 bg-slate-950/85 px-3 py-1.5 text-[11px] text-slate-300 backdrop-blur-md">
       <div
         data-testid="cursor-telemetry"
-        className="flex flex-wrap items-center gap-4 font-mono text-[11px]"
+        className="hidden flex-wrap items-center gap-4 font-mono text-[11px] md:flex"
       >
         <span>
           <span className="text-slate-500">WGS84 </span>
@@ -34,14 +34,14 @@ export function TelemetryBar({ onOpenAttribution, onOpenLegal }: TelemetryBarPro
           <span className="text-slate-500">ELEV </span>
           {telemetry.elevationM !== null ? `${telemetry.elevationM} m ü. A.` : "—"}
         </span>
-        <span className="hidden text-slate-400 sm:inline">
+        <span className="hidden text-slate-400 xl:inline">
           Z {telemetry.zoom.toFixed(1)} · Pitch {Math.round(telemetry.pitch)}° · Brg{" "}
           {Math.round(telemetry.bearing)}°
         </span>
       </div>
 
-      <div className="flex items-center gap-3 text-[11px] text-slate-400">
-        <span className="truncate">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[10px] text-slate-400 sm:text-[11px]">
+        <span className="hidden truncate lg:inline">
           {activeBasemap?.attribution ?? "Grundkarte: basemap.at (CC BY 4.0)"} · {t.elevationLabel}:{" "}
           {activeTerrain?.name ?? "AWS Terrarium DEM"}
         </span>

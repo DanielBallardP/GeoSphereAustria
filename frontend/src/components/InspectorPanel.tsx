@@ -102,7 +102,7 @@ export function InspectorPanel() {
     <aside
       aria-label="Regional Climate Drill-Down Inspector"
       data-testid="inspector-panel"
-      className="pointer-events-auto flex max-h-[calc(100vh-16.5rem)] w-[23rem] flex-col overflow-hidden rounded-2xl border border-slate-700/85 bg-slate-900/94 shadow-2xl backdrop-blur-md"
+      className="pointer-events-auto flex max-h-[52vh] w-[calc(100vw-1.5rem)] flex-col overflow-hidden rounded-2xl border border-slate-700/85 bg-slate-900/94 shadow-2xl backdrop-blur-md sm:max-h-[calc(100vh-16.5rem)] sm:w-[23rem]"
     >
       {/* Header */}
       <div className="flex items-start justify-between gap-2 border-b border-slate-800 px-4 py-3">

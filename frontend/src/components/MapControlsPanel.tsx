@@ -29,10 +29,11 @@ const GLACIER_EPOCH_OPTIONS = [1969, 1998, 2006, 2015, 2023];
 
 interface MapControlsPanelProps {
   onRefreshLive: () => void;
+  isMobile?: boolean;
 }
 
-export function MapControlsPanel({ onRefreshLive }: MapControlsPanelProps) {
-  const [collapsed, setCollapsed] = useState(false);
+export function MapControlsPanel({ onRefreshLive, isMobile = false }: MapControlsPanelProps) {
+  const [collapsed, setCollapsed] = useState<boolean>(() => isMobile);
   const [hoveredLayer, setHoveredLayer] = useState<{ id: ClimateLayerId; top: number } | null>(
     null
   );
@@ -104,7 +105,11 @@ export function MapControlsPanel({ onRefreshLive }: MapControlsPanelProps) {
     <>
       <aside
         aria-label="3D Terrain and Climate Layer Controls"
-        className="pointer-events-auto flex max-h-[calc(100vh-8.5rem)] w-80 flex-col overflow-hidden rounded-2xl border border-slate-700/80 bg-slate-900/90 shadow-2xl backdrop-blur-md"
+        className={`pointer-events-auto flex flex-col overflow-hidden rounded-2xl border border-slate-700/80 bg-slate-900/94 shadow-2xl backdrop-blur-md ${
+          isMobile
+            ? "fixed inset-x-2.5 bottom-12 z-40 max-h-[58vh]"
+            : "max-h-[calc(100vh-8.5rem)] w-80"
+        }`}
       >
         <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3">
           <div className="flex items-center gap-2">
@@ -421,8 +426,8 @@ export function MapControlsPanel({ onRefreshLive }: MapControlsPanelProps) {
         </div>
       </aside>
 
-      {/* Citizen-Friendly Floating Layer Info Card (rendered outside overflow container) */}
-      {hoveredInfo && hoveredMeta && (
+      {/* Citizen-Friendly Floating Layer Info Card (desktop only — avoids narrow phone overflow) */}
+      {!isMobile && hoveredInfo && hoveredMeta && (
         <div
           role="tooltip"
           data-testid="layer-info-popover"

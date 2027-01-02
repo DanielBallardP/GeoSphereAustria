@@ -22,6 +22,7 @@ import {
 import { AdaptationLabModal } from "./components/AdaptationLabModal";
 import { AttributionModal } from "./components/AttributionModal";
 import { AustriaMap3D } from "./components/AustriaMap3D";
+import { CitizenModePanel } from "./components/CitizenModePanel";
 import { ClimateLegend } from "./components/ClimateLegend";
 import { CompareControlOverlay } from "./components/CompareControlOverlay";
 import { InspectorPanel } from "./components/InspectorPanel";
@@ -33,6 +34,7 @@ import { PlaceSearchBar } from "./components/PlaceSearchBar";
 import { SystemStatusModal } from "./components/SystemStatusModal";
 import { TelemetryBar } from "./components/TelemetryBar";
 import { TimeSliderBar } from "./components/TimeSliderBar";
+import { useIsMobile } from "./hooks/useViewport";
 import { UI_STRINGS } from "./i18n/translations";
 import { useCompareStore } from "./store/compareStore";
 import { useInspectStore } from "./store/inspectStore";
@@ -107,9 +109,22 @@ export default function App() {
 
   const language = usePreferencesStore((s) => s.language);
   const theme = usePreferencesStore((s) => s.theme);
+  const uiMode = usePreferencesStore((s) => s.uiMode);
   const setLanguage = usePreferencesStore((s) => s.setLanguage);
   const toggleTheme = usePreferencesStore((s) => s.toggleTheme);
+  const setUiMode = usePreferencesStore((s) => s.setUiMode);
+  const isMobile = useIsMobile(768);
+  const isCitizenMode = uiMode === "citizen";
   const t = UI_STRINGS[language];
+
+  // WebGL2 single-canvas guard: disable dual-context split compare on mobile phones (<768px)
+  const effectiveCompareEnabled = compareEnabled && !isMobile && !isCitizenMode;
+
+  useEffect(() => {
+    if (isMobile && compareEnabled) {
+      useCompareStore.getState().setEnabled(false);
+    }
+  }, [isMobile, compareEnabled]);
 
   // Restore shareable permalink query params once on mount
   useEffect(() => {
@@ -123,6 +138,7 @@ export default function App() {
     if (parsed.basemapId) useMapStore.getState().setBasemapId(parsed.basemapId);
     if (parsed.inspectTarget) useInspectStore.getState().setTarget(parsed.inspectTarget);
     if (parsed.compareEnabled) {
+      usePreferencesStore.getState().setUiMode("expert");
       useCompareStore.setState({
         enabled: true,
         ...(parsed.rightYear !== undefined ? { rightYear: parsed.rightYear } : {}),
@@ -543,8 +559,8 @@ export default function App() {
       <div className="relative flex-1 overflow-hidden">
         <AustriaMap3D side="left" />
 
-        {/* Optional Synchronized Right-Pane 3D Comparison Canvas (clipped by curtain) */}
-        {compareEnabled && (
+        {/* Optional Synchronized Right-Pane 3D Comparison Canvas (desktop expert mode only — WebGL2 mobile guard) */}
+        {effectiveCompareEnabled && (
           <div
             className="absolute inset-0 z-[1]"
             style={{ clipPath: `inset(0 0 0 ${splitPercent}%)` }}
@@ -553,11 +569,11 @@ export default function App() {
           </div>
         )}
 
-        <CompareControlOverlay />
+        {effectiveCompareEnabled && <CompareControlOverlay />}
 
         {/* Top Floating Scientific HUD Bar */}
-        <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-wrap items-center justify-between gap-2 p-3">
-          <div className="pointer-events-auto flex items-center gap-2.5 rounded-2xl border border-slate-700/80 bg-slate-900/90 px-3 py-2 shadow-xl backdrop-blur-md">
+        <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-wrap items-center justify-between gap-2 p-2.5 lg:flex-nowrap">
+          <div className="pointer-events-auto flex shrink-0 items-center gap-2 rounded-2xl border border-slate-700/80 bg-slate-900/90 px-2.5 py-1.5 shadow-xl backdrop-blur-md">
             <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-sky-400 to-emerald-400 text-xs font-bold text-slate-950">
               AT
             </div>
@@ -568,8 +584,40 @@ export default function App() {
               <p className="text-[11px] text-slate-400">{t.appSubtitle}</p>
             </div>
 
-            {/* Easy-to-find DE / EN Language Switcher & Light / Dark Theme Switch */}
+            {/* Easy-to-find Citizen/Expert Switch, DE/EN Language & Light/Dark Theme */}
             <div className="ml-1 flex items-center gap-1.5 border-l border-slate-700/80 pl-2.5">
+              <div
+                data-testid="ui-mode-switcher"
+                role="group"
+                aria-label="Citizen or Expert Mode"
+                className="flex overflow-hidden rounded-lg border border-slate-700 bg-slate-950/80 p-0.5 text-[10px] font-semibold"
+              >
+                <button
+                  type="button"
+                  onClick={() => setUiMode("citizen")}
+                  aria-pressed={isCitizenMode}
+                  className={`rounded px-2 py-0.5 transition ${
+                    isCitizenMode
+                      ? "bg-emerald-400 text-slate-950"
+                      : "text-slate-400 hover:text-white"
+                  }`}
+                >
+                  {language === "de" ? "Bürger" : "Citizen"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setUiMode("expert")}
+                  aria-pressed={!isCitizenMode}
+                  className={`rounded px-2 py-0.5 transition ${
+                    !isCitizenMode
+                      ? "bg-sky-400 text-slate-950"
+                      : "text-slate-400 hover:text-white"
+                  }`}
+                >
+                  {language === "de" ? "Experte" : "Expert"}
+                </button>
+              </div>
+
               <div
                 data-testid="language-switcher"
                 role="group"
@@ -615,11 +663,11 @@ export default function App() {
             </div>
           </div>
 
-          <div className="pointer-events-auto flex flex-1 justify-center px-2">
+          <div className="pointer-events-auto flex min-w-0 flex-1 justify-center px-1">
             <PlaceSearchBar />
           </div>
 
-          <div className="pointer-events-auto flex items-center gap-2 rounded-2xl border border-slate-700/80 bg-slate-900/90 px-3 py-1.5 shadow-xl backdrop-blur-md">
+          <div className="pointer-events-auto flex shrink-0 items-center gap-1.5 rounded-2xl border border-slate-700/80 bg-slate-900/90 px-2.5 py-1.5 shadow-xl backdrop-blur-md">
             <button
               type="button"
               data-testid="health-badge"
@@ -649,32 +697,36 @@ export default function App() {
                   : t.standaloneMap}
             </button>
 
-            <button
-              type="button"
-              data-testid="compare-toggle"
-              onClick={toggleCompare}
-              aria-pressed={compareEnabled}
-              title={t.compare}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition ${
-                compareEnabled
-                  ? "border-amber-400/60 bg-amber-500/20 text-amber-200 shadow-sm"
-                  : "border-slate-700 bg-slate-800/90 text-slate-200 hover:border-slate-500 hover:text-white"
-              }`}
-            >
-              <Columns2 className="h-3.5 w-3.5" />
-              {t.compare}
-            </button>
+            {!isCitizenMode && !isMobile && (
+              <button
+                type="button"
+                data-testid="compare-toggle"
+                onClick={toggleCompare}
+                aria-pressed={effectiveCompareEnabled}
+                title={t.compare}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition ${
+                  effectiveCompareEnabled
+                    ? "border-amber-400/60 bg-amber-500/20 text-amber-200 shadow-sm"
+                    : "border-slate-700 bg-slate-800/90 text-slate-200 hover:border-slate-500 hover:text-white"
+                }`}
+              >
+                <Columns2 className="h-3.5 w-3.5" />
+                {t.compare}
+              </button>
+            )}
 
-            <button
-              type="button"
-              data-testid="sector-lab-toggle"
-              onClick={() => setAdaptationLabOpen(true)}
-              title={t.sectorLabTitle}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-violet-500/40 bg-violet-500/15 px-2.5 py-1 text-[11px] font-medium text-violet-200 transition hover:bg-violet-500/25"
-            >
-              <FlaskConical className="h-3.5 w-3.5" />
-              {t.sectorLab}
-            </button>
+            {!isCitizenMode && (
+              <button
+                type="button"
+                data-testid="sector-lab-toggle"
+                onClick={() => setAdaptationLabOpen(true)}
+                title={t.sectorLabTitle}
+                className="hidden items-center gap-1.5 rounded-lg border border-violet-500/40 bg-violet-500/15 px-2.5 py-1 text-[11px] font-medium text-violet-200 transition hover:bg-violet-500/25 sm:inline-flex"
+              >
+                <FlaskConical className="h-3.5 w-3.5" />
+                {t.sectorLab}
+              </button>
+            )}
 
             <button
               type="button"
@@ -686,13 +738,24 @@ export default function App() {
           </div>
         </header>
 
-        {/* Left Collapsible Climate & Terrain Control Drawer */}
+        {/* Left Panel: Guided Citizen Entry Mode OR Full 13-Layer Expert GIS Drawer */}
         <div className="pointer-events-none absolute left-3 top-20 z-30">
-          <MapControlsPanel onRefreshLive={() => void handleRefreshCachedData()} />
+          {isCitizenMode ? (
+            <CitizenModePanel isMobile={isMobile} />
+          ) : (
+            <MapControlsPanel
+              isMobile={isMobile}
+              onRefreshLive={() => void handleRefreshCachedData()}
+            />
+          )}
         </div>
 
         {/* Top-Right Inspector Drawer OR Floating Color Ramp Legends (zero overlap) */}
-        <div className="pointer-events-none absolute right-3 top-20 z-10 flex flex-col items-end gap-2">
+        <div
+          className={`pointer-events-none absolute right-3 z-10 flex flex-col items-end gap-2 ${
+            isMobile ? "bottom-14 left-3 right-3 items-stretch" : "top-20"
+          }`}
+        >
           {error && (
             <div
               role="status"
@@ -701,22 +764,28 @@ export default function App() {
               Backend API notice ({error}). Start FastAPI to stream live Austrian climate layers.
             </div>
           )}
-          {inspectTarget ? (
+          {!isCitizenMode && inspectTarget ? (
             <InspectorPanel />
-          ) : (
+          ) : !isMobile ? (
             <>
               <ClimateLegend />
               <div className="rounded-full border border-slate-700/70 bg-slate-900/80 px-3 py-1 text-[10px] text-slate-400 backdrop-blur">
                 {t.clickToInspectHint}
               </div>
             </>
-          )}
+          ) : null}
         </div>
 
-        {/* Bottom Unified Time Slider & Scenario Picker (clears left drawer & right nav controls) */}
-        <div className="pointer-events-none absolute bottom-3 left-3 right-14 z-20 flex justify-center lg:left-[21.5rem]">
-          <TimeSliderBar onOpenMethodology={() => setMethodologyOpen(true)} />
-        </div>
+        {/* Bottom Unified Time Slider & Scenario Picker (Expert Mode only; Citizen Mode uses 4 simple horizon buttons) */}
+        {!isCitizenMode && (
+          <div
+            className={`pointer-events-none absolute bottom-3 left-2 right-12 z-20 flex justify-center lg:left-[21.5rem] ${
+              inspectTarget ? "xl:right-[24.5rem]" : "lg:right-14"
+            }`}
+          >
+            <TimeSliderBar onOpenMethodology={() => setMethodologyOpen(true)} />
+          </div>
+        )}
       </div>
 
       {/* Bottom Live Telemetry, Attribution & Austrian Legal Bar */}

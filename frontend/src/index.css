@@ -26,9 +26,10 @@
 [data-theme="light"] .bg-slate-950\/85,
 [data-theme="light"] .bg-slate-950\/80,
 [data-theme="light"] .bg-slate-950\/70,
+[data-theme="light"] .bg-slate-950\/65,
 [data-theme="light"] .bg-slate-950\/60,
 [data-theme="light"] .bg-slate-950\/50 {
-  background-color: rgba(241, 245, 249, 0.9) !important;
+  background-color: rgba(241, 245, 249, 0.92) !important;
   color: #0f172a !important;
 }
 
@@ -40,7 +41,8 @@
 
 [data-theme="light"] .bg-slate-800,
 [data-theme="light"] .bg-slate-800\/90,
-[data-theme="light"] .bg-slate-800\/80 {
+[data-theme="light"] .bg-slate-800\/80,
+[data-theme="light"] .bg-slate-800\/75 {
   background-color: #e2e8f0 !important;
   color: #1e293b !important;
 }
@@ -148,6 +150,7 @@
 
 /* Keep solid dark-text-on-bright-pill buttons legible in light mode */
 [data-theme="light"] .bg-sky-400.text-slate-950,
+[data-theme="light"] .bg-emerald-400.text-slate-950,
 [data-theme="light"] .bg-amber-400.text-slate-950,
 [data-theme="light"] .bg-gradient-to-br.text-slate-950 {
   color: #0f172a !important;

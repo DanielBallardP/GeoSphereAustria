@@ -242,6 +242,7 @@ interface LayerStoreState {
   hoverTooltip: MapHoverTooltipData | null;
 
   toggleLayer: (id: ClimateLayerId) => void;
+  setVisibleLayers: (visibleIds: ClimateLayerId[]) => void;
   setLayerOpacity: (id: ClimateLayerId, opacity: number) => void;
   setGlacierEpoch: (epoch: number) => void;
   setClimateSurface: (data: ClimateSurfaceResponse | null) => void;
@@ -285,6 +286,15 @@ export const useLayerStore = create<LayerStoreState>((set) => ({
         [id]: { ...state.layers[id], visible: !state.layers[id].visible },
       },
     })),
+  setVisibleLayers: (visibleIds) =>
+    set((state) => {
+      const targetSet = new Set(visibleIds);
+      const next = { ...state.layers };
+      for (const id of LAYER_ORDER) {
+        next[id] = { ...next[id], visible: targetSet.has(id) };
+      }
+      return { layers: next };
+    }),
   setLayerOpacity: (id, opacity) =>
     set((state) => ({
       layers: {
