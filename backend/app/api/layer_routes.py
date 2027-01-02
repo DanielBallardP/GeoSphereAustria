@@ -12,6 +12,10 @@ from app.models.hazards import (
     HoraFloodCollectionResponse,
     SoilRetentionCollectionResponse,
 )
+from app.models.impacts import (
+    ForestVitalityCollectionResponse,
+    UrbanHeatCollectionResponse,
+)
 from app.models.inspect import InspectRequest, InspectResponse
 from app.models.layers import ClimateSurfaceResponse, GlacierCollectionResponse
 from app.models.scenarios import (
@@ -28,6 +32,7 @@ from app.services.environmental_layers import (
     build_soil_retention_layer,
 )
 from app.services.glaciers import get_glaciers_for_epoch
+from app.services.impacts import build_forest_vitality_layer, build_urban_heat_layer
 from app.services.inspector import inspect_austria_location
 from app.services.raster_renderer import (
     RasterLayerConfigResponse,
@@ -117,6 +122,30 @@ def read_alpine_hazards(
     quantile: Annotated[EnsembleQuantile, Query()] = EnsembleQuantile.P50,
 ) -> AlpineHazardCollectionResponse:
     return build_alpine_hazards_layer(
+        year=year, scenario=scenario, season=season, quantile=quantile
+    )
+
+
+@layer_router.get("/layers/forest-vitality", response_model=ForestVitalityCollectionResponse)
+def read_forest_vitality(
+    year: Annotated[int | None, Query(ge=1961, le=2100)] = None,
+    scenario: Annotated[ClimateScenarioId, Query()] = ClimateScenarioId.GWL_3_0,
+    season: Annotated[SeasonId, Query()] = SeasonId.ANNUAL,
+    quantile: Annotated[EnsembleQuantile, Query()] = EnsembleQuantile.P50,
+) -> ForestVitalityCollectionResponse:
+    return build_forest_vitality_layer(
+        year=year, scenario=scenario, season=season, quantile=quantile
+    )
+
+
+@layer_router.get("/layers/urban-heat", response_model=UrbanHeatCollectionResponse)
+def read_urban_heat(
+    year: Annotated[int | None, Query(ge=1961, le=2100)] = None,
+    scenario: Annotated[ClimateScenarioId, Query()] = ClimateScenarioId.GWL_3_0,
+    season: Annotated[SeasonId, Query()] = SeasonId.ANNUAL,
+    quantile: Annotated[EnsembleQuantile, Query()] = EnsembleQuantile.P50,
+) -> UrbanHeatCollectionResponse:
+    return build_urban_heat_layer(
         year=year, scenario=scenario, season=season, quantile=quantile
     )
 

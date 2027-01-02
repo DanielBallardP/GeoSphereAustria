@@ -4,6 +4,7 @@ import {
   fetchAlpineHazards,
   fetchClimateSurface,
   fetchCompareSummary,
+  fetchForestVitality,
   fetchGlaciers,
   fetchGroundwaterBodies,
   fetchHealth,
@@ -15,6 +16,7 @@ import {
   fetchSoilRetention,
   fetchSources,
   fetchStations,
+  fetchUrbanHeat,
   inspectLocation,
   syncAllLiveProviders,
 } from "./api/client";
@@ -57,6 +59,8 @@ export default function App() {
   const setSoilRetention = useLayerStore((s) => s.setSoilRetention);
   const setHoraFloodZones = useLayerStore((s) => s.setHoraFloodZones);
   const setAlpineHazards = useLayerStore((s) => s.setAlpineHazards);
+  const setForestVitality = useLayerStore((s) => s.setForestVitality);
+  const setUrbanHeat = useLayerStore((s) => s.setUrbanHeat);
   const setRegionalSummary = useLayerStore((s) => s.setRegionalSummary);
   const setStations = useLayerStore((s) => s.setStations);
   const setIngestionStatus = useLayerStore((s) => s.setIngestionStatus);
@@ -116,6 +120,8 @@ export default function App() {
         soilData,
         floodData,
         hazardData,
+        forestData,
+        urbanHeatData,
         regionalData,
       ] = await Promise.all([
         fetchClimateSurface(params, signal),
@@ -128,6 +134,8 @@ export default function App() {
         fetchSoilRetention(params, signal),
         fetchHoraFloodZones(params, signal),
         fetchAlpineHazards(params, signal),
+        fetchForestVitality(params, signal),
+        fetchUrbanHeat(params, signal),
         fetchRegionalSummary(params, signal),
       ]);
       setClimateSurface(surface);
@@ -137,6 +145,8 @@ export default function App() {
       setSoilRetention(soilData);
       setHoraFloodZones(floodData);
       setAlpineHazards(hazardData);
+      setForestVitality(forestData);
+      setUrbanHeat(urbanHeatData);
       setRegionalSummary(regionalData);
     },
     [
@@ -147,6 +157,8 @@ export default function App() {
       setSoilRetention,
       setHoraFloodZones,
       setAlpineHazards,
+      setForestVitality,
+      setUrbanHeat,
       setRegionalSummary,
     ]
   );
@@ -239,6 +251,8 @@ export default function App() {
         fetchSoilRetention(rightParams, controller.signal),
         fetchHoraFloodZones(rightParams, controller.signal),
         fetchAlpineHazards(rightParams, controller.signal),
+        fetchForestVitality(rightParams, controller.signal),
+        fetchUrbanHeat(rightParams, controller.signal),
         fetchRegionalSummary(rightParams, controller.signal),
         fetchCompareSummary(leftParams, rightParams, controller.signal),
       ])
@@ -251,6 +265,8 @@ export default function App() {
             soilRetention,
             horaFloodZones,
             alpineHazards,
+            forestVitality,
+            urbanHeat,
             regionalSummary,
             compareSummary,
           ]) => {
@@ -262,6 +278,8 @@ export default function App() {
               soilRetention,
               horaFloodZones,
               alpineHazards,
+              forestVitality,
+              urbanHeat,
               regionalSummary,
               compareSummary,
             });

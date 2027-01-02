@@ -5,6 +5,7 @@ import type {
   ClimateLayerId,
   ClimateLayerState,
   ClimateSurfaceResponse,
+  ForestVitalityCollectionResponse,
   GlacierCollectionResponse,
   GroundwaterBodyFeatureCollection,
   HoraFloodCollectionResponse,
@@ -13,6 +14,7 @@ import type {
   RiverGaugeCollectionResponse,
   SoilRetentionCollectionResponse,
   StationFeatureCollection,
+  UrbanHeatCollectionResponse,
 } from "../types/layers";
 
 export const INITIAL_CLIMATE_LAYERS: Record<ClimateLayerId, ClimateLayerState> = {
@@ -148,6 +150,34 @@ export const INITIAL_CLIMATE_LAYERS: Record<ClimateLayerId, ClimateLayerState> =
     description:
       "Seasonal European EAWS winter avalanche danger (1–5) & summer Alpine permafrost rockfall stress.",
   },
+  forest_vitality: {
+    id: "forest_vitality",
+    title: "Forest & Bark-Beetle Risk (BFW)",
+    shortTitle: "Forest Vitality",
+    unit: "Gen/yr",
+    provenanceLabel: "Derived",
+    visible: false,
+    opacity: 0.72,
+    legendGradient:
+      "linear-gradient(90deg, #16a34a 0%, #a3e635 34%, #f59e0b 68%, #b91c1c 100%)",
+    legendTicks: ["Low", "Moderate", "High (2+)", "Critical"],
+    description:
+      "BFW PHENIPS spruce bark-beetle (Ips typographus) annual generations & drought resin vitality.",
+  },
+  urban_heat: {
+    id: "urban_heat",
+    title: "Urban Heat & Tropical Nights",
+    shortTitle: "Urban Heat (UHI)",
+    unit: "Nights/yr",
+    provenanceLabel: "Derived",
+    visible: false,
+    opacity: 0.9,
+    legendGradient:
+      "linear-gradient(90deg, #facc15 0%, #f97316 35%, #ef4444 70%, #be123c 100%)",
+    legendTicks: ["<10", "10–21", "22–39", "40+ Nights"],
+    description:
+      "3D Urban Heat Island columns showing nocturnal UHI excess & Tropical Nights (Tmin ≥ 20 °C).",
+  },
   regional_summary: {
     id: "regional_summary",
     title: "Bundesländer Climate Scorecard",
@@ -175,6 +205,8 @@ export const LAYER_ORDER: ClimateLayerId[] = [
   "soil_retention",
   "hora_flood",
   "alpine_hazards",
+  "forest_vitality",
+  "urban_heat",
   "regional_summary",
 ];
 
@@ -188,6 +220,8 @@ interface LayerStoreState {
   soilRetention: SoilRetentionCollectionResponse | null;
   horaFloodZones: HoraFloodCollectionResponse | null;
   alpineHazards: AlpineHazardCollectionResponse | null;
+  forestVitality: ForestVitalityCollectionResponse | null;
+  urbanHeat: UrbanHeatCollectionResponse | null;
   regionalSummary: BundeslandSummaryCollection | null;
   stations: StationFeatureCollection | null;
   ingestionStatus: IngestionStatusResponse | null;
@@ -204,6 +238,8 @@ interface LayerStoreState {
   setSoilRetention: (data: SoilRetentionCollectionResponse | null) => void;
   setHoraFloodZones: (data: HoraFloodCollectionResponse | null) => void;
   setAlpineHazards: (data: AlpineHazardCollectionResponse | null) => void;
+  setForestVitality: (data: ForestVitalityCollectionResponse | null) => void;
+  setUrbanHeat: (data: UrbanHeatCollectionResponse | null) => void;
   setRegionalSummary: (data: BundeslandSummaryCollection | null) => void;
   setStations: (data: StationFeatureCollection | null) => void;
   setIngestionStatus: (data: IngestionStatusResponse | null) => void;
@@ -221,6 +257,8 @@ export const useLayerStore = create<LayerStoreState>((set) => ({
   soilRetention: null,
   horaFloodZones: null,
   alpineHazards: null,
+  forestVitality: null,
+  urbanHeat: null,
   regionalSummary: null,
   stations: null,
   ingestionStatus: null,
@@ -252,6 +290,8 @@ export const useLayerStore = create<LayerStoreState>((set) => ({
   setSoilRetention: (soilRetention) => set({ soilRetention }),
   setHoraFloodZones: (horaFloodZones) => set({ horaFloodZones }),
   setAlpineHazards: (alpineHazards) => set({ alpineHazards }),
+  setForestVitality: (forestVitality) => set({ forestVitality }),
+  setUrbanHeat: (urbanHeat) => set({ urbanHeat }),
   setRegionalSummary: (regionalSummary) => set({ regionalSummary }),
   setStations: (stations) => set({ stations }),
   setIngestionStatus: (ingestionStatus) => set({ ingestionStatus }),

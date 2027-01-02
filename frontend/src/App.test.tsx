@@ -259,6 +259,40 @@ describe("GeoSphereAustria Unified Timeline & Scenario Engine (Steps 6 & 7)", ()
           { status: 200 }
         );
       }
+      if (url.includes("/v1/layers/forest-vitality")) {
+        return new Response(
+          JSON.stringify({
+            type: "FeatureCollection",
+            year: 2027,
+            time_mode: "live",
+            scenario: "gwl_3_0",
+            season: "annual",
+            quantile: "p50",
+            two_gen_ceiling_m: 980,
+            critical_zones_count: 1,
+            total: 0,
+            features: [],
+          }),
+          { status: 200 }
+        );
+      }
+      if (url.includes("/v1/layers/urban-heat")) {
+        return new Response(
+          JSON.stringify({
+            type: "FeatureCollection",
+            year: 2027,
+            time_mode: "live",
+            scenario: "gwl_3_0",
+            season: "annual",
+            quantile: "p50",
+            max_tropical_nights_yr: 26,
+            extreme_cities_count: 0,
+            total: 0,
+            features: [],
+          }),
+          { status: 200 }
+        );
+      }
       if (url.includes("/v1/regions/summary")) {
         return new Response(
           JSON.stringify({
