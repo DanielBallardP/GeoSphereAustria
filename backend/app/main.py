@@ -31,8 +31,8 @@ def create_app() -> FastAPI:
         title=settings.app_name,
         version=settings.app_version,
         description=(
-            "Backend API for the GeoSphereAustria 3D Digital Climate Twin of Austria. "
-            "Exposes open data provenance, telemetry, and climate extrapolation services."
+            "Backend API for KlimaAtlas 3D Österreich (independent open-source 3D climate twin "
+            "built on Austrian CC BY 4.0 open data; not affiliated with GeoSphere Austria)."
         ),
         lifespan=_lifespan,
     )

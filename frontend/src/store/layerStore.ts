@@ -24,6 +24,7 @@ export const INITIAL_CLIMATE_LAYERS: Record<ClimateLayerId, ClimateLayerState> =
     shortTitle: "Temperature",
     unit: "°C",
     provenanceLabel: "Reanalysis",
+    dataTier: "simplified_model",
     visible: false,
     opacity: 0.7,
     legendGradient:
@@ -37,6 +38,7 @@ export const INITIAL_CLIMATE_LAYERS: Record<ClimateLayerId, ClimateLayerState> =
     shortTitle: "Precipitation",
     unit: "mm",
     provenanceLabel: "Reanalysis",
+    dataTier: "simplified_model",
     visible: false,
     opacity: 0.75,
     legendGradient: "linear-gradient(90deg, #38bdf8 0%, #0ea5e9 35%, #2563eb 70%, #7c3aed 100%)",
@@ -49,6 +51,7 @@ export const INITIAL_CLIMATE_LAYERS: Record<ClimateLayerId, ClimateLayerState> =
     shortTitle: "Groundwater",
     unit: "Percentile",
     provenanceLabel: "Observed",
+    dataTier: "live_observed",
     visible: true,
     opacity: 0.8,
     legendGradient:
@@ -63,6 +66,7 @@ export const INITIAL_CLIMATE_LAYERS: Record<ClimateLayerId, ClimateLayerState> =
     shortTitle: "River Gauges",
     unit: "m³/s",
     provenanceLabel: "Observed",
+    dataTier: "live_observed",
     visible: false,
     opacity: 0.9,
     legendGradient:
@@ -77,6 +81,7 @@ export const INITIAL_CLIMATE_LAYERS: Record<ClimateLayerId, ClimateLayerState> =
     shortTitle: "Aridity (SPEI)",
     unit: "SPEI",
     provenanceLabel: "Derived",
+    dataTier: "simplified_model",
     visible: false,
     opacity: 0.7,
     legendGradient:
@@ -90,6 +95,7 @@ export const INITIAL_CLIMATE_LAYERS: Record<ClimateLayerId, ClimateLayerState> =
     shortTitle: "Snow & Snowline",
     unit: "cm",
     provenanceLabel: "Reanalysis",
+    dataTier: "simplified_model",
     visible: false,
     opacity: 0.8,
     legendGradient: "linear-gradient(90deg, rgba(125,211,252,0.4) 0%, #7dd3fc 40%, #f8fafc 100%)",
@@ -102,6 +108,7 @@ export const INITIAL_CLIMATE_LAYERS: Record<ClimateLayerId, ClimateLayerState> =
     shortTitle: "Glaciers",
     unit: "km²",
     provenanceLabel: "Observed",
+    dataTier: "simplified_model",
     visible: true,
     opacity: 0.85,
     legendGradient: "linear-gradient(90deg, #38bdf8 0%, #bae6fd 100%)",
@@ -114,6 +121,7 @@ export const INITIAL_CLIMATE_LAYERS: Record<ClimateLayerId, ClimateLayerState> =
     shortTitle: "Soil Retention",
     unit: "nFK mm",
     provenanceLabel: "Derived",
+    dataTier: "simplified_model",
     visible: false,
     opacity: 0.72,
     legendGradient:
@@ -128,6 +136,7 @@ export const INITIAL_CLIMATE_LAYERS: Record<ClimateLayerId, ClimateLayerState> =
     shortTitle: "HORA Floods",
     unit: "HQ yr",
     provenanceLabel: "Derived",
+    dataTier: "simplified_model",
     visible: false,
     opacity: 0.78,
     legendGradient:
@@ -142,6 +151,7 @@ export const INITIAL_CLIMATE_LAYERS: Record<ClimateLayerId, ClimateLayerState> =
     shortTitle: "Alpine Hazards",
     unit: "EAWS 1–5",
     provenanceLabel: "Derived",
+    dataTier: "simplified_model",
     visible: false,
     opacity: 0.75,
     legendGradient:
@@ -156,6 +166,7 @@ export const INITIAL_CLIMATE_LAYERS: Record<ClimateLayerId, ClimateLayerState> =
     shortTitle: "Forest Vitality",
     unit: "Gen/yr",
     provenanceLabel: "Derived",
+    dataTier: "simplified_model",
     visible: false,
     opacity: 0.72,
     legendGradient:
@@ -170,6 +181,7 @@ export const INITIAL_CLIMATE_LAYERS: Record<ClimateLayerId, ClimateLayerState> =
     shortTitle: "Urban Heat (UHI)",
     unit: "Nights/yr",
     provenanceLabel: "Derived",
+    dataTier: "simplified_model",
     visible: false,
     opacity: 0.9,
     legendGradient:
@@ -184,6 +196,7 @@ export const INITIAL_CLIMATE_LAYERS: Record<ClimateLayerId, ClimateLayerState> =
     shortTitle: "9 States Summary",
     unit: "Stress",
     provenanceLabel: "Derived",
+    dataTier: "official_geodata",
     visible: false,
     opacity: 0.65,
     legendGradient:

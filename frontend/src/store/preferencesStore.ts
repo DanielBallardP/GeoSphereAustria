@@ -3,22 +3,29 @@ import { create } from "zustand";
 export type AppLanguage = "en" | "de";
 export type AppTheme = "dark" | "light";
 
-const LANG_STORAGE_KEY = "geosphere_austria_lang";
-const THEME_STORAGE_KEY = "geosphere_austria_theme";
+const LANG_STORAGE_KEY = "klimaatlas_at_lang";
+const LEGACY_LANG_STORAGE_KEY = "geosphere_austria_lang";
+const THEME_STORAGE_KEY = "klimaatlas_at_theme";
+const LEGACY_THEME_STORAGE_KEY = "geosphere_austria_theme";
 
 function readStoredLanguage(): AppLanguage {
   try {
-    const val = window.localStorage.getItem(LANG_STORAGE_KEY);
+    const val =
+      window.localStorage.getItem(LANG_STORAGE_KEY) ??
+      window.localStorage.getItem(LEGACY_LANG_STORAGE_KEY);
     if (val === "de" || val === "en") return val;
   } catch {
     // Ignore storage errors in sandboxed/test contexts
   }
-  return "en";
+  // Austrian German (de-AT) default for Austrian citizens on first visit
+  return "de";
 }
 
 function readStoredTheme(): AppTheme {
   try {
-    const val = window.localStorage.getItem(THEME_STORAGE_KEY);
+    const val =
+      window.localStorage.getItem(THEME_STORAGE_KEY) ??
+      window.localStorage.getItem(LEGACY_THEME_STORAGE_KEY);
     if (val === "light" || val === "dark") return val;
   } catch {
     // Ignore storage errors
@@ -29,7 +36,7 @@ function readStoredTheme(): AppTheme {
 function applyDocumentPreferences(lang: AppLanguage, theme: AppTheme): void {
   if (typeof document === "undefined") return;
   document.documentElement.dataset.theme = theme;
-  document.documentElement.lang = lang;
+  document.documentElement.lang = lang === "de" ? "de-AT" : "en";
 }
 
 interface PreferencesState {

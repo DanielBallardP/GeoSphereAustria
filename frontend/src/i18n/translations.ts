@@ -1,5 +1,11 @@
 import type { AppLanguage } from "../store/preferencesStore";
-import type { ClimateLayerId } from "../types/layers";
+import type { ClimateLayerId, DataHonestyTier } from "../types/layers";
+
+export interface LayerHazardDisclaimer {
+  text: string;
+  officialLabel: string;
+  officialUrl: string;
+}
 
 export interface LayerCitizenInfo {
   title: string;
@@ -8,6 +14,7 @@ export interface LayerCitizenInfo {
   why: string;
   howToRead: string;
   source: string;
+  hazardDisclaimer?: LayerHazardDisclaimer;
 }
 
 export const LAYER_CITIZEN_INFO: Record<AppLanguage, Record<ClimateLayerId, LayerCitizenInfo>> = {
@@ -83,6 +90,11 @@ export const LAYER_CITIZEN_INFO: Record<AppLanguage, Record<ClimateLayerId, Laye
       why: "Warmer air holds ~7% more moisture per °C, making extreme downpours heavier so a 'once-in-100-years' flood can occur every 45–60 years.",
       howToRead: "Sky blue = near baseline HQ100; blue/violet = moderate compression; magenta = strong flood-frequency intensification (≤HQ40).",
       source: "BMLUK HORA Natural Hazard Zoning & APCC AAR2 (CC BY 4.0)",
+      hazardDisclaimer: {
+        text: "Educational climate-shift illustration — NOT an official legal flood zone map (Gefahrenzonenplan).",
+        officialLabel: "Official HORA Portal (hora.gv.at)",
+        officialUrl: "https://www.hora.gv.at/",
+      },
     },
     alpine_hazards: {
       title: "EAWS Avalanche & Permafrost",
@@ -91,6 +103,11 @@ export const LAYER_CITIZEN_INFO: Record<AppLanguage, Record<ClimateLayerId, Laye
       why: "Melting mountain permafrost acts like thawing glue inside steep rock walls above 2,500–3,000 m, increasing rockfall on trails, huts, and valleys.",
       howToRead: "Uses the official 1–5 EAWS colors: green (1 Low), yellow (2 Moderate), orange (3 Considerable), red (4 High), purple (5 Very High). Switch DJF ↔ JJA to compare seasons.",
       source: "EAWS Alpine Avalanche Services & GeoSphere Permafrost Monitoring",
+      hazardDisclaimer: {
+        text: "Stylized seasonal climate model — NOT a live avalanche bulletin or backcountry safety advice.",
+        officialLabel: "Official Avalanche Bulletin (lawinen.report)",
+        officialUrl: "https://lawinen.report/",
+      },
     },
     forest_vitality: {
       title: "Forest & Bark-Beetle Risk (BFW)",
@@ -107,6 +124,11 @@ export const LAYER_CITIZEN_INFO: Record<AppLanguage, Record<ClimateLayerId, Laye
       why: "Concrete and asphalt store daytime heat and release it at night, straining sleep, cardiovascular health, and urban cooling infrastructure.",
       howToRead: "Taller, darker crimson columns mean more Tropical Nights per year (40+ nights = extreme urban heat stress). Hover any city tower for UHI °C and hot days.",
       source: "GeoSphere Austria Urban Climate & APCC AAR2 (CC BY 4.0)",
+      hazardDisclaimer: {
+        text: "Climatological scenario model — NOT an active health or heatwave warning.",
+        officialLabel: "Official Heat Warnings (warnungen.zamg.at)",
+        officialUrl: "https://warnungen.zamg.at/",
+      },
     },
     regional_summary: {
       title: "Bundesländer Climate Scorecard",
@@ -189,6 +211,11 @@ export const LAYER_CITIZEN_INFO: Record<AppLanguage, Record<ClimateLayerId, Laye
       why: "Wärmere Luft speichert ca. 7 % mehr Feuchtigkeit pro °C – Starkregen fällt intensiver aus, sodass ein früheres „Jahrhunderthochwasser“ öfter alle 45–60 Jahre auftritt.",
       howToRead: "Hellblau = nahe HQ100-Referenz; Blau/Violett = deutliche Verkürzung der Wiederkehrzeit; Magenta = starke Verschärfung (≤HQ40).",
       source: "BMLUK HORA Naturgefahrenzonierung & APCC AAR2 (CC BY 4.0)",
+      hazardDisclaimer: {
+        text: "Vereinfachte Klimamodell-Illustration — KEIN amtlicher Gefahrenzonenplan und keine Grundstücksbewertung.",
+        officialLabel: "Offizielles HORA-Portal (hora.gv.at)",
+        officialUrl: "https://www.hora.gv.at/",
+      },
     },
     alpine_hazards: {
       title: "Lawinen & Permafrost (EAWS)",
@@ -197,6 +224,11 @@ export const LAYER_CITIZEN_INFO: Record<AppLanguage, Record<ClimateLayerId, Laye
       why: "Schmelzender Permafrost wirkt wie auftauender „Kitt“ in steilen Felswänden über 2.500–3.000 m und erhöht das Risiko für Felsstürze auf Wege, Hütten und Täler.",
       howToRead: "Offizielle EAWS-Farbskala 1–5: Grün (1 Gering), Gelb (2 Mäßig), Orange (3 Erheblich), Rot (4 Groß), Violett (5 Sehr Groß). Wechseln Sie DJF ↔ JJA für Winter vs. Sommer.",
       source: "EAWS Lawinenwarndienste & GeoSphere Permafrost-Monitoring",
+      hazardDisclaimer: {
+        text: "Saisonale Modell-Illustration — KEIN amtlicher Lawinenlagebericht für Tourenplanung.",
+        officialLabel: "Amtlicher Lawinenwarndienst (lawinen.report)",
+        officialUrl: "https://lawinen.report/",
+      },
     },
     forest_vitality: {
       title: "Waldvitalität & Borkenkäfer (BFW)",
@@ -213,6 +245,11 @@ export const LAYER_CITIZEN_INFO: Record<AppLanguage, Record<ClimateLayerId, Laye
       why: "Beton und Asphalt speichern Tageshitze und strahlen sie nachts ab – das belastet Schlafqualität, Herz-Kreislauf-Gesundheit und städtische Infrastruktur.",
       howToRead: "Je höher und dunkler rot die 3D-Säule, desto mehr Tropennächte pro Jahr (40+ Nächte = extreme Hitzebelastung). Hover zeigt UHI-Zuschlag in °C und Hitzetage.",
       source: "GeoSphere Austria Stadtklima & APCC AAR2 (CC BY 4.0)",
+      hazardDisclaimer: {
+        text: "Klimaszenario-Modell — KEINE aktuelle akute Hitzewarnung.",
+        officialLabel: "Amtliche Wetterwarnungen (warnungen.zamg.at)",
+        officialUrl: "https://warnungen.zamg.at/",
+      },
     },
     regional_summary: {
       title: "Bundesländer-Klimabilanz",
@@ -268,7 +305,10 @@ export interface UiStrings {
   dataSourceLabel: string;
   switchToLight: string;
   switchToDark: string;
+  legalFooterBtn: string;
+  brandTitle: string;
   provenanceLabels: Record<string, string>;
+  dataTierLabels: Record<DataHonestyTier, { short: string; full: string }>;
   seasons: Record<"annual" | "winter" | "spring" | "summer" | "autumn", { short: string; full: string }>;
   sectorLabTitle: string;
   sectorLabSubtitle: string;
@@ -305,7 +345,8 @@ export interface UiStrings {
 
 export const UI_STRINGS: Record<AppLanguage, UiStrings> = {
   en: {
-    appSubtitle: "3D Digital Climate Twin",
+    brandTitle: "KlimaAtlas 3D",
+    appSubtitle: "Austria · 3D Climate Twin",
     searchPlaceholder: "Search Austria (e.g. Großglockner, Grieskirchen, Marchfeld)...",
     noPlacesFound: "No matching Austrian places found.",
     syncing: "Syncing...",
@@ -347,12 +388,18 @@ export const UI_STRINGS: Record<AppLanguage, UiStrings> = {
     dataSourceLabel: "Source",
     switchToLight: "Switch to Light Theme",
     switchToDark: "Switch to Dark Theme",
+    legalFooterBtn: "Imprint · Privacy · Disclaimer",
     provenanceLabels: {
       Observed: "Observed",
       Reanalysis: "Reanalysis",
       Derived: "Derived",
       Modeled: "Modeled",
       Projected: "Projected",
+    },
+    dataTierLabels: {
+      live_observed: { short: "Live Data", full: "Live Observed Stations" },
+      official_geodata: { short: "Official Data", full: "Official Geodata" },
+      simplified_model: { short: "Climate Model", full: "Simplified Climate Model" },
     },
     seasons: {
       annual: { short: "Yr", full: "Annual Mean" },
@@ -396,7 +443,8 @@ export const UI_STRINGS: Record<AppLanguage, UiStrings> = {
     historicalSeries: "Historical",
   },
   de: {
-    appSubtitle: "Digitaler 3D-Klimazwilling",
+    brandTitle: "KlimaAtlas 3D",
+    appSubtitle: "Österreich · Klimazwilling",
     searchPlaceholder: "Österreich durchsuchen (z. B. Großglockner, Grieskirchen, Marchfeld)...",
     noPlacesFound: "Keine passenden Orte in Österreich gefunden.",
     syncing: "Synchronisiere...",
@@ -439,12 +487,18 @@ export const UI_STRINGS: Record<AppLanguage, UiStrings> = {
     dataSourceLabel: "Datenquelle",
     switchToLight: "Zum hellen Design wechseln",
     switchToDark: "Zum dunklen Design wechseln",
+    legalFooterBtn: "Impressum · Datenschutz · Haftung",
     provenanceLabels: {
       Observed: "Messwert",
       Reanalysis: "Reanalyse",
       Derived: "Abgeleitet",
       Modeled: "Modelliert",
       Projected: "Prognose",
+    },
+    dataTierLabels: {
+      live_observed: { short: "Live-Daten", full: "Live Messdaten" },
+      official_geodata: { short: "Offiz. Geodaten", full: "Offizielle Geodaten" },
+      simplified_model: { short: "Klimamodell", full: "Vereinfachtes Klimamodell" },
     },
     seasons: {
       annual: { short: "Jahr", full: "Jahresmittel" },

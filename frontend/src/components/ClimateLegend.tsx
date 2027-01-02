@@ -1,14 +1,14 @@
+import { AlertTriangle, ExternalLink } from "lucide-react";
 import { LAYER_CITIZEN_INFO, UI_STRINGS } from "../i18n/translations";
 import { LAYER_ORDER, useLayerStore } from "../store/layerStore";
 import { usePreferencesStore } from "../store/preferencesStore";
 import { getTimeMode, useTimeStore } from "../store/timeStore";
+import type { DataHonestyTier } from "../types/layers";
 
-const PROVENANCE_STYLE: Record<string, string> = {
-  Observed: "border-emerald-500/30 bg-emerald-500/15 text-emerald-300",
-  Reanalysis: "border-sky-500/30 bg-sky-500/15 text-sky-300",
-  Projected: "border-amber-500/30 bg-amber-500/15 text-amber-300",
-  Modeled: "border-rose-500/30 bg-rose-500/15 text-rose-300",
-  Derived: "border-amber-500/30 bg-amber-500/15 text-amber-300",
+const TIER_BADGE_STYLE: Record<DataHonestyTier, string> = {
+  live_observed: "border-emerald-500/35 bg-emerald-500/15 text-emerald-300",
+  official_geodata: "border-sky-500/35 bg-sky-500/15 text-sky-300",
+  simplified_model: "border-amber-500/35 bg-amber-500/15 text-amber-300",
 };
 
 const DELTA_TEMP_GRADIENT =
@@ -26,9 +26,10 @@ export function ClimateLegend() {
   const forestVitality = useLayerStore((s) => s.forestVitality);
   const urbanHeat = useLayerStore((s) => s.urbanHeat);
 
+  const liveYear = useTimeStore((s) => s.liveYear);
   const year = useTimeStore((s) => s.year);
   const deltaMode = useTimeStore((s) => s.deltaMode);
-  const timeMode = getTimeMode(year);
+  const timeMode = getTimeMode(year, liveYear);
 
   const language = usePreferencesStore((s) => s.language);
   const t = UI_STRINGS[language];
@@ -68,29 +69,20 @@ export function ClimateLegend() {
             ? ["-40%", "-15%", "0%", "+15%", "+40%"]
             : layer.legendTicks;
 
-        const badge =
-          timeMode === "projection"
-            ? layer.id === "groundwater" ||
-              layer.id === "river_gauges" ||
-              layer.id === "glaciers_gi5" ||
-              layer.id === "soil_retention" ||
-              layer.id === "hora_flood" ||
-              layer.id === "alpine_hazards" ||
-              layer.id === "forest_vitality" ||
-              layer.id === "urban_heat" ||
-              layer.id === "regional_summary"
-              ? "Modeled"
-              : "Projected"
-            : layer.provenanceLabel;
+        const effectiveTier: DataHonestyTier =
+          timeMode === "projection" && layer.dataTier === "live_observed"
+            ? "simplified_model"
+            : layer.dataTier;
+        const disclaimer = layerGuide[layer.id].hazardDisclaimer;
 
         return (
           <div key={layer.id} className="space-y-1">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-semibold text-slate-100">{title}</span>
               <span
-                className={`rounded-full border px-2 py-0.5 text-[9px] font-medium ${PROVENANCE_STYLE[badge] ?? PROVENANCE_STYLE.Derived}`}
+                className={`rounded-full border px-2 py-0.5 text-[9px] font-medium ${TIER_BADGE_STYLE[effectiveTier]}`}
               >
-                {t.provenanceLabels[badge] ?? badge}
+                {t.dataTierLabels[effectiveTier].short}
               </span>
             </div>
             <div
@@ -159,6 +151,29 @@ export function ClimateLegend() {
               <div className="text-[10px] text-rose-300">
                 Peak: {urbanHeat.max_tropical_nights_yr.toFixed(0)} tropical nights/yr ·{" "}
                 {urbanHeat.extreme_cities_count}/{urbanHeat.total} extreme cities
+              </div>
+            )}
+
+            {disclaimer && (
+              <div
+                data-testid={`hazard-disclaimer-${layer.id}`}
+                className="mt-1 rounded-lg border border-amber-500/40 bg-amber-500/10 px-2 py-1.5 text-[9px] leading-snug text-amber-200"
+              >
+                <div className="flex items-start gap-1">
+                  <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0 text-amber-400" />
+                  <div>
+                    <p>{disclaimer.text}</p>
+                    <a
+                      href={disclaimer.officialUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="mt-0.5 inline-flex items-center gap-1 font-semibold text-sky-300 hover:underline"
+                    >
+                      {disclaimer.officialLabel}
+                      <ExternalLink className="h-2.5 w-2.5" />
+                    </a>
+                  </div>
+                </div>
               </div>
             )}
           </div>

@@ -1,5 +1,5 @@
-# Automatic HTTPS reverse proxy for GeoSphereAustria Digital Climate Twin
-# Set DOMAIN in deploy/.env (e.g. climate.example.at or :80 for local testing)
+# Automatic HTTPS reverse proxy for KlimaAtlas 3D Österreich
+# Set DOMAIN in deploy/.env (e.g. klimaatlas.example.at or :80 for local testing)
 
 {$DOMAIN::80} {
 	encode zstd gzip

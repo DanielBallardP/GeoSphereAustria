@@ -83,7 +83,7 @@ export function InspectorPanel() {
     const slug = data.location_label.toLowerCase().replace(/[^a-z0-9]+/g, "_");
     triggerFileDownload(
       buildInspectCsv(data),
-      `geosphere_austria_${slug}_${data.scenario}.csv`,
+      `klimaatlas3d_${slug}_${data.scenario}.csv`,
       "text/csv;charset=utf-8"
     );
   }
@@ -93,7 +93,7 @@ export function InspectorPanel() {
     const slug = data.location_label.toLowerCase().replace(/[^a-z0-9]+/g, "_");
     triggerFileDownload(
       JSON.stringify(data, null, 2),
-      `geosphere_austria_${slug}_${data.scenario}.json`,
+      `klimaatlas3d_${slug}_${data.scenario}.json`,
       "application/json;charset=utf-8"
     );
   }

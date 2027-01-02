@@ -96,7 +96,7 @@ export function AdaptationLabModal({ open, onClose }: AdaptationLabModalProps) {
     if (!report) return;
     triggerFileDownload(
       JSON.stringify(report, null, 2),
-      `geosphere_austria_sector_lab_${report.year}_${report.scenario}_adapt${report.adaptation_level_pct}.json`,
+      `klimaatlas3d_sector_lab_${report.year}_${report.scenario}_adapt${report.adaptation_level_pct}.json`,
       "application/json;charset=utf-8"
     );
   };
