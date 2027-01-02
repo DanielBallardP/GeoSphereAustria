@@ -416,8 +416,12 @@ export function MapControlsPanel({ onRefreshLive, isMobile = false }: MapControl
                         : "border-slate-800 bg-slate-950/60 text-slate-300 hover:border-slate-600"
                     }`}
                   >
-                    <div className="text-xs font-medium">{preset.label}</div>
-                    <div className="text-[10px] text-slate-400">{preset.subtitle}</div>
+                    <div className="text-xs font-medium">
+                      {language === "de" ? (preset.labelDe ?? preset.label) : preset.label}
+                    </div>
+                    <div className="text-[10px] text-slate-400">
+                      {language === "de" ? (preset.subtitleDe ?? preset.subtitle) : preset.subtitle}
+                    </div>
                   </button>
                 );
               })}

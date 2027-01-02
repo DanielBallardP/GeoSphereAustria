@@ -63,6 +63,7 @@ export interface DeckLayerBuildInput {
   isLiveMode?: boolean;
   drapedRasterActive?: boolean;
   inspectTarget?: InspectTarget | null;
+  language?: "en" | "de";
   onHover: (tooltip: MapHoverTooltipData | null) => void;
 }
 
@@ -82,15 +83,43 @@ function cellPolygon(
   ];
 }
 
-function statusLabel(status: string): string {
+function statusLabel(status: string, isDe: boolean): string {
+  const key = status.toLowerCase();
+  if (isDe) {
+    const map: Record<string, string> = {
+      very_low: "SEHR NIEDRIG",
+      low: "NIEDRIG",
+      normal: "NORMAL",
+      high: "HOCH",
+      very_high: "SEHR HOCH",
+      unknown: "KEINE LIVE-DATEN",
+    };
+    return map[key] ?? status.replace("_", " ").toUpperCase();
+  }
+  if (key === "unknown") return "NO LIVE DATA";
   return status.replace("_", " ").toUpperCase();
 }
 
-function tempLayerBadge(tier: string | undefined): string {
+function stressTierLabel(tier: string, isDe: boolean): string {
+  const key = tier.toLowerCase();
+  if (!isDe) return tier.toUpperCase();
+  const map: Record<string, string> = {
+    low: "GERING",
+    moderate: "MÄSSIG",
+    elevated: "ERHÖHT",
+    high: "HOCH",
+    severe: "STARK",
+    extreme: "EXTREM",
+    critical: "KRITISCH",
+  };
+  return map[key] ?? tier.toUpperCase();
+}
+
+function tempLayerBadge(tier: string | undefined, isDe: boolean): string {
   if (tier === "projection_ensemble") return "ÖKS15 / AAR2";
-  if (tier === "reanalysis") return "Reanalysis";
-  if (tier === "observed") return "Observed";
-  return "Derived";
+  if (tier === "reanalysis") return isDe ? "Reanalyse" : "Reanalysis";
+  if (tier === "observed") return isDe ? "Messdaten" : "Observed";
+  return isDe ? "Abgeleitet" : "Derived";
 }
 
 export function buildClimateDeckLayers(input: DeckLayerBuildInput): Layer[] {
@@ -112,18 +141,20 @@ export function buildClimateDeckLayers(input: DeckLayerBuildInput): Layer[] {
     isLiveMode = true,
     drapedRasterActive = false,
     inspectTarget = null,
+    language = "en",
     onHover,
   } = input;
+  const isDe = language === "de";
   const output: Layer[] = [];
   const cells = climateSurface?.cells ?? [];
   const cellSize = climateSurface?.cell_size_deg ?? 0.14;
   const surfaceYear = climateSurface?.year ?? 2027;
   const surfaceModeLabel =
     climateSurface?.time_mode === "projection"
-      ? `Projected ${surfaceYear}`
+      ? `${isDe ? "Projektion" : "Projected"} ${surfaceYear}`
       : climateSurface?.time_mode === "historical"
-        ? `Archive ${surfaceYear}`
-        : tempLayerBadge(climateSurface?.provenance_tier);
+        ? `${isDe ? "Archiv" : "Archive"} ${surfaceYear}`
+        : tempLayerBadge(climateSurface?.provenance_tier, isDe);
 
   // 1. Air Temperature & Alpine Lapse-Rate Grid (Absolute or Delta vs. 1991–2020)
   const tempLayer = layers.temperature;
@@ -151,13 +182,19 @@ export function buildClimateDeckLayers(input: DeckLayerBuildInput): Layer[] {
           onHover({
             x: info.x,
             y: info.y,
-            title: deltaMode ? `Temperature Anomaly (${surfaceYear})` : `Alpine Temperature (${surfaceYear})`,
+            title: deltaMode
+              ? isDe
+                ? `Temperaturanomalie (${surfaceYear})`
+                : `Temperature Anomaly (${surfaceYear})`
+              : isDe
+                ? `Lufttemperatur (${surfaceYear})`
+                : `Alpine Temperature (${surfaceYear})`,
             subtitle: `${info.object.lat.toFixed(2)}°N, ${info.object.lon.toFixed(2)}°E · ~${Math.round(info.object.elevation_m)} m`,
             badge: surfaceModeLabel,
             metrics: [
-              { label: "Air Temp", value: `${info.object.temp_air_c.toFixed(1)} °C` },
+              { label: isDe ? "Lufttemperatur" : "Air Temp", value: `${info.object.temp_air_c.toFixed(1)} °C` },
               {
-                label: "Δ vs 1991–2020",
+                label: isDe ? "Δ ggü. 1991–2020" : "Δ vs 1991–2020",
                 value: `${info.object.temp_anomaly_c >= 0 ? "+" : ""}${info.object.temp_anomaly_c.toFixed(1)} °C`,
               },
             ],
@@ -194,14 +231,18 @@ export function buildClimateDeckLayers(input: DeckLayerBuildInput): Layer[] {
             x: info.x,
             y: info.y,
             title: deltaMode
-              ? `Precipitation Anomaly (${surfaceYear})`
-              : `Precipitation Field (${surfaceYear})`,
+              ? isDe
+                ? `Niederschlagsanomalie (${surfaceYear})`
+                : `Precipitation Anomaly (${surfaceYear})`
+              : isDe
+                ? `Niederschlag (${surfaceYear})`
+                : `Precipitation Field (${surfaceYear})`,
             subtitle: `${info.object.lat.toFixed(2)}°N, ${info.object.lon.toFixed(2)}°E`,
             badge: surfaceModeLabel,
             metrics: [
-              { label: "Precipitation", value: `${info.object.precip_mm.toFixed(2)} mm` },
+              { label: isDe ? "Niederschlag" : "Precipitation", value: `${info.object.precip_mm.toFixed(2)} mm` },
               {
-                label: "Δ vs 1991–2020",
+                label: isDe ? "Δ ggü. 1991–2020" : "Δ vs 1991–2020",
                 value: `${info.object.precip_anomaly_pct >= 0 ? "+" : ""}${info.object.precip_anomaly_pct.toFixed(1)}%`,
               },
             ],
@@ -233,21 +274,29 @@ export function buildClimateDeckLayers(input: DeckLayerBuildInput): Layer[] {
           const spei = info.object.spei_3m;
           const label =
             spei <= -1.5
-              ? "Severe Drought"
+              ? isDe
+                ? "Schwere Dürre"
+                : "Severe Drought"
               : spei <= -0.8
-                ? "Moderate Aridity"
+                ? isDe
+                  ? "Mäßige Trockenheit"
+                  : "Moderate Aridity"
                 : spei >= 0.8
-                  ? "Wet Surplus"
-                  : "Near Normal";
+                  ? isDe
+                    ? "Feuchter Überschuss"
+                    : "Wet Surplus"
+                  : isDe
+                    ? "Nahe Normal"
+                    : "Near Normal";
           onHover({
             x: info.x,
             y: info.y,
-            title: `Aridity & Drought (SPEI-3)`,
+            title: isDe ? "Trockenheit & Dürre (SPEI-3)" : "Aridity & Drought (SPEI-3)",
             subtitle: `${info.object.lat.toFixed(2)}°N, ${info.object.lon.toFixed(2)}°E`,
-            badge: speiLayer.provenanceLabel,
+            badge: isDe ? "Klimamodell" : speiLayer.provenanceLabel,
             metrics: [
               { label: "SPEI-3 Index", value: spei.toFixed(2) },
-              { label: "Regime", value: label },
+              { label: isDe ? "Zustand" : "Regime", value: label },
             ],
           });
         },
@@ -279,13 +328,13 @@ export function buildClimateDeckLayers(input: DeckLayerBuildInput): Layer[] {
           onHover({
             x: info.x,
             y: info.y,
-            title: `Alpine Snowpack (SNOWGRID)`,
+            title: isDe ? "Alpine Schneedecke (SNOWGRID)" : "Alpine Snowpack (SNOWGRID)",
             subtitle: `~${Math.round(info.object.elevation_m)} m ü. A.`,
-            badge: snowLayer.provenanceLabel,
+            badge: isDe ? "Reanalyse" : snowLayer.provenanceLabel,
             metrics: [
-              { label: "Snow Depth", value: `${info.object.snow_depth_cm.toFixed(0)} cm` },
+              { label: isDe ? "Schneehöhe" : "Snow Depth", value: `${info.object.snow_depth_cm.toFixed(0)} cm` },
               {
-                label: "0 °C Snowline",
+                label: isDe ? "0 °C-Schneegrenze" : "0 °C Snowline",
                 value: `${climateSurface?.snowline_0c_elevation_m ?? "—"} m`,
               },
             ],
@@ -323,31 +372,40 @@ export function buildClimateDeckLayers(input: DeckLayerBuildInput): Layer[] {
           if (!info.object) return onHover(null);
           const p = info.object.properties;
           const badge = !p.interpolation_allowed
-            ? "Karst (No 2D Interp.)"
+            ? isDe
+              ? "Karst (keine 2D-Interp.)"
+              : "Karst (No 2D Interp.)"
             : p.provenance_tier === "modeled_impact"
-              ? `Modeled (R²=${p.model_r2 ?? "—"})`
-              : "Porous Aquifer";
+              ? `${isDe ? "Modell" : "Modeled"} (R²=${p.model_r2 ?? "—"})`
+              : isDe
+                ? "Porengrundwasser"
+                : "Porous Aquifer";
+          const aqType = isDe
+            ? p.aquifer_type.toLowerCase() === "porous"
+              ? "Porengrundwasser"
+              : "Karst-/Kluftgrundwasser"
+            : p.aquifer_type.toUpperCase();
           onHover({
             x: info.x,
             y: info.y,
             title: p.name,
-            subtitle: `${p.bundesland} · ${p.aquifer_type.toUpperCase()} (${p.area_km2} km²)`,
+            subtitle: `${p.bundesland} · ${aqType} (${p.area_km2} km²)`,
             badge,
             metrics: [
-              { label: "Status", value: statusLabel(p.status_class) },
+              { label: isDe ? "Stand" : "Status", value: statusLabel(p.status_class, isDe) },
               ...(p.mean_anomaly_cm !== null
                 ? [
                     {
-                      label: "Level Anomaly",
+                      label: isDe ? "Pegel-Abweichung" : "Level Anomaly",
                       value: `${p.mean_anomaly_cm >= 0 ? "+" : ""}${p.mean_anomaly_cm.toFixed(0)} cm`,
                     },
                   ]
                 : []),
               ...(isLiveMode
                 ? [
-                    { label: "Live Wells", value: String(p.station_count) },
+                    { label: isDe ? "Live-Messstellen" : "Live Wells", value: String(p.station_count) },
                     {
-                      label: "Mean Level",
+                      label: isDe ? "Mittlerer Stand" : "Mean Level",
                       value:
                         p.mean_gw_level_m_asl !== null ? `${p.mean_gw_level_m_asl} m ü. A.` : "—",
                     },
@@ -390,15 +448,20 @@ export function buildClimateDeckLayers(input: DeckLayerBuildInput): Layer[] {
               x: info.x,
               y: info.y,
               title: p.name,
-              subtitle: `${p.bundesland ?? "Austria"} · ${p.provider}`,
-              badge: "Observed Well",
+              subtitle: `${p.bundesland ?? (isDe ? "Österreich" : "Austria")} · ${p.provider}`,
+              badge: isDe ? "Messstelle" : "Observed Well",
               metrics: [
                 {
                   label: "Grundwasser",
                   value: gw ? `${gw.value.toFixed(2)} ${gw.unit}` : "—",
                 },
                 ...(depth
-                  ? [{ label: "Depth (Flurabstand)", value: `${depth.value.toFixed(2)} m` }]
+                  ? [
+                      {
+                        label: isDe ? "Flurabstand" : "Depth (Flurabstand)",
+                        value: `${depth.value.toFixed(2)} m`,
+                      },
+                    ]
                   : []),
               ],
             });
@@ -414,23 +477,33 @@ export function buildClimateDeckLayers(input: DeckLayerBuildInput): Layer[] {
     const tierDisplay = (tier: string): string => {
       switch (tier) {
         case "low_water":
-          return "Low Water (Niederwasser)";
+          return isDe ? "Niederwasser" : "Low Water (Niederwasser)";
         case "mean_water":
-          return "Mean Water (Mittelwasser)";
+          return isDe ? "Mittelwasser" : "Mean Water (Mittelwasser)";
         case "elevated":
-          return "Elevated Flow";
+          return isDe ? "Erhöhter Abfluss" : "Elevated Flow";
         case "hq1_warning":
-          return "HQ1 Flood Warning";
+          return isDe ? "HQ1 Hochwasserwarnung" : "HQ1 Flood Warning";
         case "hq10_warning":
-          return "HQ10 Flood Warning";
+          return isDe ? "HQ10 Hochwasserwarnung" : "HQ10 Flood Warning";
         case "hq30_warning":
-          return "HQ30+ Extreme Flood";
+          return isDe ? "HQ30+ Extremhochwasser" : "HQ30+ Extreme Flood";
         default:
-          return "Unclassified";
+          return isDe ? "Nicht klassifiziert" : "Unclassified";
       }
     };
     const trendArrow = (trend: string): string =>
-      trend === "rising" ? "↑ Rising" : trend === "falling" ? "↓ Falling" : "→ Steady";
+      trend === "rising"
+        ? isDe
+          ? "↑ Steigend"
+          : "↑ Rising"
+        : trend === "falling"
+          ? isDe
+            ? "↓ Fallend"
+            : "↓ Falling"
+          : isDe
+            ? "→ Gleichbleibend"
+            : "→ Steady";
 
     output.push(
       new ScatterplotLayer<RiverGaugeFeature>({
@@ -471,24 +544,36 @@ export function buildClimateDeckLayers(input: DeckLayerBuildInput): Layer[] {
           const p = info.object.properties;
           const metrics: Array<{ label: string; value: string }> = [];
           if (p.discharge_m3s !== null) {
-            metrics.push({ label: "Discharge (Q)", value: `${p.discharge_m3s.toFixed(1)} m³/s` });
+            metrics.push({
+              label: isDe ? "Abfluss (Q)" : "Discharge (Q)",
+              value: `${p.discharge_m3s.toFixed(1)} m³/s`,
+            });
           }
           if (p.river_level_cm !== null) {
-            metrics.push({ label: "Stage (W)", value: `${Math.round(p.river_level_cm)} cm` });
+            metrics.push({
+              label: isDe ? "Wasserstand (W)" : "Stage (W)",
+              value: `${Math.round(p.river_level_cm)} cm`,
+            });
           }
           if (p.water_temp_c !== null) {
-            metrics.push({ label: "Water Temp", value: `${p.water_temp_c.toFixed(1)} °C` });
+            metrics.push({
+              label: isDe ? "Wassertemperatur" : "Water Temp",
+              value: `${p.water_temp_c.toFixed(1)} °C`,
+            });
           }
           if (p.projected_q_shift_pct !== null) {
             metrics.push({
-              label: "Runoff Shift",
+              label: isDe ? "Abfluss-Änderung" : "Runoff Shift",
               value: `${p.projected_q_shift_pct >= 0 ? "+" : ""}${p.projected_q_shift_pct.toFixed(1)}%`,
             });
           } else {
             metrics.push({ label: "Trend", value: trendArrow(p.trend) });
           }
           if (p.hq100_m3s !== null) {
-            metrics.push({ label: "HQ100 Ref", value: `${Math.round(p.hq100_m3s)} m³/s` });
+            metrics.push({
+              label: isDe ? "HQ100 Referenz" : "HQ100 Ref",
+              value: `${Math.round(p.hq100_m3s)} m³/s`,
+            });
           }
           onHover({
             x: info.x,
@@ -533,11 +618,11 @@ export function buildClimateDeckLayers(input: DeckLayerBuildInput): Layer[] {
             y: info.y,
             title: `${p.name} (${p.inventory_code} · ${p.epoch_year})`,
             subtitle: `${p.mountain_group} · ${p.bundesland}`,
-            badge: `-${p.area_loss_pct}% vs 1969`,
+            badge: `-${p.area_loss_pct}% ${isDe ? "ggü." : "vs"} 1969`,
             metrics: [
-              { label: "Glacier Area", value: `${p.area_km2.toFixed(2)} km²` },
-              { label: "1969 Baseline", value: `${p.area_1969_km2.toFixed(2)} km²` },
-              { label: "Elevation Band", value: `${p.min_elevation_m}–${p.max_elevation_m} m` },
+              { label: isDe ? "Gletscherfläche" : "Glacier Area", value: `${p.area_km2.toFixed(2)} km²` },
+              { label: isDe ? "Referenz 1969" : "1969 Baseline", value: `${p.area_1969_km2.toFixed(2)} km²` },
+              { label: isDe ? "Höhenbereich" : "Elevation Band", value: `${p.min_elevation_m}–${p.max_elevation_m} m` },
             ],
           });
         },
@@ -580,13 +665,13 @@ export function buildClimateDeckLayers(input: DeckLayerBuildInput): Layer[] {
           onHover({
             x: info.x,
             y: info.y,
-            title: `${p.name} (eBOD Soil)`,
+            title: isDe ? `${p.name} (eBOD Boden)` : `${p.name} (eBOD Soil)`,
             subtitle: `${p.bundesland} · ${p.dominant_soil_type}`,
-            badge: `${p.drought_vulnerability.toUpperCase()} RISK`,
+            badge: `${stressTierLabel(p.drought_vulnerability, isDe)} ${isDe ? "RISIKO" : "RISK"}`,
             metrics: [
-              { label: "Field Capacity (nFK)", value: `${p.nfk_mm} mm` },
-              { label: "Land Cover", value: p.land_cover_class },
-              { label: "Projected SPEI-3", value: p.projected_spei_3m.toFixed(2) },
+              { label: isDe ? "Feldkapazität (nFK)" : "Field Capacity (nFK)", value: `${p.nfk_mm} mm` },
+              { label: isDe ? "Landbedeckung" : "Land Cover", value: p.land_cover_class },
+              { label: isDe ? "Projektion SPEI-3" : "Projected SPEI-3", value: p.projected_spei_3m.toFixed(2) },
             ],
           });
         },
@@ -634,11 +719,13 @@ export function buildClimateDeckLayers(input: DeckLayerBuildInput): Layer[] {
             badge: `HQ${p.baseline_return_period_yr} → HQ${p.projected_return_period_yr}`,
             metrics: [
               {
-                label: "Return Period Shift",
-                value: `${p.baseline_return_period_yr} yr → ${p.projected_return_period_yr} yr`,
+                label: isDe ? "Wiederkehrzeit" : "Return Period Shift",
+                value: isDe
+                  ? `${p.baseline_return_period_yr} J. → ${p.projected_return_period_yr} J.`
+                  : `${p.baseline_return_period_yr} yr → ${p.projected_return_period_yr} yr`,
               },
               {
-                label: "Heavy Precip Shift",
+                label: isDe ? "Starkregen-Änderung" : "Heavy Precip Shift",
                 value: `${p.heavy_precip_shift_pct >= 0 ? "+" : ""}${p.heavy_precip_shift_pct.toFixed(1)}%`,
               },
             ],
@@ -680,17 +767,31 @@ export function buildClimateDeckLayers(input: DeckLayerBuildInput): Layer[] {
             x: info.x,
             y: info.y,
             title: p.name,
-            subtitle: `${p.bundesland} · ${isPermafrost ? "Alpine Permafrost & Rockfall" : "EAWS Avalanche Region"}`,
-            badge: `Level ${p.eaws_danger_level} (${p.eaws_label})`,
+            subtitle: `${p.bundesland} · ${
+              isPermafrost
+                ? isDe
+                  ? "Alpiner Permafrost & Steinschlag"
+                  : "Alpine Permafrost & Rockfall"
+                : isDe
+                  ? "EAWS-Lawinenregion"
+                  : "EAWS Avalanche Region"
+            }`,
+            badge: `${isDe ? "Stufe" : "Level"} ${p.eaws_danger_level} (${p.eaws_label})`,
             metrics: [
               {
-                label: isPermafrost ? "Permafrost Thaw Index" : "EAWS Danger Level",
+                label: isPermafrost
+                  ? isDe
+                    ? "Permafrost-Tauindex"
+                    : "Permafrost Thaw Index"
+                  : isDe
+                    ? "EAWS-Gefahrenstufe"
+                    : "EAWS Danger Level",
                 value: isPermafrost
                   ? `${Math.round(p.permafrost_thaw_index * 100)}%`
                   : `${p.eaws_danger_level}/5 — ${p.eaws_label}`,
               },
               {
-                label: "Critical Altitude",
+                label: isDe ? "Kritische Höhenlage" : "Critical Altitude",
                 value: `≥ ${p.critical_elevation_m} m ü. A.`,
               },
             ],
@@ -732,16 +833,19 @@ export function buildClimateDeckLayers(input: DeckLayerBuildInput): Layer[] {
           onHover({
             x: info.x,
             y: info.y,
-            title: `${p.name} (BFW Forest)`,
-            subtitle: `${p.bundesland} · ~${p.mean_elevation_m} m · ${p.spruce_share_pct}% Spruce`,
-            badge: `${p.risk_tier.toUpperCase()} (${p.bark_beetle_generations.toFixed(1)} gen/yr)`,
+            title: isDe ? `${p.name} (BFW Wald)` : `${p.name} (BFW Forest)`,
+            subtitle: `${p.bundesland} · ~${p.mean_elevation_m} m · ${p.spruce_share_pct}% ${isDe ? "Fichte" : "Spruce"}`,
+            badge: `${stressTierLabel(p.risk_tier, isDe)} (${p.bark_beetle_generations.toFixed(1)} ${isDe ? "Gen./J." : "gen/yr"})`,
             metrics: [
               {
-                label: "Bark-Beetle Broods",
-                value: `${p.bark_beetle_generations.toFixed(2)} gen/yr`,
+                label: isDe ? "Borkenkäfer-Generationen" : "Bark-Beetle Broods",
+                value: `${p.bark_beetle_generations.toFixed(2)} ${isDe ? "Gen./J." : "gen/yr"}`,
               },
-              { label: "Resin Vitality", value: `${p.drought_vitality_index}/100` },
-              { label: "2-Gen Altitude Ceiling", value: `≤ ${p.two_gen_ceiling_m} m ü. A.` },
+              { label: isDe ? "Harz-Vitalität" : "Resin Vitality", value: `${p.drought_vitality_index}/100` },
+              {
+                label: isDe ? "2-Gen.-Höhengrenze" : "2-Gen Altitude Ceiling",
+                value: `≤ ${p.two_gen_ceiling_m} m ü. A.`,
+              },
             ],
           });
         },
@@ -756,14 +860,14 @@ export function buildClimateDeckLayers(input: DeckLayerBuildInput): Layer[] {
       new ColumnLayer<UrbanHeatCityFeature>({
         id: "impact-urban-heat-columns",
         data: urbanHeat.features,
-        diskResolution: 14,
-        radius: 5200,
+        diskResolution: 16,
+        radius: 1800,
         extruded: true,
         pickable: true,
         elevationScale: 1,
         getPosition: (f) => f.geometry.coordinates,
-        getElevation: (f) => Math.max(2500, Math.round(f.properties.tropical_nights_yr * 620)),
-        getFillColor: (f) => urbanHeatColor(f.properties.stress_tier, uhiLayer.opacity * 0.92),
+        getElevation: (f) => Math.max(1400, Math.round(f.properties.tropical_nights_yr * 340)),
+        getFillColor: (f) => urbanHeatColor(f.properties.stress_tier, uhiLayer.opacity * 0.78),
         updateTriggers: {
           getFillColor: [uhiLayer.opacity],
         },
@@ -773,16 +877,22 @@ export function buildClimateDeckLayers(input: DeckLayerBuildInput): Layer[] {
           onHover({
             x: info.x,
             y: info.y,
-            title: `${p.name} — Urban Heat Island`,
-            subtitle: `${p.bundesland} · Pop. ${p.population_k}k · UHI +${p.uhi_intensity_c.toFixed(1)} °C`,
-            badge: `${p.stress_tier.toUpperCase()} HEAT`,
+            title: isDe ? `${p.name} — Städtische Hitzeinsel` : `${p.name} — Urban Heat Island`,
+            subtitle: `${p.bundesland} · ${isDe ? "Einw." : "Pop."} ${p.population_k}k · UHI +${p.uhi_intensity_c.toFixed(1)} °C`,
+            badge: `${stressTierLabel(p.stress_tier, isDe)} ${isDe ? "HITZE" : "HEAT"}`,
             metrics: [
               {
-                label: "Tropical Nights (≥20 °C)",
-                value: `${p.tropical_nights_yr.toFixed(1)}/yr (${p.delta_tropical_nights >= 0 ? "+" : ""}${p.delta_tropical_nights.toFixed(1)})`,
+                label: isDe ? "Tropennächte (≥ 20 °C)" : "Tropical Nights (≥20 °C)",
+                value: `${p.tropical_nights_yr.toFixed(1)}${isDe ? "/J." : "/yr"} (${p.delta_tropical_nights >= 0 ? "+" : ""}${p.delta_tropical_nights.toFixed(1)})`,
               },
-              { label: "Hot Days (≥30 °C)", value: `${p.heatwave_days_yr.toFixed(0)} days/yr` },
-              { label: "Urban Peak Temp", value: `${p.peak_urban_temp_c.toFixed(1)} °C` },
+              {
+                label: isDe ? "Hitzetage (≥ 30 °C)" : "Hot Days (≥30 °C)",
+                value: `${p.heatwave_days_yr.toFixed(0)} ${isDe ? "Tage/J." : "days/yr"}`,
+              },
+              {
+                label: isDe ? "Städt. Spitzentemp." : "Urban Peak Temp",
+                value: `${p.peak_urban_temp_c.toFixed(1)} °C`,
+              },
             ],
           });
         },
@@ -819,22 +929,22 @@ export function buildClimateDeckLayers(input: DeckLayerBuildInput): Layer[] {
             x: info.x,
             y: info.y,
             title: `${p.name} (Bundesland)`,
-            subtitle: `Mean Elev ~${p.mean_elevation_m} m ü. A. · BEV / Statistik Austria`,
-            badge: `${p.risk_level.toUpperCase()} STRESS`,
+            subtitle: `${isDe ? "Mittl. Höhe" : "Mean Elev"} ~${p.mean_elevation_m} m ü. A. · BEV / Statistik Austria`,
+            badge: `${stressTierLabel(p.risk_level, isDe)} STRESS`,
             metrics: [
               {
-                label: "Mean Temp (Δ 1991–2020)",
+                label: isDe ? "Mitteltemp. (Δ 1991–2020)" : "Mean Temp (Δ 1991–2020)",
                 value: `${p.mean_temp_c.toFixed(1)} °C (${p.temp_anomaly_c >= 0 ? "+" : ""}${p.temp_anomaly_c.toFixed(1)} °C)`,
               },
               {
-                label: "Precip Shift / SPEI-3",
+                label: isDe ? "Niederschlag Δ / SPEI-3" : "Precip Shift / SPEI-3",
                 value: `${p.precip_anomaly_pct >= 0 ? "+" : ""}${p.precip_anomaly_pct.toFixed(0)}% · ${p.mean_spei_3m.toFixed(2)}`,
               },
               ...(p.live_station_count > 0
                 ? [
                     {
-                      label: "Live Stations / Flood Alerts",
-                      value: `${p.live_station_count} stations · ${p.live_river_alerts} HQ1+`,
+                      label: isDe ? "Live-Stationen / Warnungen" : "Live Stations / Flood Alerts",
+                      value: `${p.live_station_count} ${isDe ? "Stationen" : "stations"} · ${p.live_river_alerts} HQ1+`,
                     },
                   ]
                 : []),
@@ -889,13 +999,16 @@ export function buildClimateDeckLayers(input: DeckLayerBuildInput): Layer[] {
             const p = info.object.properties;
             const metrics: Array<{ label: string; value: string }> = [];
             if (p.latest.temp_air_c) {
-              metrics.push({ label: "Temp", value: `${p.latest.temp_air_c.value.toFixed(1)} °C` });
+              metrics.push({ label: isDe ? "Temperatur" : "Temp", value: `${p.latest.temp_air_c.value.toFixed(1)} °C` });
             }
             if (p.latest.precip_mm) {
-              metrics.push({ label: "Precip (10m)", value: `${p.latest.precip_mm.value.toFixed(1)} mm` });
+              metrics.push({
+                label: isDe ? "Niederschlag (10m)" : "Precip (10m)",
+                value: `${p.latest.precip_mm.value.toFixed(1)} mm`,
+              });
             }
             if (p.latest.snow_depth_cm) {
-              metrics.push({ label: "Snow", value: `${p.latest.snow_depth_cm.value.toFixed(0)} cm` });
+              metrics.push({ label: isDe ? "Schnee" : "Snow", value: `${p.latest.snow_depth_cm.value.toFixed(0)} cm` });
             }
             if (p.latest.wind_speed_ms) {
               metrics.push({ label: "Wind", value: `${p.latest.wind_speed_ms.value.toFixed(1)} m/s` });
@@ -904,7 +1017,7 @@ export function buildClimateDeckLayers(input: DeckLayerBuildInput): Layer[] {
               x: info.x,
               y: info.y,
               title: p.name,
-              subtitle: `${p.bundesland ?? "Austria"} · ${p.elevation_m ? `${Math.round(p.elevation_m)} m ü. A.` : "TAWES"}`,
+              subtitle: `${p.bundesland ?? (isDe ? "Österreich" : "Austria")} · ${p.elevation_m ? `${Math.round(p.elevation_m)} m ü. A.` : "TAWES"}`,
               badge: "GeoSphere TAWES",
               metrics: metrics.length ? metrics : [{ label: "Status", value: "Online" }],
             });

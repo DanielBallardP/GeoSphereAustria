@@ -39,6 +39,23 @@ const TIER_STYLES: Record<ProvenanceTier, string> = {
   reference_geodata: "bg-slate-500/15 text-slate-300 border-slate-500/30",
 };
 
+const TIER_LABELS: Record<"en" | "de", Record<ProvenanceTier, string>> = {
+  en: {
+    observed: "Observed",
+    reanalysis: "Reanalysis",
+    projection_ensemble: "Projection Ensemble",
+    modeled_impact: "Modeled Impact",
+    reference_geodata: "Reference Geodata",
+  },
+  de: {
+    observed: "Messdaten",
+    reanalysis: "Reanalyse",
+    projection_ensemble: "Klimaprojektion",
+    modeled_impact: "Wirkungsmodell",
+    reference_geodata: "Referenz-Geodaten",
+  },
+};
+
 export function AttributionModal({ open, onClose, sources }: AttributionModalProps) {
   const [selectedCategory, setSelectedCategory] = useState<DataSourceCategory | "all">("all");
   const language = usePreferencesStore((s) => s.language);
@@ -124,13 +141,10 @@ export function AttributionModal({ open, onClose, sources }: AttributionModalPro
                     <span
                       className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${TIER_STYLES[source.provenance_tier]}`}
                     >
-                      {source.provenance_tier.replace("_", " ")}
+                      {TIER_LABELS[language][source.provenance_tier]}
                     </span>
                     <span className="rounded-full border border-slate-700 bg-slate-800 px-2.5 py-0.5 text-[11px] text-slate-300">
                       {source.license}
-                    </span>
-                    <span className="rounded-full border border-indigo-500/30 bg-indigo-500/15 px-2.5 py-0.5 text-[11px] text-indigo-300">
-                      {source.target_pr}
                     </span>
                   </div>
                 </div>
@@ -139,15 +153,21 @@ export function AttributionModal({ open, onClose, sources }: AttributionModalPro
 
                 <dl className="mt-3 grid grid-cols-1 gap-2 text-[11px] text-slate-400 sm:grid-cols-3">
                   <div>
-                    <dt className="font-medium text-slate-500">Spatial</dt>
+                    <dt className="font-medium text-slate-500">
+                      {isDe ? "Räumliche Auflösung" : "Spatial"}
+                    </dt>
                     <dd>{source.spatial_resolution}</dd>
                   </div>
                   <div>
-                    <dt className="font-medium text-slate-500">Temporal</dt>
+                    <dt className="font-medium text-slate-500">
+                      {isDe ? "Zeitliche Auflösung" : "Temporal"}
+                    </dt>
                     <dd>{source.temporal_resolution}</dd>
                   </div>
                   <div>
-                    <dt className="font-medium text-slate-500">Update Cadence</dt>
+                    <dt className="font-medium text-slate-500">
+                      {isDe ? "Aktualisierung" : "Update Cadence"}
+                    </dt>
                     <dd>{source.update_cadence}</dd>
                   </div>
                 </dl>
@@ -160,7 +180,7 @@ export function AttributionModal({ open, onClose, sources }: AttributionModalPro
                     rel="noreferrer"
                     className="font-medium text-sky-400 hover:text-sky-300 hover:underline"
                   >
-                    Portal / Documentation
+                    {isDe ? "Portal / Dokumentation" : "Portal / Documentation"}
                   </a>
                 </div>
               </article>

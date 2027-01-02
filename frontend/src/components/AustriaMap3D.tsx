@@ -33,6 +33,7 @@ import { useCompareStore } from "../store/compareStore";
 import { useInspectStore } from "../store/inspectStore";
 import { useLayerStore } from "../store/layerStore";
 import { useMapStore } from "../store/mapStore";
+import { usePreferencesStore } from "../store/preferencesStore";
 import { getTimeMode, useTimeStore } from "../store/timeStore";
 
 const activeMapInstances: Partial<Record<"left" | "right", MapLibreMap>> = {};
@@ -134,6 +135,7 @@ export function AustriaMap3D({ side = "left", onMapReady }: AustriaMap3DProps) {
 
   const inspectTarget = useInspectStore((s) => s.target);
   const setInspectTarget = useInspectStore((s) => s.setTarget);
+  const language = usePreferencesStore((s) => s.language);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -297,6 +299,7 @@ export function AustriaMap3D({ side = "left", onMapReady }: AustriaMap3DProps) {
       isLiveMode,
       drapedRasterActive: true,
       inspectTarget,
+      language,
       onHover: setHoverTooltip,
     });
     overlay.setProps({ layers: deckLayers });
@@ -318,6 +321,7 @@ export function AustriaMap3D({ side = "left", onMapReady }: AustriaMap3DProps) {
     deltaMode,
     isLiveMode,
     inspectTarget,
+    language,
     setHoverTooltip,
     mapLoaded,
   ]);

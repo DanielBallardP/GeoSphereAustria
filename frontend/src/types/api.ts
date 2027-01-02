@@ -180,7 +180,9 @@ export interface ClimateCubeStatusResponse {
 export interface CameraPreset {
   id: string;
   label: string;
+  labelDe?: string;
   subtitle: string;
+  subtitleDe?: string;
   longitude: number;
   latitude: number;
   zoom: number;

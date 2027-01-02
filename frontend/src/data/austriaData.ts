@@ -90,7 +90,9 @@ export const AUSTRIA_CAMERA_PRESETS: CameraPreset[] = [
   {
     id: "whole_austria",
     label: "Whole Austria",
+    labelDe: "Ganz Österreich",
     subtitle: "National Alpine & Basin Overview",
+    subtitleDe: "Alpenraum & Becken im Überblick",
     longitude: 13.34,
     latitude: 47.52,
     zoom: 7.1,
@@ -100,7 +102,9 @@ export const AUSTRIA_CAMERA_PRESETS: CameraPreset[] = [
   {
     id: "grossglockner",
     label: "Großglockner & Pasterze",
+    labelDe: "Großglockner & Pasterze",
     subtitle: "3,798 m · Cryosphere & Glacier Retreat",
+    subtitleDe: "3.798 m · Kryosphäre & Gletscherrückgang",
     longitude: 12.715,
     latitude: 47.078,
     zoom: 12.2,
@@ -110,7 +114,9 @@ export const AUSTRIA_CAMERA_PRESETS: CameraPreset[] = [
   {
     id: "dachstein",
     label: "Dachstein & Salzkammergut",
+    labelDe: "Dachstein & Salzkammergut",
     subtitle: "2,995 m · Karst Massif & Snowline",
+    subtitleDe: "2.995 m · Karstmassiv & Schneegrenze",
     longitude: 13.612,
     latitude: 47.475,
     zoom: 11.7,
@@ -120,7 +126,9 @@ export const AUSTRIA_CAMERA_PRESETS: CameraPreset[] = [
   {
     id: "welser_heide",
     label: "Welser Heide & Grieskirchen",
+    labelDe: "Welser Heide & Grieskirchen",
     subtitle: "Upper Austria Aquifer & hydro.ooe.gv.at",
+    subtitleDe: "OÖ Grundwasser & hydro.ooe.gv.at",
     longitude: 13.94,
     latitude: 48.205,
     zoom: 10.6,
@@ -130,7 +138,9 @@ export const AUSTRIA_CAMERA_PRESETS: CameraPreset[] = [
   {
     id: "neusiedler_see",
     label: "Neusiedler See & Seewinkel",
+    labelDe: "Neusiedler See & Seewinkel",
     subtitle: "Pannonian Aridity & Evaporation Hotspot",
+    subtitleDe: "Pannonische Trockenheit & Verdunstung",
     longitude: 16.77,
     latitude: 47.82,
     zoom: 10.5,
@@ -140,7 +150,9 @@ export const AUSTRIA_CAMERA_PRESETS: CameraPreset[] = [
   {
     id: "vienna_marchfeld",
     label: "Vienna Basin & Marchfeld",
+    labelDe: "Wiener Becken & Marchfeld",
     subtitle: "Urban Heat Island & Agricultural Drought",
+    subtitleDe: "Hitzeinsel & landwirtschaftliche Dürre",
     longitude: 16.52,
     latitude: 48.22,
     zoom: 10.4,

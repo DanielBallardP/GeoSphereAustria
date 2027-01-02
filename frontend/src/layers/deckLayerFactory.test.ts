@@ -532,4 +532,36 @@ describe("buildClimateDeckLayers", () => {
     expect(ids).toContain("alpine-eaws-permafrost-hazards");
     expect(ids).toContain("geosphere-tawes-live-markers");
   });
+
+  it("uses compact UHI column radii and emits German hover tooltips in DE mode", () => {
+    const onHover = vi.fn();
+    const layers = buildClimateDeckLayers({
+      layers: {
+        ...INITIAL_CLIMATE_LAYERS,
+        urban_heat: { ...INITIAL_CLIMATE_LAYERS.urban_heat, visible: true },
+      },
+      climateSurface: null,
+      groundwaterBodies: null,
+      glaciers: null,
+      urbanHeat: SAMPLE_UHI,
+      stations: null,
+      language: "de",
+      onHover,
+    });
+
+    const uhiLayer = layers.find((l) => l.id === "impact-urban-heat-columns");
+    expect(uhiLayer).toBeDefined();
+    expect((uhiLayer?.props as { radius?: number }).radius).toBeLessThanOrEqual(2000);
+
+    const hoverHandler = (uhiLayer?.props as unknown as { onHover?: (info: unknown) => void })
+      ?.onHover;
+    hoverHandler?.({ x: 100, y: 120, object: SAMPLE_UHI.features[0] });
+
+    expect(onHover).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: "Wien — Städtische Hitzeinsel",
+        badge: "EXTREM HITZE",
+      })
+    );
+  });
 });

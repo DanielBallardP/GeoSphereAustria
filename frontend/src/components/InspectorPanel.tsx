@@ -37,6 +37,67 @@ const KPI_LABELS_DE: Record<string, string> = {
   precip_anomaly: "Niederschlag Δ",
 };
 
+const KPI_INTERPRETATIONS_DE: Record<string, string> = {
+  "Strong warming shift": "Starke Erwärmung",
+  "Moderate warming": "Spürbare Erwärmung",
+  "Near/below 1991–2020 norm": "Nahe/unter 1991–2020-Norm",
+  "Heat-stress escalation": "Deutlich mehr Hitzestress",
+  "Alpine elevation buffer": "Alpiner Höhenpuffer",
+  "Rising summer peaks": "Steigende Sommerspitzen",
+  "Shorter winter freeze window": "Kürzere Frostperiode",
+  "Alpine freeze regime": "Alpines Frostklima",
+  "Severe drought risk": "Hohes Dürrerisiko",
+  "Moderate drying": "Zunehmende Trockenheit",
+  "Balanced moisture": "Ausgeglichene Feuchte",
+  "Wetter regime": "Feuchterer Trend",
+  "Drier regime": "Trockenerer Trend",
+  "Near baseline": "Nahe Referenzwert",
+};
+
+function localizeKpiInterpretation(text: string, language: "en" | "de"): string {
+  if (language !== "de") return text;
+  if (KPI_INTERPRETATIONS_DE[text]) return KPI_INTERPRETATIONS_DE[text];
+  if (text.startsWith("Snowline ")) {
+    return text.replace(/^Snowline /, "Schneegrenze ");
+  }
+  return text;
+}
+
+function localizeAquiferType(type: string, language: "en" | "de"): string {
+  const key = type.toLowerCase();
+  if (language === "de") {
+    if (key === "porous") return "Porengrundwasser";
+    if (key === "karst_fractured" || key === "karst") return "Karst-/Kluftgrundwasser";
+  } else {
+    if (key === "porous") return "Porous";
+    if (key === "karst_fractured" || key === "karst") return "Karst / Fractured";
+  }
+  return type.replace("_", " ");
+}
+
+function localizeAquiferStatus(status: string, language: "en" | "de"): string {
+  const key = status.toLowerCase();
+  const labels: Record<"en" | "de", Record<string, string>> = {
+    en: {
+      very_low: "Very Low",
+      low: "Low",
+      normal: "Normal",
+      high: "High",
+      very_high: "Very High",
+      unknown: "No live station data yet",
+    },
+    de: {
+      very_low: "Sehr niedrig",
+      low: "Niedrig",
+      normal: "Normal",
+      high: "Hoch",
+      very_high: "Sehr hoch",
+      unknown: "Keine Live-Station im Gebiet",
+    },
+  };
+  return labels[language][key] ?? status.replace("_", " ");
+}
+
 export function InspectorPanel() {
   const [copiedLink, setCopiedLink] = useState(false);
   const language = usePreferencesStore((s) => s.language);
@@ -110,7 +171,8 @@ export function InspectorPanel() {
           <div className="flex items-center gap-1.5">
             <MapPin className="h-4 w-4 shrink-0 text-sky-400" />
             <h2 className="truncate text-sm font-semibold text-white">
-              {data?.location_label ?? "Inspecting location..."}
+              {data?.location_label ??
+                (language === "de" ? "Standort wird analysiert …" : "Inspecting location...")}
             </h2>
           </div>
           <p className="mt-0.5 font-mono text-[10px] text-slate-400">
@@ -158,13 +220,15 @@ export function InspectorPanel() {
       <div className="flex-1 space-y-4 overflow-y-auto px-4 py-3">
         {loading && !data && (
           <p className="py-6 text-center text-xs text-slate-400">
-            Computing localized 1961–2100 Austrian climate diagnostics...
+            {language === "de"
+              ? "Berechne lokale Klimadaten 1961–2100 für Österreich …"
+              : "Computing localized 1961–2100 Austrian climate diagnostics..."}
           </p>
         )}
 
         {error && (
           <div className="rounded-xl border border-rose-500/40 bg-rose-950/40 p-3 text-xs text-rose-200">
-            Inspection error: {error}
+            {language === "de" ? "Analysefehler" : "Inspection error"}: {error}
           </div>
         )}
 
@@ -243,7 +307,7 @@ export function InspectorPanel() {
                       </div>
                       <div className="mt-0.5 text-[9px] text-slate-400">
                         {language === "de" ? "Basis" : "Base"}: {kpi.baseline_1991_2020} ·{" "}
-                        {kpi.interpretation}
+                        {localizeKpiInterpretation(kpi.interpretation, language)}
                       </div>
                     </div>
                   );
@@ -275,31 +339,36 @@ export function InspectorPanel() {
 
             {/* Enclosing WISA Groundwater Body */}
             {data.enclosing_aquifer && (
-              <section className="rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-3">
+              <section
+                data-testid="inspector-aquifer-card"
+                className="rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-3"
+              >
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex items-center gap-1.5 text-xs font-semibold text-emerald-200">
                     <Droplets className="h-3.5 w-3.5 text-emerald-400" />
                     {data.enclosing_aquifer.name}
                   </span>
-                  <span className="rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 text-[9px] font-semibold uppercase text-emerald-300">
-                    {data.enclosing_aquifer.aquifer_type}
+                  <span className="rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 text-[9px] font-semibold text-emerald-300">
+                    {localizeAquiferType(data.enclosing_aquifer.aquifer_type, language)}
                   </span>
                 </div>
                 <p className="mt-1 text-[11px] text-slate-300">
-                  Status:{" "}
-                  <strong className="uppercase text-white">
-                    {data.enclosing_aquifer.status_class.replace("_", " ")}
+                  {language === "de" ? "Stand" : "Status"}:{" "}
+                  <strong className="text-white">
+                    {localizeAquiferStatus(data.enclosing_aquifer.status_class, language)}
                   </strong>
                   {data.enclosing_aquifer.mean_anomaly_cm !== null
                     ? ` (${data.enclosing_aquifer.mean_anomaly_cm >= 0 ? "+" : ""}${data.enclosing_aquifer.mean_anomaly_cm} cm)`
                     : ""}
                   {data.enclosing_aquifer.model_r2 !== null
-                    ? ` · Model R²=${data.enclosing_aquifer.model_r2}`
+                    ? ` · ${language === "de" ? "Modell" : "Model"} R²=${data.enclosing_aquifer.model_r2}`
                     : ""}
                 </p>
                 {!data.enclosing_aquifer.interpolation_allowed && (
                   <p className="mt-1 text-[10px] text-amber-300">
-                    Karst/fractured Alpine massif: 2D groundwater table interpolation disabled.
+                    {language === "de"
+                      ? "Alpines Karst-/Kluftmassiv: flächige 2D-Grundwasser-Interpolation deaktiviert."
+                      : "Karst/fractured Alpine massif: 2D groundwater table interpolation disabled."}
                   </p>
                 )}
               </section>
@@ -352,7 +421,8 @@ export function InspectorPanel() {
                       </div>
                       <div className="text-[10px] text-slate-400">
                         {data.nearest_hydro_station.provider} ·{" "}
-                        {data.nearest_hydro_station.distance_km} km away
+                        {data.nearest_hydro_station.distance_km}{" "}
+                        {language === "de" ? "km entfernt" : "km away"}
                       </div>
                     </div>
                     <span className="shrink-0 font-mono text-xs font-semibold text-emerald-300">
