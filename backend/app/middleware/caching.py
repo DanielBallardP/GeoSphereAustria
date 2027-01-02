@@ -16,6 +16,7 @@ STATIC_CACHE_PATHS = (
     "/api/v1/hydro/providers",
     "/api/v1/regions/bundeslaender",
     "/api/v1/regions/bezirke",
+    "/api/v1/regions/gemeinden/search",
 )
 
 NO_STORE_PATHS = (
