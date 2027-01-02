@@ -30,6 +30,7 @@ TEMPORAL_LAYER_PATHS = (
     "/api/v1/hydro/groundwater-bodies",
     "/api/v1/hydro/river-gauges",
     "/api/v1/regions/summary",
+    "/api/v1/adaptation/sectors",
 )
 
 

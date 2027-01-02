@@ -1,4 +1,5 @@
 import type { FeatureCollection } from "geojson";
+import type { SectorAdaptationResponse } from "../types/adaptation";
 import type {
   HealthResponse,
   MapConfigResponse,
@@ -231,6 +232,23 @@ export function fetchCompareSummary(
     `${API_BASE}/v1/layers/compare-summary?${sp.toString()}`,
     { signal }
   );
+}
+
+export function fetchSectorAdaptation(
+  params: Pick<TemporalQueryParams, "year" | "scenario" | "quantile"> & {
+    adaptationLevelPct: number;
+  },
+  signal?: AbortSignal
+): Promise<SectorAdaptationResponse> {
+  const sp = new URLSearchParams({
+    year: String(params.year),
+    scenario: params.scenario,
+    quantile: params.quantile,
+    adaptation_level_pct: String(params.adaptationLevelPct),
+  });
+  return fetchJson<SectorAdaptationResponse>(`${API_BASE}/v1/adaptation/sectors?${sp.toString()}`, {
+    signal,
+  });
 }
 
 export function fetchStations(signal?: AbortSignal): Promise<StationFeatureCollection> {
